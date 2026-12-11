@@ -45,6 +45,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          C:\msys64\usr\bin\pacman.exe -S --noconfirm --needed mingw-w64-x86_64-gcc mingw-w64-x86_64-gmp
           C:\msys64\mingw64\bin\gcc.exe -O3 -fno-math-errno -Wall -Wextra -shared `
             -I include -I C:\msys64\mingw64\include -o facetex\libfacetex.dll `
             src\fx_core.c src\fx_plcp.c src\fx_lp.c src\fx_sparse.c src\fx_bounded.c src\fx_ilp.c `

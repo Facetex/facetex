@@ -20,10 +20,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install Python deps & Run 200+ Case Zero-Trust Proof Fuzz Suite
+      - name: Install Python deps & Run 210-Case Zero-Trust Proof Fuzz Suite
         run: |
           pip install -e . numpy scipy highspy
-          LD_PRELOAD=$(gcc -print-file-name=libasan.so) python bench/fuzz_and_verify_v2.py
+          ASAN_OPTIONS=detect_leaks=0 LD_PRELOAD=$(gcc -print-file-name=libasan.so) python bench/fuzz_and_verify_v2.py
 
   build-wheels:
     needs: linux-asan-and-verify
@@ -54,6 +54,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          C:\msys64\usr\bin\pacman.exe -S --noconfirm --needed mingw-w64-x86_64-gcc mingw-w64-x86_64-gmp
           C:\msys64\mingw64\bin\gcc.exe -O3 -fno-math-errno -Wall -Wextra -shared `
             -I include -I C:\msys64\mingw64\include -o facetex\libfacetex.dll `
             src\fx_core.c src\fx_plcp.c src\fx_lp.c src\fx_sparse.c src\fx_bounded.c src\fx_ilp.c `

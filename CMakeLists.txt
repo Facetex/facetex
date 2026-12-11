@@ -3,7 +3,7 @@ project(facetex VERSION 2.0.0 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
-set(CMAKE_C_EXTENSIONS OFF)
+set(CMAKE_C_EXTENSIONS ON)
 
 option(FACETEX_SANITIZE "Enable AddressSanitizer and UndefinedBehaviorSanitizer for CI audits" OFF)
 option(FACETEX_NATIVE_OPT "Enable -march=native for local builds (disable for portable wheels)" OFF)
