@@ -92,8 +92,11 @@ jobs:
         run: |
           pip install --upgrade build wheel
           python -m build --wheel
-          wheel tags --platform-tag win_amd64 --remove dist/*.whl
-          pip install dist/*.whl
+          $whl = (Get-ChildItem dist\*.whl | Select-Object -First 1).FullName
+          wheel tags --platform-tag win_amd64 --remove $whl
+          $tagged = (Get-ChildItem dist\*win_amd64.whl | Select-Object -First 1).FullName
+          if (-not $tagged) { throw "win_amd64 wheel tag failed!" }
+          pip install $tagged
           python -c "import facetex as fx; print('Windows wheel OK:', fx.__version__)"
           Get-ChildItem dist
       - uses: actions/upload-artifact@v4
