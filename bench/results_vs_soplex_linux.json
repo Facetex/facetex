@@ -1,0 +1,16 @@
+{
+  "runner": "GitHub Actions ubuntu-latest (https://github.com/Facetex/facetex/actions/runs/48793137852)",
+  "soplex_flags": "-X --int:solvemode=2 --int:syncmode=0 --real:feastol=0 --real:opttol=0 (GMP=ON, BOOST=ON, MPFR=ON)",
+  "results": [
+    {"name": "avgas", "m": 10, "n": 18, "fx_standalone_ok": true, "fx_standalone_ms": 0.11, "fx_hybrid_ok": true, "fx_hybrid_total_ms": 0.538, "fx_hybrid_cert_ms": 0.057, "soplex_ok": true, "soplex_solve_ms": 0.0, "soplex_wall_ms": 4.779},
+    {"name": "afiro", "m": 27, "n": 51, "fx_standalone_ok": true, "fx_standalone_ms": 0.183, "fx_hybrid_ok": true, "fx_hybrid_total_ms": 0.464, "fx_hybrid_cert_ms": 0.156, "soplex_ok": true, "soplex_solve_ms": 0.0, "soplex_wall_ms": 4.489},
+    {"name": "flugpl", "m": 18, "n": 30, "fx_standalone_ok": true, "fx_standalone_ms": 0.143, "fx_hybrid_ok": true, "fx_hybrid_total_ms": 0.393, "fx_hybrid_cert_ms": 0.096, "soplex_ok": true, "soplex_solve_ms": 0.0, "soplex_wall_ms": 3.99},
+    {"name": "adlittle", "m": 56, "n": 138, "fx_standalone_ok": true, "fx_standalone_ms": 1.276, "fx_hybrid_ok": true, "fx_hybrid_total_ms": 1.596, "fx_hybrid_cert_ms": 0.575, "soplex_ok": true, "soplex_solve_ms": 0.0, "soplex_wall_ms": 7.137},
+    {"name": "egout", "m": 97, "n": 196, "fx_standalone_ok": true, "fx_standalone_ms": 0.633, "fx_hybrid_ok": true, "fx_hybrid_total_ms": 0.965, "fx_hybrid_cert_ms": 0.481, "soplex_ok": true, "soplex_solve_ms": 0.0, "soplex_wall_ms": 5.569},
+    {"name": "lseu", "m": 28, "n": 117, "fx_standalone_ok": true, "fx_standalone_ms": 0.387, "fx_hybrid_ok": true, "fx_hybrid_total_ms": 0.818, "fx_hybrid_cert_ms": 0.217, "soplex_ok": true, "soplex_solve_ms": 0.0, "soplex_wall_ms": 4.349},
+    {"name": "e226", "m": 223, "n": 472, "fx_standalone_ok": true, "fx_standalone_ms": 13.349, "fx_hybrid_ok": true, "fx_hybrid_total_ms": 13.781, "fx_hybrid_cert_ms": 7.828, "soplex_ok": true, "soplex_solve_ms": 30.0, "soplex_wall_ms": 37.325},
+    {"name": "stair", "m": 356, "n": 614, "fx_standalone_ok": true, "fx_standalone_ms": 168.803, "fx_hybrid_ok": true, "fx_hybrid_total_ms": 158.129, "fx_hybrid_cert_ms": 148.438, "soplex_ok": true, "soplex_solve_ms": 1490.0, "soplex_wall_ms": 1515.838},
+    {"name": "shell", "m": 535, "n": 1777, "fx_standalone_ok": true, "fx_standalone_ms": 10.567, "fx_hybrid_ok": true, "fx_hybrid_total_ms": 7.882, "fx_hybrid_cert_ms": 2.692, "soplex_ok": true, "soplex_solve_ms": 10.0, "soplex_wall_ms": 18.159},
+    {"name": "25fv47", "m": 820, "n": 1876, "fx_standalone_ok": true, "fx_standalone_ms": 731.48, "fx_hybrid_ok": true, "fx_hybrid_total_ms": 299.719, "fx_hybrid_cert_ms": 176.881, "soplex_ok": true, "soplex_solve_ms": 940.0, "soplex_wall_ms": 981.875}
+  ]
+}

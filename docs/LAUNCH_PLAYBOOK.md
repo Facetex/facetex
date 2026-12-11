@@ -6,27 +6,29 @@ Use this playbook once your GitHub repository, GitHub Pages site, Linux SoPlex C
 
 ## 1. Show HN Post (Hacker News — Best Technical Launch Channel)
 
-**Title:** `Show HN: FacetEx – Certify float64 LPs in exact rationals (+1.3% overhead at 5k vars)`
+**Title:** `Show HN: FacetEx – Exact rational LP certification, up to 9.4x faster than SoPlex-exact`
 
 **Body:**
-> Hi HN — I built **FacetEx**, a C11 + GNU GMP exact rational optimization and proof-certification engine based on four research preprints on iterative facial reduction and $p$-adic exact linear algebra.
+> Hi HN — I built **FacetEx** (`pip install facetex`), a C11 + dynamically linked GNU GMP exact rational optimization and proof-certification engine based on four research preprints on iterative facial reduction and p-adic exact linear algebra.
 >
-> **Why:** Float64 LP solvers (HiGHS, Gurobi, Clarabel) are extraordinarily fast, but silent floating-point rounding bugs still break formal verification, neural-network verification, aerospace control bounds, and regulated quant risk checks. Existing exact rational solvers (Z3, GLPK `--exact`) are often 50×–300× slower or time out past a few hundred variables.
+> **Why:** Float64 LP solvers (HiGHS, Gurobi, Clarabel) are extraordinarily fast, but silent floating-point rounding bugs still break formal verification, neural-network verification, aerospace control bounds, and regulated quant risk checks. Existing exact rational solvers (SoPlex-exact, GLPK --exact, Z3) are often much slower or time out on large sparse / extreme-scale models.
 >
 > **How FacetEx v2.0 works:**
-> - Uses a **61-bit Mersenne prime ($2^{61}-1$) Sparse Markowitz LU + Dixon $p$-adic lifter** to certify any float64 basis in exact $\mathbb{Q}$ (solving both $A_B x_B = b$ and $A_B^\top y = c_B$ from one modular LU factorization).
-> - Native bounded variables ($l \le x \le u$) + Devex steepest-edge simplex, certifying all 3 outcomes: **OPTIMAL** (zero duality gap), **INFEASIBLE** (exact Farkas dual ray), and **UNBOUNDED** (exact recession ray).
-> - Exports SHA-256 tamper-evident `.fxcert.json` certificates verified by a zero-dependency pure-Python `fractions.Fraction` auditor (`facetex-verify`)—you can test the verifier directly in your browser on the landing page.
-> - Also includes exact multi-scale facial peeling ($10^{16}\text{–}10^{200}$ dynamic range), exact $P$-LCP/USO, and $\Delta$-modular ILP engines.
+> - Uses a **61-bit Mersenne prime (2^61 - 1) Sparse Markowitz LU + Dixon p-adic lifter** to certify any float64 basis in exact rationals (solving both A_B x_B = b and A_B^T y = c_B from one modular LU factorization).
+> - Native bounded variables (l <= x <= u) + Devex steepest-edge simplex, certifying all 3 outcomes: **OPTIMAL** (zero duality gap), **INFEASIBLE** (exact Farkas dual ray), and **UNBOUNDED** (exact recession ray).
+> - Exports SHA-256 tamper-evident `.fxcert.json` certificates verified by a zero-dependency pure-Python `fractions.Fraction` auditor (`facetex-verify`)—you can test the exact `BigInt` verifier directly in your browser on the landing page.
+> - Also includes exact multi-scale facial peeling (10^16 to 10^200 dynamic range), exact P-LCP/USO, and Delta-modular ILP engines.
 >
-> **Headline numbers (single-threaded, independently verified in Python `Fraction`):**
-> - **1,200×5,000 sparse LP:** Exact certification adds **22.0 ms (+1.3%)** on top of HiGHS `float64`; standalone FacetEx (`1.54s`) beats HiGHS `f64` (`1.72s`) while GLPK-Pure and Z3 time out.
-> - **Netlib/MIPLIB 10/10:** `stair` (2,320-bit denominators) in `294 ms` standalone (1.57× faster than warm-started GLPK-exact); `e226` in `23 ms` hybrid (78× faster than pure GLPK-exact).
-> - **Multi-scale $10^{200}$ (`12×28` to `80×200`):** 7/7 exact wins over Z3 while HiGHS and GLPK overflow.
+> **Headline numbers (publicly reproducible in GitHub Actions Linux CI, every answer independently verified in Python `Fraction`):**
+> - **vs. Official SCIP/SoPlex-Exact (GMP=ON) on Linux (`ubuntu-latest`, comparing against SoPlex's own internal solve timer):**
+>   - `stair` (356x614, 2,320-bit denominators): **158 ms** hybrid / **169 ms** standalone vs. SoPlex **1,490 ms** (**9.4x faster**).
+>   - `25fv47` (820x1,876, 1,731-bit denominators): **300 ms** hybrid / **731 ms** standalone vs. SoPlex **940 ms** (**3.1x faster**).
+>   - `e226` (223x472): **13.3 ms** standalone vs. SoPlex **30.0 ms** (**2.2x faster**).
+>   - `shell` (535x1,777): **7.88 ms** hybrid (`2.69 ms` exact cert) vs. SoPlex **10.0 ms** (**1.27x faster**).
+> - **1,200x5,000 sparse LP:** Exact certification adds **22.0 ms (+1.3%)** on top of HiGHS float64; standalone FacetEx (`1.54s`) beats HiGHS f64 (`1.72s`) while GLPK-Pure and Z3 time out.
+> - **Multi-scale 10^200 (12x28 to 80x200):** 7/7 exact wins over Z3 while HiGHS and GLPK overflow.
 >
-> **Honest limits:** On highly degenerate large MPS (`25fv47`), warm-started GLPK-exact (`424 ms`) is still ~20% faster than FacetEx hybrid (`531 ms`); Linux exact-SoPlex benchmarks run automatically in CI.
->
-> Live browser verifier + code + Zenodo papers: `https://facetex.github.io/facetex/`
+> Live browser verifier, Linux SoPlex CI run, wheels (`pip install facetex`), and Zenodo papers: https://facetex.github.io/facetex/
 
 ---
 

@@ -20,9 +20,26 @@
 
 ## Verified v2.0 Exact-vs-Exact Commercial Benchmarks
 
-Every `FacetEx v2.0` result below was independently verified by the zero-trust pure-Python verifier (`facetex.verify.verify_certificate_dict`, SHA-256 + exact `Fraction` KKT / gap = 0). All baselines ran in-process with zero spawn overhead: official **GNU GLPK 5.0 `--exact`** (`libglpk_exact.dll`, GMP), **Microsoft Z3 5.5.0.0**, **HiGHS 1.16.1 (`f64`)**, and **Clarabel 0.11.1 (`f64`)**.
+Every `FacetEx v2.0` result below was independently verified by the zero-trust pure-Python verifier (`facetex.verify.verify_certificate_dict`, SHA-256 + exact `Fraction` KKT / gap = 0).
 
-### Track A — 10/10 Genuine Netlib / MIPLIB `.mps` Instances (Native Bounded, Exact-vs-Exact)
+### Official Linux Head-to-Head — FacetEx v2.0 vs. SCIP/SoPlex-Exact (`GMP=ON`, GitHub Actions `ubuntu-latest`)
+
+Reproduced publicly in [GitHub Actions Run #48793137852](https://github.com/Facetex/facetex/actions/runs/48793137852) (`bench/results_vs_soplex_linux.json`). SoPlex ran with `-X --int:solvemode=2 --int:syncmode=0 --real:feastol=0 --real:opttol=0`; we compare directly against SoPlex's own internal `Solving time (sec)` (zero process-spawn penalty; sub-10 ms solves round to `0.00 s` in SoPlex's reporter, so wall time is listed alongside).
+
+| Instance | Bounded Size | FacetEx2 Alone ($\mathbb{Q}$) | FacetEx2 Hybrid ($\mathbb{Q}$, cert) | SoPlex-Exact Solve ($\mathbb{Q}$) | SoPlex Wall | FX2 Hybrid vs. SoPlex |
+|---|---:|---:|---:|---:|---:|---:|
+| `avgas` | 10×18 | **0.11 ms** | 0.54 ms (0.06) | `<10 ms` (0.00s) | 4.78 ms | sub-ms |
+| `afiro` | 27×51 | **0.18 ms** | 0.46 ms (0.16) | `<10 ms` (0.00s) | 4.49 ms | sub-ms |
+| `flugpl` | 18×30 | **0.14 ms** | 0.39 ms (0.10) | `<10 ms` (0.00s) | 3.99 ms | sub-ms |
+| `lseu` | 28×117 | **0.39 ms** | 0.82 ms (0.22) | `<10 ms` (0.00s) | 4.35 ms | sub-ms |
+| `egout` | 97×196 | **0.63 ms** | 0.97 ms (0.48) | `<10 ms` (0.00s) | 5.57 ms | sub-ms |
+| `adlittle` | 56×138 | **1.28 ms** | 1.60 ms (0.58) | `<10 ms` (0.00s) | 7.14 ms | <2 ms |
+| `e226` | 223×472 | **13.35 ms** | **13.78 ms** (7.83) | 30.0 ms | 37.33 ms | **2.18× faster** |
+| `shell` | 535×1,777 | 10.57 ms | **7.88 ms** (2.69) | 10.0 ms | 18.16 ms | **1.27× faster** |
+| `25fv47` | 820×1,876 | **731.48 ms** | **299.72 ms** (176.88) | 940.0 ms | 981.88 ms | **3.14× faster** |
+| `stair` | 356×614 | **168.80 ms** | **158.13 ms** (148.44) | 1,490.0 ms | 1,515.84 ms | **9.42× faster** |
+
+### Track A — 10/10 Genuine Netlib / MIPLIB `.mps` Instances (vs. GLPK 5.0 GMP, Z3 & HiGHS)
 
 | Instance | Bounded Size | FacetEx2 Alone ($\mathbb{Q}$) | FacetEx2 Hybrid ($\mathbb{Q}$, cert) | GLPK Pure ($\mathbb{Q}$) | GLPK Warm ($\mathbb{Q}$) | Z3 ($\mathbb{Q}$) | HiGHS (`f64`) | Max Den Bits |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
