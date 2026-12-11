@@ -1,0 +1,71 @@
+name: FacetEx Cross-Platform CI, ASan Audit & Wheels
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  linux-asan-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GMP & Build Tools
+        run: sudo apt-get update && sudo apt-get install -y cmake gcc libgmp-dev
+      - name: Build libfacetex.so with ASan + UBSan (Dynamic LGPL GMP)
+        run: |
+          cmake -B build-asan -DFACETEX_SANITIZE=ON
+          cmake --build build-asan -j
+          cp build-asan/libfacetex.so facetex/libfacetex.so
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python deps & Run 200+ Case Zero-Trust Proof Fuzz Suite
+        run: |
+          pip install -e . numpy scipy highspy
+          LD_PRELOAD=$(gcc -print-file-name=libasan.so) python bench/fuzz_and_verify_v2.py
+
+  build-wheels:
+    needs: linux-asan-and-verify
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-14, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build Shared Library (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y cmake gcc libgmp-dev
+          cmake -B build && cmake --build build -j
+          cp build/libfacetex.so facetex/libfacetex.so
+      - name: Build Shared Library (macOS arm64)
+        if: runner.os == 'macOS'
+        run: |
+          brew install gmp cmake
+          cmake -B build -DGMP_INCLUDE_DIR=$(brew --prefix gmp)/include -DGMP_LIBRARY=$(brew --prefix gmp)/lib/libgmp.dylib
+          cmake --build build -j
+          cp build/libfacetex.dylib facetex/libfacetex.dylib
+      - name: Build Shared Library (Windows x64)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          C:\msys64\mingw64\bin\gcc.exe -O3 -fno-math-errno -Wall -Wextra -shared `
+            -I include -I C:\msys64\mingw64\include -o facetex\libfacetex.dll `
+            src\fx_core.c src\fx_plcp.c src\fx_lp.c src\fx_sparse.c src\fx_bounded.c src\fx_ilp.c `
+            C:\msys64\mingw64\lib\libgmp.dll.a -static-libgcc -lm
+          Copy-Item C:\msys64\mingw64\bin\libgmp-10.dll facetex\libgmp-10.dll
+      - name: Build Wheel & Smoke-Test Zero-Trust Verifier
+        run: |
+          pip install build
+          python -m build --wheel
+          pip install dist/*.whl
+          python -c "import facetex as fx; print('FacetEx', fx.__version__, 'OK')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: facetex-wheel-${{ matrix.os }}
+          path: dist/*.whl

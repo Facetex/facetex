@@ -1,0 +1,14 @@
+NAME          QUADDEMO
+ROWS
+ N  OBJ
+COLUMNS
+    z1        OBJ       -4
+    z2        OBJ       1e-40
+    z3        OBJ       -2e-80
+QUADOBJ
+    z1        z1        4
+    z1        z2        1
+    z2        z2        4
+    z2        z3        1
+    z3        z3        4
+ENDATA

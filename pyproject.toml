@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "facetex"
+version = "2.0.0"
+description = "Commercial C11+GMP Exact Rational Optimization & Certification Engine (Native Bounded LP, Farkas/Ray Proofs, P-LCP, Multi-Scale LP, Delta-Modular ILP)"
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+authors = [{ name = "Kias Henry" }]
+requires-python = ">=3.9"
+keywords = [
+    "linear-programming",
+    "integer-programming",
+    "linear-complementarity",
+    "exact-arithmetic",
+    "facial-reduction",
+    "formal-verification",
+    "optimization",
+]
+
+[project.urls]
+Homepage = "https://facetex.github.io/facetex/"
+Repository = "https://github.com/Facetex/facetex"
+Issues = "https://github.com/Facetex/facetex/issues"
+
+[project.scripts]
+facetex-cli = "facetex.cli:main"
+facetex-verify = "facetex.verify:main"
+
+[tool.setuptools.packages.find]
+include = ["facetex*"]
+
+[tool.setuptools.package-data]
+facetex = ["libfacetex.dll", "libgmp-10.dll", "libfacetex.so", "libfacetex.dylib"]

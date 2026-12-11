@@ -1,0 +1,24 @@
+FacetEx v2.0 — Dual License (AGPL-3.0-or-later / Commercial Enterprise SDK)
+Copyright (c) 2026 Kias Henry. All rights reserved.
+
+1. OPEN-SOURCE LICENSE (GNU AGPL v3.0 or later)
+Unless you have obtained a valid Commercial License from Kias Henry (see
+COMMERCIAL_LICENSE.md), this software is licensed under the terms of the
+GNU Affero General Public License as published by the Free Software Foundation,
+either version 3 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details:
+https://www.gnu.org/licenses/agpl-3.0.en.html
+
+2. COMMERCIAL LICENSE OPTION
+If you wish to integrate FacetEx into proprietary / closed-source commercial
+products, cloud services, or OEM appliances without AGPL-3.0 source-disclosure
+obligations, please see COMMERCIAL_LICENSE.md or visit the FacetEx storefront.
+
+3. THIRD-PARTY LIBRARIES
+FacetEx dynamically links the GNU Multiple Precision Arithmetic Library (GMP),
+licensed under LGPL-3.0-or-later. See THIRD_PARTY_LICENSES.md for full LGPLv3
+section 4(d)(1) compliance details.

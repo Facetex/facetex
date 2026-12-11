@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FacetEx v2.0 — Exact Rational Optimization &amp; +1.3% Proof Certification</title>
+  <meta name="description" content="C11+GMP exact rational linear programming, Farkas &amp; recession-ray proof certification (+1.3% overhead at 5,000 vars), multi-scale 10^200 LP, exact P-LCP, and Delta-modular ILP." />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #182235;
+      --border: #26334d;
+      --text: #e6edf7;
+      --muted: #93a4c3;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(1200px 600px at 15% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
+                  radial-gradient(900px 500px at 85% 0%, rgba(52, 211, 153, 0.10), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* Nav */
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(11, 15, 23, 0.86);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; color: var(--text); }
+    .brand-badge {
+      font-family: var(--mono); font-size: 0.72rem; font-weight: 600;
+      background: rgba(56, 189, 248, 0.15); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35); padding: 2px 8px; border-radius: 999px;
+    }
+    .nav-links { display: flex; gap: 22px; font-size: 0.92rem; align-items: center; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 0.92rem;
+      border: 1px solid transparent; cursor: pointer; transition: 0.15s ease;
+    }
+    .btn-primary { background: var(--accent); color: #06131f; }
+    .btn-primary:hover { background: #67d1fc; text-decoration: none; }
+    .btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .btn-sm { padding: 7px 13px; font-size: 0.84rem; }
+
+    /* Hero */
+    .hero { padding: 72px 0 48px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 0.78rem; color: var(--accent-2);
+      background: rgba(52, 211, 153, 0.10); border: 1px solid rgba(52, 211, 153, 0.30);
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0 0 18px; font-size: clamp(2.1rem, 4.3vw, 3.25rem);
+      line-height: 1.12; letter-spacing: -0.025em; max-width: 880px;
+    }
+    .grad {
+      background: linear-gradient(95deg, #e6edf7 10%, #38bdf8 55%, #34d399 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .lead {
+      font-size: 1.12rem; color: var(--muted); max-width: 740px; margin: 0 0 28px;
+    }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 34px; }
+    .install-box {
+      display: inline-flex; align-items: center; gap: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 9px 14px; border-radius: 8px; font-family: var(--mono); font-size: 0.88rem;
+    }
+    .install-box button {
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 9px; font-size: 0.76rem; cursor: pointer; font-family: var(--sans);
+    }
+    .install-box button:hover { color: var(--text); border-color: var(--accent); }
+
+    /* KPI Strip */
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-top: 12px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px;
+    }
+    .kpi-val { font-family: var(--mono); font-size: 1.7rem; font-weight: 700; color: var(--accent-2); }
+    .kpi-lbl { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
+
+    /* Sections */
+    section { padding: 56px 0; border-top: 1px solid rgba(38, 51, 77, 0.55); }
+    h2 { font-size: 1.75rem; margin: 0 0 10px; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); margin: 0 0 28px; max-width: 760px; }
+
+    /* Grid cards */
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 1.08rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.93rem; }
+    .tag {
+      display: inline-block; font-family: var(--mono); font-size: 0.72rem;
+      color: var(--accent); background: rgba(56, 189, 248, 0.10);
+      border: 1px solid rgba(56, 189, 248, 0.25); padding: 2px 8px; border-radius: 6px; margin-bottom: 10px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; margin-bottom: 24px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 11px 14px; text-align: right; border-bottom: 1px solid rgba(38, 51, 77, 0.65); white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; }
+    th { background: var(--surface-2); color: var(--muted); font-weight: 600; font-size: 0.79rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    tr:last-child td { border-bottom: none; }
+    .win { color: var(--accent-2); font-weight: 700; font-family: var(--mono); }
+    .num { font-family: var(--mono); }
+    .bad { color: var(--danger); font-family: var(--mono); font-size: 0.82rem; }
+    .muted-cell { color: var(--muted); font-family: var(--mono); }
+
+    /* Bar chart */
+    .chart-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px; margin-bottom: 24px;
+    }
+    .bar-row { display: grid; grid-template-columns: 160px 1fr 90px; gap: 12px; align-items: center; margin: 10px 0; font-size: 0.86rem; }
+    .bar-track { background: var(--surface-2); height: 22px; border-radius: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 6px; }
+
+    /* Interactive Proof Verifier */
+    .verifier-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .verifier-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    textarea.cert-editor {
+      width: 100%; min-height: 230px; background: #080c13; color: #c7d6ee;
+      border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+      font-family: var(--mono); font-size: 0.8rem; line-height: 1.45; resize: vertical;
+    }
+    .verify-out {
+      padding: 14px 16px; border-radius: 10px; font-family: var(--mono); font-size: 0.86rem;
+      border: 1px solid var(--border); background: var(--surface-2);
+    }
+    .verify-pass { border-color: rgba(52, 211, 153, 0.55); background: rgba(52, 211, 153, 0.10); color: #6ee7b7; }
+    .verify-fail { border-color: rgba(248, 113, 113, 0.55); background: rgba(248, 113, 113, 0.10); color: #fca5a5; }
+
+    /* Code */
+    pre {
+      background: #080c13; border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; overflow-x: auto; font-family: var(--mono); font-size: 0.83rem; line-height: 1.5; color: #dbe7fb;
+    }
+
+    /* Pricing */
+    .pricing { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
+    .price-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 26px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .price-card.featured {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25), 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+    .price-num { font-size: 2rem; font-weight: 800; font-family: var(--mono); margin: 10px 0 4px; }
+    .price-per { font-size: 0.86rem; color: var(--muted); font-weight: 400; }
+    .price-list { list-style: none; padding: 0; margin: 18px 0 24px; font-size: 0.9rem; color: var(--muted); }
+    .price-list li { padding: 6px 0; border-bottom: 1px solid rgba(38, 51, 77, 0.45); }
+    .price-list li:last-child { border-bottom: none; }
+    .price-list li::before { content: "✓ "; color: var(--accent-2); font-weight: 700; }
+
+    /* Papers */
+    .paper-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 18px; margin-bottom: 10px;
+    }
+    .paper-title { font-weight: 600; font-size: 0.94rem; }
+    .paper-meta { color: var(--muted); font-size: 0.83rem; }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 34px 0; color: var(--muted); font-size: 0.86rem;
+    }
+    @media (max-width: 720px) {
+      .nav-links { display: none; }
+      .bar-row { grid-template-columns: 120px 1fr 72px; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#">
+      <span>FacetEx</span>
+      <span class="brand-badge">v2.0.0</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#verifier">Live Proof Verifier</a>
+      <a href="#quickstart">Quickstart</a>
+      <a href="#papers">Papers</a>
+      <a href="#pricing">Licensing</a>
+      <a class="btn btn-primary btn-sm" href="#pricing">Get Commercial License</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- HERO -->
+  <section class="hero" style="border-top:none;">
+    <div class="pill">C11 + Dynamic LGPL GMP &middot; Zero-Trust Proof Certificates &middot; 210/210 Verified</div>
+    <h1>Exact Rational Optimization &amp; <span class="grad">+1.3% Proof Certification</span> for Production LPs.</h1>
+    <p class="lead">
+      Stop trusting silent <code>float64</code> rounding errors. <strong>FacetEx v2.0</strong> certifies optimal bases,
+      <strong>Farkas infeasibility rays</strong>, and <strong>unbounded recession rays</strong> in exact arbitrary-precision
+      rationals (&Qopf;) via 61-bit Mersenne <em>M</em><sub>61</sub> Sparse Markowitz Dixon lifting—adding just
+      <strong>22 ms (+1.3%)</strong> on top of HiGHS at 5,000 variables, while solving 10<sup>200</sup>-range LPs,
+      exact <em>P</em>-LCPs, and &Delta;-modular ILPs where standard solvers overflow or stall.
+    </p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#pricing">Commercial Licensing</a>
+      <a class="btn btn-outline" href="#verifier">Try Live Browser Proof Verifier</a>
+      <div class="install-box">
+        <code id="pip-cmd">pip install facetex</code>
+        <button onclick="copyPip(this)">Copy</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-val">+1.3%</div>
+        <div class="kpi-lbl">Exact &Qopf; cert overhead on 1,200&times;5,000 LP (22.0 ms over HiGHS f64)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">10 / 10</div>
+        <div class="kpi-lbl">Netlib &amp; MIPLIB .mps certified exact (up to 2,320-bit denominators)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">60&times;&ndash;374&times;</div>
+        <div class="kpi-lbl">Faster exact solving vs. GNU GLPK Pure Exact &amp; Microsoft Z3</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">10<sup>200</sup></div>
+        <div class="kpi-lbl">Exact dynamic range via facial peeling (7/7 wins vs. Z3 up to 80&times;200)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ENGINES -->
+  <section id="engines">
+    <h2>Built for Teams Where Silent Rounding Errors Are Unacceptable</h2>
+    <p class="sub">
+      Designed for formal &amp; neural-network verification, SMT backends, aerospace/control certification,
+      audited quant risk, and exact MIP pipelines.
+    </p>
+    <div class="grid-3">
+      <div class="card">
+        <span class="tag">DROP-IN CERTIFIER</span>
+        <h3>Native Bounded LP + Farkas &amp; Ray Proofs</h3>
+        <p>
+          Certifies HiGHS or standalone Devex simplex bases in exact &Qopf; without upper-bound row bloat.
+          Outputs tamper-evident <code>.fxcert.json</code> proof artifacts for <code>OPTIMAL</code>,
+          <code>INFEASIBLE</code> (Farkas dual ray), and <code>UNBOUNDED</code> (recession ray).
+        </p>
+      </div>
+      <div class="card">
+        <span class="tag">EXTREME CONDITIONING</span>
+        <h3>10<sup>16</sup>&ndash;10<sup>200</sup> Multi-Scale LP &amp; Exact <em>P</em>-LCP</h3>
+        <p>
+          Scale-invariant iterative facial peeling solves 10<sup>200</sup>-spread LPs where HiGHS and GLPK
+          overflow or pick the wrong basis—outperforming Z3 across every tested dimension up to 80&times;200.
+        </p>
+      </div>
+      <div class="card">
+        <span class="tag">EXACT DISCRETE</span>
+        <h3>&Delta;-Modular ILP &amp; LGPL-Safe Packaging</h3>
+        <p>
+          Exact Smith Normal Form + <em>O</em>(<em>d</em>&Delta; log &Delta;) Gomory group Dijkstra beats
+          zero-gap HiGHS MIP by 157&times;&ndash;802&times; at RHS 10<sup>60</sup>. Dynamically links GMP
+          (LGPLv3 &sect;4(d)(1)) for clean commercial redistribution.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BENCHMARKS -->
+  <section id="benchmarks">
+    <h2>Reproducible Exact-vs-Exact Benchmarks (v2.0)</h2>
+    <p class="sub">
+      Every FacetEx result is independently checked by the zero-dependency Python <code>fractions.Fraction</code>
+      verifier (<code>||Ax &minus; b||<sub>&infin;</sub> = 0</code>, exact zero duality gap). GNU GLPK 5.0 (GMP)
+      ran in-process via <code>libglpk_exact.dll</code> with zero spawn overhead; all timings on single-threaded x86-64.
+    </p>
+
+    <div class="chart-box">
+      <div style="font-weight:600;margin-bottom:10px;">1,200 &times; 5,000 Sparse LP (16,784 NNZ) &mdash; Exact &Qopf; vs. Float64 Wall-Clock Time</div>
+      <div class="bar-row">
+        <div><strong>FacetEx2 Cert Only (&Qopf;)</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:1.4%;background:var(--accent-2);"></div></div>
+        <div class="win">22.0 ms</div>
+      </div>
+      <div class="bar-row">
+        <div><strong>GLPK 5.0 Warm (&Qopf;)</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:28%;background:#64748b;"></div></div>
+        <div class="num">1,052.8 ms</div>
+      </div>
+      <div class="bar-row">
+        <div><strong>FacetEx2 Standalone (&Qopf;)</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:41%;background:var(--accent);"></div></div>
+        <div class="win">1,539.7 ms</div>
+      </div>
+      <div class="bar-row">
+        <div>HiGHS 1.16.1 (f64 only)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:46%;background:#475569;"></div></div>
+        <div class="muted-cell">1,718.9 ms</div>
+      </div>
+      <div class="bar-row">
+        <div><strong>FacetEx2 Hybrid (&Qopf;)</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:46.6%;background:var(--accent-2);"></div></div>
+        <div class="win">1,740.8 ms</div>
+      </div>
+      <div class="bar-row">
+        <div>GLPK Pure / Z3 (&Qopf;)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:rgba(248,113,113,0.45);"></div></div>
+        <div class="bad">TIMEOUT</div>
+      </div>
+    </div>
+
+    <h3 style="margin:0 0 10px;font-size:1.05rem;">Track A &mdash; 10 Genuine Netlib / MIPLIB <code>.mps</code> Models (Native Bounded, Exact-vs-Exact)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Instance</th><th>Size</th><th>FX2 Alone (&Qopf;)</th><th>FX2 Hybrid (&Qopf;, cert)</th>
+            <th>GLPK Pure (&Qopf;)</th><th>GLPK Warm (&Qopf;)</th><th>Z3 (&Qopf;)</th><th>HiGHS (f64)</th><th>Max Den</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>avgas</code></td><td class="muted-cell">10&times;18</td><td class="win">0.25 ms</td><td class="num">7.8 (0.2)</td><td class="num">2.62 ms</td><td class="num">2.87 ms</td><td class="num">87.6 ms</td><td class="muted-cell">0.30 ms</td><td class="muted-cell">3b</td></tr>
+          <tr><td><code>afiro</code></td><td class="muted-cell">27&times;51</td><td class="win">0.33 ms</td><td class="num">1.0 (0.3)</td><td class="num">0.80 ms</td><td class="num">0.21 ms</td><td class="num">21.5 ms</td><td class="muted-cell">0.44 ms</td><td class="muted-cell">12b</td></tr>
+          <tr><td><code>flugpl</code></td><td class="muted-cell">18&times;30</td><td class="win">0.25 ms</td><td class="num">0.7 (0.2)</td><td class="num">0.58 ms</td><td class="num">0.22 ms</td><td class="num">18.7 ms</td><td class="muted-cell">0.39 ms</td><td class="muted-cell">16b</td></tr>
+          <tr><td><code>adlittle</code></td><td class="muted-cell">56&times;138</td><td class="win">2.13 ms</td><td class="num">2.7 (1.1)</td><td class="num">29.20 ms</td><td class="num">1.59 ms</td><td class="num">1,031.7 ms</td><td class="muted-cell">3.63 ms</td><td class="muted-cell">83b</td></tr>
+          <tr><td><code>lseu</code></td><td class="muted-cell">28&times;117</td><td class="win">1.54 ms</td><td class="num">3.4 (0.9)</td><td class="num">13.89 ms</td><td class="num">1.20 ms</td><td class="num">256.6 ms</td><td class="muted-cell">1.85 ms</td><td class="muted-cell">12b</td></tr>
+          <tr><td><code>egout</code></td><td class="muted-cell">97&times;196</td><td class="win">2.98 ms</td><td class="num">4.4 (2.3)</td><td class="num">17.73 ms</td><td class="num">2.56 ms</td><td class="num">208.2 ms</td><td class="muted-cell">1.70 ms</td><td class="muted-cell">14b</td></tr>
+          <tr><td><code>e226</code></td><td class="muted-cell">223&times;472</td><td class="num">58.98 ms</td><td class="win">23.0 (14.0)</td><td class="num">1,785.08 ms</td><td class="num">44.55 ms</td><td class="bad">TO &gt;10s</td><td class="muted-cell">19.70 ms</td><td class="muted-cell">356b</td></tr>
+          <tr><td><code>stair</code></td><td class="muted-cell">356&times;614</td><td class="win">294.19 ms</td><td class="num">304.3 (288.3)</td><td class="bad">TIMEOUT</td><td class="num">462.34 ms</td><td class="bad">TO &gt;10s</td><td class="muted-cell">35.80 ms</td><td class="muted-cell">2,320b</td></tr>
+          <tr><td><code>shell</code></td><td class="muted-cell">535&times;1,777</td><td class="num">42.56 ms</td><td class="num">35.3 (12.9)</td><td class="num">796.25 ms</td><td class="num">17.96 ms</td><td class="num">1,258.6 ms</td><td class="muted-cell">11.78 ms</td><td class="muted-cell">1b</td></tr>
+          <tr><td><code>25fv47</code></td><td class="muted-cell">820&times;1,876</td><td class="num">1,780.90 ms</td><td class="win">531.1 (324.2)</td><td class="bad">TIMEOUT</td><td class="num">423.87 ms</td><td class="bad">TO &gt;18s</td><td class="muted-cell">206.03 ms</td><td class="muted-cell">1,731b</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin:0 0 10px;font-size:1.05rem;">Track C &mdash; Extreme Multi-Scale Exact LPs (10<sup>16</sup> &rarr; 10<sup>200</sup>, Exact-vs-Exact)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Case</th><th>FacetEx2 (&Qopf;)</th><th>Microsoft Z3 (&Qopf;)</th><th>GLPK Warm</th><th>HiGHS (f64)</th><th>FacetEx2 vs. Z3</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>12&times;28</code> (10<sup>16</sup>)</td><td class="win">8.39 ms</td><td class="num">174.85 ms</td><td class="num">1.25 ms</td><td class="bad">ERR(1e9)</td><td class="win">20.8&times; faster</td></tr>
+          <tr><td><code>16&times;36</code> (10<sup>40</sup>)</td><td class="win">14.24 ms</td><td class="num">160.42 ms</td><td class="bad">FAIL_f64</td><td class="bad">ERR(1e9)</td><td class="win">11.3&times; faster</td></tr>
+          <tr><td><code>16&times;36</code> (10<sup>100</sup>)</td><td class="win">28.68 ms</td><td class="num">176.87 ms</td><td class="bad">FAIL_f64</td><td class="bad">ERR(1e9)</td><td class="win">6.2&times; faster</td></tr>
+          <tr><td><code>20&times;48</code> (10<sup>200</sup>)</td><td class="win">69.31 ms</td><td class="num">204.57 ms</td><td class="bad">OVFL_f64</td><td class="bad">OVFL_f64</td><td class="win">3.0&times; faster</td></tr>
+          <tr><td><code>40&times;100</code> (10<sup>100</sup>)</td><td class="win">194.93 ms</td><td class="num">254.73 ms</td><td class="bad">FAIL_f64</td><td class="bad">ERR(1e9)</td><td class="win">1.3&times; faster</td></tr>
+          <tr><td><code>60&times;150</code> (10<sup>200</sup>)</td><td class="win">318.38 ms</td><td class="num">350.42 ms</td><td class="bad">OVFL_f64</td><td class="bad">OVFL_f64</td><td class="win">1.1&times; faster</td></tr>
+          <tr><td><code>80&times;200</code> (10<sup>200</sup>)</td><td class="win">1,096.09 ms</td><td class="num">1,198.04 ms</td><td class="bad">OVFL_f64</td><td class="bad">OVFL_f64</td><td class="win">1.1&times; faster</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE ZERO-TRUST BROWSER VERIFIER -->
+  <section id="verifier">
+    <h2>Live Zero-Trust Rational Proof Verifier (Runs 100% in Your Browser)</h2>
+    <p class="sub">
+      Don&rsquo;t trust any solver&mdash;verify the proof witness independently. Load a genuine
+      <code>FacetEx-Cert-v1</code> certificate below, optionally tamper with a digit, and run exact
+      <code>BigInt</code> rational + SHA-256 verification directly in client-side JavaScript.
+    </p>
+    <div class="verifier-grid">
+      <div class="verifier-bar">
+        <button class="btn btn-outline btn-sm" onclick="loadSample('avgas_optimal')">Load Netlib avgas.mps (OPTIMAL)</button>
+        <button class="btn btn-outline btn-sm" onclick="loadSample('farkas_infeasible')">Load Farkas Ray (INFEASIBLE)</button>
+        <button class="btn btn-outline btn-sm" onclick="loadSample('recession_unbounded')">Load Recession Ray (UNBOUNDED)</button>
+        <button class="btn btn-outline btn-sm" style="border-color:rgba(248,113,113,0.5);color:#fca5a5;" onclick="tamperCert()">Tamper 1 Digit</button>
+        <button class="btn btn-primary btn-sm" onclick="runBrowserVerify()">Verify Exact Rational Proof</button>
+      </div>
+      <textarea id="cert-json" class="cert-editor" spellcheck="false"></textarea>
+      <div id="verify-result" class="verify-out">Click &ldquo;Verify Exact Rational Proof&rdquo; to audit SHA-256 integrity and exact BigInt KKT / Farkas / Ray equations.</div>
+    </div>
+  </section>
+
+  <!-- QUICKSTART -->
+  <section id="quickstart">
+    <h2>3-Line Drop-In Python &amp; CLI Integration</h2>
+    <p class="sub">
+      Replace <code>scipy.optimize.linprog</code> or wrap HiGHS directly to get exact <code>fractions.Fraction</code>
+      solutions and auditable <code>.fxcert.json</code> proof certificates.
+    </p>
+    <div class="grid-3" style="grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));">
+      <div>
+        <div style="font-size:0.84rem;color:var(--muted);margin-bottom:6px;font-weight:600;">Python (Drop-In SciPy &amp; HiGHS Certifier)</div>
+<pre>import facetex as fx
+
+# Drop-in exact rational equivalent of scipy.optimize.linprog
+res = fx.linprog_exact(
+    c=[-3, -2],
+    A_ub=[[2, 1], [1, 2]],
+    b_ub=[10, 10],
+    bounds=[(0, None), (0, None)],
+    method="hybrid",
+    cert_path="proof.fxcert.json",
+)
+print(res.status_name, res.objective, res.named_x)
+
+# Independent zero-trust audit (zero C/DLL imports)
+ok, msg = fx.verify_certificate_file("proof.fxcert.json")
+assert ok, msg</pre>
+      </div>
+      <div>
+        <div style="font-size:0.84rem;color:var(--muted);margin-bottom:6px;font-weight:600;">CLI (Solve, Export Proof &amp; Audit Air-Gapped)</div>
+<pre># Solve MPS/QPS/LP and export tamper-evident proof artifact
+facetex-cli stair.mps --mode hybrid --cert stair.fxcert.json
+
+# Output:
+#   status          : OPTIMAL
+#   certified_exact : True
+#   elapsed_ms      : 261.8 ms
+
+# Independently verify on any machine (pure Python stdlib)
+facetex-verify stair.fxcert.json
+# [PASS] VERIFIED OPTIMAL (gap=0, max_den=2320b, sha256=69c121...)</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAPERS -->
+  <section id="papers">
+    <h2>Peer-Auditable Mathematical Foundations (Zenodo Preprints)</h2>
+    <p class="sub">
+      FacetEx implements the exact algorithms and verification bundles published by Kias Henry under permanent Zenodo DOIs.
+    </p>
+    <div class="paper-row">
+      <div>
+        <div class="paper-title">Paper 1 &mdash; Trapped-Variable Circuit Walks &amp; Linear Circuit Diameter Bounds</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; Preprint + Reproducible Verification Bundle</div>
+      </div>
+      <a class="btn btn-outline btn-sm" href="https://doi.org/10.5281/zenodo.25065383" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25065383</a>
+    </div>
+    <div class="paper-row">
+      <div>
+        <div class="paper-title">Paper 2 &mdash; Iterative Scale-Invariant Facial Reduction for Multi-Scale Linear Programming</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; Engine 2 Mathematical Core</div>
+      </div>
+      <a class="btn btn-outline btn-sm" href="https://doi.org/10.5281/zenodo.25067036" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25067036</a>
+    </div>
+    <div class="paper-row">
+      <div>
+        <div class="paper-title">Paper 3 &mdash; Exact Large-RHS &Delta;-Modular Integer Linear Programming via Gomory Group Collapse</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; Engine 3 Mathematical Core</div>
+      </div>
+      <a class="btn btn-outline btn-sm" href="https://doi.org/10.5281/zenodo.25068002" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25068002</a>
+    </div>
+    <div class="paper-row">
+      <div>
+        <div class="paper-title">Paper 4 &mdash; Exact <em>q</em>-Independent <em>P</em>-Matrix LCP &amp; Realizable Hypercube USO Solver</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; Engine 1 Mathematical Core</div>
+      </div>
+      <a class="btn btn-outline btn-sm" href="https://doi.org/10.5281/zenodo.25068796" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25068796</a>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section id="pricing">
+    <h2>Simple Dual Licensing &mdash; Open-Core + Commercial SDK</h2>
+    <p class="sub">
+      Evaluate freely under AGPL-3.0-or-later on your own models first. Upgrade to a commercial license
+      for closed-source redistribution, air-gapped offline keys, and priority engineering support.
+    </p>
+    <div class="pricing">
+      <div class="price-card">
+        <div>
+          <span class="tag">OPEN-CORE / ACADEMIC</span>
+          <h3>Community</h3>
+          <div class="price-num">$0 <span class="price-per">/ forever</span></div>
+          <ul class="price-list">
+            <li>Full C11 + Python source under AGPL-3.0-or-later</li>
+            <li>Native Bounded LP, Farkas &amp; Unboundedness proofs</li>
+            <li>Zero-trust <code>facetex-verify</code> auditor</li>
+            <li>Multi-scale LP, exact <em>P</em>-LCP &amp; &Delta;-ILP engines</li>
+            <li>Unlimited academic &amp; internal evaluation</li>
+          </ul>
+        </div>
+        <a class="btn btn-outline" href="https://github.com/Facetex/facetex" target="_blank" rel="noopener">View Source on GitHub</a>
+      </div>
+
+      <div class="price-card featured">
+        <div>
+          <span class="tag">CLOSED-SOURCE PRODUCTION</span>
+          <h3>Indie &amp; Team</h3>
+          <div class="price-num">$990 <span class="price-per">/ year</span></div>
+          <ul class="price-list">
+            <li>Closed-source commercial rights (no AGPL copyleft)</li>
+            <li>Up to 5 developers / production build pipelines</li>
+            <li>LGPLv3-compliant dynamically linked GMP wheels</li>
+            <li>B2B tax invoice + instant checkout receipt</li>
+            <li>Priority GitHub &amp; email bug-fix support</li>
+          </ul>
+        </div>
+        <!-- Replace href with your live Lemon Squeezy / Polar / Stripe checkout URL -->
+        <a class="btn btn-primary" id="checkout-team" href="mailto:kiashenry@hotmail.com?subject=FacetEx%20v2.0%20Team%20License">Purchase Team License</a>
+      </div>
+
+      <div class="price-card">
+        <div>
+          <span class="tag">QUANT / VERIFICATION / OEM</span>
+          <h3>Enterprise Site</h3>
+          <div class="price-num">$12,000 <span class="price-per">/ year</span></div>
+          <ul class="price-list">
+            <li>Organization-wide deployment &amp; OEM redistribution</li>
+            <li>Air-gapped offline signed keys (zero phone-home)</li>
+            <li>Custom HiGHS / Gurobi / C++ / Rust integration</li>
+            <li>Dedicated SLA + formal-verification audit support</li>
+            <li>Wire transfer, PO, and custom MSA / invoice</li>
+          </ul>
+        </div>
+        <a class="btn btn-outline" id="checkout-enterprise" href="mailto:kiashenry@hotmail.com?subject=FacetEx%20v2.0%20Enterprise%20Evaluation%20%26%20Quote">Request Enterprise Quote / Trial</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;">
+    <div><strong>FacetEx v2.0</strong> &copy; 2026 Kias Henry. Dual-licensed under AGPL-3.0-or-later and Commercial SDK terms.</div>
+    <div>Dynamically linked to GNU GMP (LGPLv3 &sect;4(d)(1)). <a href="https://github.com/Facetex/facetex" id="gh-footer-link" target="_blank" rel="noopener">GitHub: Facetex/facetex</a></div>
+  </div>
+</footer>
+
+<script>
+const SAMPLES = {
+  avgas_optimal: {"format":"FacetEx-Cert-v1","status":"OPTIMAL","problem_sha256":"808f0ad12d6ec669392b08ca0ec897f7e924616b950dff4c90b3ef43ba9b6987","problem":{"name":"avgas.mps","m":10,"n":18,"rows":[0,0,0,1,1,1,2,2,2,3,3,3,4,4,4,4,4,5,5,5,5,5,6,6,6,6,7,7,7,7,7,8,8,8,8,8,9,9,9,9],"cols":[0,1,8,2,3,9,4,5,10,6,7,11,0,2,4,6,12,1,3,5,7,13,0,2,6,14,0,2,4,6,15,1,3,5,7,16,1,5,7,17],"vals":["-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","2","1","-1","-1","5","3","-3","-1","-1","1","-1","-3","-5","-1","1","-3","-2","-1"],"b":["-1","-1","-1","-1","-2","-2","0","0","0","0"],"c":["0","-2","-1","-3","-2","-4","-3","-5","0","0","0","0","0","0","0","0","0","0"],"lb":["0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0"],"ub":["1","1","1","1","1","1","1","1",null,null,null,null,null,null,null,null,null,null],"sense_sign":1,"obj_shift":"0"},"witness":{"x":["0","1","3/4","1/4","1/2","1/4","3/4","0","0","0","1/4","1/4","0","1/2","0","0","0","1/4"],"y":["10/3","5/3","0","0","11/8","0","17/12","5/24","4/3","0"],"objective":"-31/4","original_objective":"-31/4"}},
+  farkas_infeasible: {"format":"FacetEx-Cert-v1","status":"INFEASIBLE","problem_sha256":"383f88e8d3497836e7a623e4df78735a7c5b4f46318be82a8a323ff20fe3217b","problem":{"name":"infeasible_box_demo","m":2,"n":3,"rows":[0,0,1,1],"cols":[0,1,0,2],"vals":["1","1","1","1"],"b":["10","1"],"c":["1","1","1"],"lb":["0","0","0"],"ub":["2","2",null],"sense_sign":1,"obj_shift":"0"},"witness":{"y_farkas":["1","-1"]}},
+  recession_unbounded: {"format":"FacetEx-Cert-v1","status":"UNBOUNDED","problem_sha256":"a17973af770aad5e08cb400ce7f59ae2bc9480f2fb2f4df92dc53ac4e2d99ab9","problem":{"name":"unbounded_ray_demo","m":1,"n":2,"rows":[0,0],"cols":[0,1],"vals":["1","-1"],"b":["1"],"c":["-1","-2"],"lb":["0","0"],"ub":[null,null],"sense_sign":1,"obj_shift":"0"},"witness":{"x0":["1","0"],"ray":["1","1"]}}
+};
+
+/* Exact BigInt Rational Arithmetic (zero float64 approximation!) */
+function bigGcd(a, b) {
+  a = a < 0n ? -a : a;
+  b = b < 0n ? -b : b;
+  while (b !== 0n) { const t = a % b; a = b; b = t; }
+  return a;
+}
+function Q(n, d = 1n) {
+  if (d === 0n) throw new Error("Division by zero");
+  if (d < 0n) { n = -n; d = -d; }
+  if (n === 0n) return { n: 0n, d: 1n };
+  const g = bigGcd(n, d);
+  return { n: n / g, d: d / g };
+}
+function parseQ(s) {
+  if (s === null || s === undefined) return null;
+  const parts = String(s).trim().split("/");
+  return parts.length === 1 ? Q(BigInt(parts[0]), 1n) : Q(BigInt(parts[0]), BigInt(parts[1]));
+}
+function addQ(a, b) { return Q(a.n * b.d + b.n * a.d, a.d * b.d); }
+function subQ(a, b) { return Q(a.n * b.d - b.n * a.d, a.d * b.d); }
+function mulQ(a, b) { return Q(a.n * b.n, a.d * b.d); }
+function cmpQ(a, b) { const diff = a.n * b.d - b.n * a.d; return diff < 0n ? -1 : (diff > 0n ? 1 : 0); }
+function sgnQ(a) { return a.n < 0n ? -1 : (a.n > 0n ? 1 : 0); }
+function fmtQ(a) { return a.d === 1n ? a.n.toString() : `${a.n.toString()}/${a.d.toString()}`; }
+
+async function sha256Problem(prob) {
+  const canonicalObj = {
+    b: prob.b, c: prob.c, cols: prob.cols, lb: prob.lb, m: prob.m, n: prob.n,
+    obj_shift: prob.obj_shift ?? "0", rows: prob.rows, sense_sign: prob.sense_sign ?? 1,
+    ub: prob.ub, vals: prob.vals
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify(canonicalObj));
+  const buf = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function loadSample(key) {
+  document.getElementById("cert-json").value = JSON.stringify(SAMPLES[key], null, 2);
+  runBrowserVerify();
+}
+
+function tamperCert() {
+  const el = document.getElementById("cert-json");
+  try {
+    const cert = JSON.parse(el.value);
+    if (cert.status === "OPTIMAL") cert.witness.objective = "999/1";
+    else if (cert.status === "INFEASIBLE") cert.witness.y_farkas[0] = "0";
+    else if (cert.status === "UNBOUNDED") cert.witness.ray[0] = "0";
+    el.value = JSON.stringify(cert, null, 2);
+    runBrowserVerify();
+  } catch (e) {}
+}
+
+async function runBrowserVerify() {
+  const out = document.getElementById("verify-result");
+  try {
+    const cert = JSON.parse(document.getElementById("cert-json").value);
+    if (cert.format !== "FacetEx-Cert-v1") throw new Error("Unknown format: " + cert.format);
+    const prob = cert.problem;
+    if (window.crypto && crypto.subtle) {
+      const sha = await sha256Problem(prob);
+      if (cert.problem_sha256 !== sha) {
+        throw new Error(`SHA-256 mismatch! Claimed ${cert.problem_sha256.slice(0,12)} != computed ${sha.slice(0,12)}`);
+      }
+    }
+    const m = prob.m, n = prob.n;
+    const vals = prob.vals.map(parseQ), b = prob.b.map(parseQ), c = prob.c.map(parseQ);
+    const lb = prob.lb.map(parseQ), ub = prob.ub.map(parseQ);
+    const w = cert.witness;
+
+    if (cert.status === "OPTIMAL") {
+      const x = w.x.map(parseQ), y = w.y.map(parseQ), claimed = parseQ(w.objective);
+      for (let j = 0; j < n; j++) {
+        if (lb[j] && cmpQ(x[j], lb[j]) < 0) throw new Error(`x[${j}] < lb[${j}]`);
+        if (ub[j] && cmpQ(x[j], ub[j]) > 0) throw new Error(`x[${j}] > ub[${j}]`);
+      }
+      const ax = Array.from({length: m}, () => Q(0n)), aty = Array.from({length: n}, () => Q(0n));
+      for (let t = 0; t < vals.length; t++) {
+        const r = prob.rows[t], col = prob.cols[t];
+        if (sgnQ(x[col]) !== 0) ax[r] = addQ(ax[r], mulQ(vals[t], x[col]));
+        if (sgnQ(y[r]) !== 0) aty[col] = addQ(aty[col], mulQ(vals[t], y[r]));
+      }
+      for (let i = 0; i < m; i++) {
+        if (cmpQ(ax[i], b[i]) !== 0) throw new Error(`Primal equality Ax=b violated at row ${i}`);
+      }
+      let pobj = Q(0n), dobj = Q(0n);
+      for (let i = 0; i < m; i++) dobj = addQ(dobj, mulQ(b[i], y[i]));
+      for (let j = 0; j < n; j++) {
+        pobj = addQ(pobj, mulQ(c[j], x[j]));
+        const sj = subQ(c[j], aty[j]);
+        const sg = sgnQ(sj);
+        if ((!lb[j] || cmpQ(x[j], lb[j]) > 0) && sg > 0) throw new Error(`Complementary slackness failed at col ${j}`);
+        if ((!ub[j] || cmpQ(x[j], ub[j]) < 0) && sg < 0) throw new Error(`Complementary slackness failed at col ${j}`);
+        if (sg > 0) { if (!lb[j]) throw new Error(`Dual infeasible at col ${j}`); dobj = addQ(dobj, mulQ(sj, lb[j])); }
+        if (sg < 0) { if (!ub[j]) throw new Error(`Dual infeasible at col ${j}`); dobj = addQ(dobj, mulQ(sj, ub[j])); }
+      }
+      if (cmpQ(pobj, dobj) !== 0 || cmpQ(pobj, claimed) !== 0) {
+        throw new Error(`Duality gap / objective mismatch: primal=${fmtQ(pobj)}, dual=${fmtQ(dobj)}, claimed=${fmtQ(claimed)}`);
+      }
+      out.className = "verify-out verify-pass";
+      out.textContent = `[PASS] VERIFIED OPTIMAL (${prob.name}) — SHA-256 OK, ||Ax-b||=0, bounds OK, gap=0, exact objective = ${fmtQ(pobj)}`;
+    } else if (cert.status === "INFEASIBLE") {
+      const y = w.y_farkas.map(parseQ);
+      const aty = Array.from({length: n}, () => Q(0n));
+      for (let t = 0; t < vals.length; t++) aty[prob.cols[t]] = addQ(aty[prob.cols[t]], mulQ(vals[t], y[prob.rows[t]]));
+      let bndSum = Q(0n), by = Q(0n);
+      for (let i = 0; i < m; i++) by = addQ(by, mulQ(b[i], y[i]));
+      for (let j = 0; j < n; j++) {
+        const sg = sgnQ(aty[j]);
+        if (sg > 0) { if (!ub[j]) throw new Error(`Farkas failed: (A^Ty)[${j}]>0 with ub=+inf`); bndSum = addQ(bndSum, mulQ(aty[j], ub[j])); }
+        if (sg < 0) { if (!lb[j]) throw new Error(`Farkas failed: (A^Ty)[${j}]<0 with lb=-inf`); bndSum = addQ(bndSum, mulQ(aty[j], lb[j])); }
+      }
+      const gap = subQ(by, bndSum);
+      if (sgnQ(gap) <= 0) throw new Error(`Farkas gap <= 0: b^Ty=${fmtQ(by)} <= bnd=${fmtQ(bndSum)}`);
+      out.className = "verify-out verify-pass";
+      out.textContent = `[PASS] VERIFIED INFEASIBLE (${prob.name}) — SHA-256 OK, exact Farkas gap = ${fmtQ(gap)} > 0`;
+    } else if (cert.status === "UNBOUNDED") {
+      const x0 = w.x0.map(parseQ), ray = w.ray.map(parseQ);
+      const ax0 = Array.from({length: m}, () => Q(0n)), ar = Array.from({length: m}, () => Q(0n));
+      for (let j = 0; j < n; j++) {
+        if (lb[j] && cmpQ(x0[j], lb[j]) < 0) throw new Error(`x0[${j}] < lb`);
+        if (ub[j] && cmpQ(x0[j], ub[j]) > 0) throw new Error(`x0[${j}] > ub`);
+        if (sgnQ(ray[j]) < 0 && lb[j]) throw new Error(`ray[${j}] < 0 with finite lb`);
+        if (sgnQ(ray[j]) > 0 && ub[j]) throw new Error(`ray[${j}] > 0 with finite ub`);
+      }
+      for (let t = 0; t < vals.length; t++) {
+        const r = prob.rows[t], col = prob.cols[t];
+        ax0[r] = addQ(ax0[r], mulQ(vals[t], x0[col]));
+        ar[r] = addQ(ar[r], mulQ(vals[t], ray[col]));
+      }
+      for (let i = 0; i < m; i++) {
+        if (cmpQ(ax0[i], b[i]) !== 0) throw new Error(`Ax0 != b at row ${i}`);
+        if (sgnQ(ar[i]) !== 0) throw new Error(`Ar != 0 at row ${i}`);
+      }
+      let cr = Q(0n);
+      for (let j = 0; j < n; j++) cr = addQ(cr, mulQ(c[j], ray[j]));
+      if (sgnQ(cr) >= 0) throw new Error(`Ray not improving: c^Tr = ${fmtQ(cr)} >= 0`);
+      out.className = "verify-out verify-pass";
+      out.textContent = `[PASS] VERIFIED UNBOUNDED (${prob.name}) — SHA-256 OK, Ax0=b, Ar=0, exact slope c^Tr = ${fmtQ(cr)} < 0`;
+    } else {
+      throw new Error("Unsupported status: " + cert.status);
+    }
+  } catch (err) {
+    out.className = "verify-out verify-fail";
+    out.textContent = `[FAIL] REJECTED — ${err.message}`;
+  }
+}
+
+function copyPip(btn) {
+  navigator.clipboard.writeText(document.getElementById("pip-cmd").textContent);
+  btn.textContent = "Copied!";
+  setTimeout(() => btn.textContent = "Copy", 1500);
+}
+
+loadSample("avgas_optimal");
+</script>
+</body>
+</html>

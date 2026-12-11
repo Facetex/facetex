@@ -1,0 +1,40 @@
+name: Linux Official SoPlex-Exact vs FacetEx v2.0 Benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/**'
+      - 'bench/benchmark_vs_soplex_linux.py'
+
+jobs:
+  soplex-exact-comparison:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Build Tools, GMP, Boost & Zlib (required for SoPlex GMP=ON)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ gcc git libgmp-dev libboost-program-options-dev libboost-dev zlib1g-dev libmpfr-dev
+      - name: Build FacetEx v2.0 libfacetex.so (Dynamic LGPL GMP)
+        run: |
+          cmake -B build-fx -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-fx -j
+          cp build-fx/libfacetex.so facetex/libfacetex.so
+      - name: Clone & Build Official SCIP/SoPlex (Exact GMP=ON)
+        run: |
+          git clone --depth 1 https://github.com/scipopt/soplex.git /tmp/soplex
+          cmake -S /tmp/soplex -B /tmp/soplex-build -DCMAKE_BUILD_TYPE=Release -DGMP=ON -DBOOST=ON -DMPFR=ON
+          cmake --build /tmp/soplex-build --target soplex -j$(nproc)
+          /tmp/soplex-build/bin/soplex --version
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Head-to-Head Exact SoPlex vs FacetEx v2.0 Benchmark on Netlib
+        run: |
+          pip install -e . numpy scipy highspy
+          python bench/benchmark_vs_soplex_linux.py --soplex /tmp/soplex-build/bin/soplex
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soplex-vs-facetex-results
+          path: bench/results_vs_soplex_linux.json

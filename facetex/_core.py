@@ -1,0 +1,244 @@
+"""Low-level ctypes interface to the bundled C11+GMP libfacetex shared library."""
+import ctypes
+from fractions import Fraction
+import os
+
+_DLL_HANDLES = []
+
+
+def _find_dll():
+    pkg_dir = os.path.dirname(os.path.abspath(__file__))
+    root_dir = os.path.dirname(pkg_dir)
+    for base in (pkg_dir, root_dir):
+        if hasattr(os, "add_dll_directory") and os.path.isdir(base):
+            _DLL_HANDLES.append(os.add_dll_directory(base))
+        for name in ("libfacetex.dll", "libfacetex.so", "libfacetex.dylib"):
+            p = os.path.join(base, name)
+            if os.path.exists(p):
+                return p
+    raise FileNotFoundError("Could not locate compiled libfacetex shared library!")
+
+
+_lib = ctypes.CDLL(_find_dll())
+
+FX_OK = 0
+FX_ERR_INVALID_ARG = -1
+FX_ERR_SINGULAR = -2
+FX_ERR_NO_CONVERGE = -3
+FX_ERR_INFEASIBLE = -4
+FX_ERR_UNBOUNDED = -5
+
+FX_VSTAT_BASIC = 0
+FX_VSTAT_AT_LO = 1
+FX_VSTAT_AT_UP = 2
+FX_VSTAT_FIXED = 3
+FX_VSTAT_FREE = 4
+
+
+class PlcpStats(ctypes.Structure):
+    _fields_ = [
+        ("status", ctypes.c_int),
+        ("rounds", ctypes.c_int),
+        ("total_ipm_iters", ctypes.c_int),
+        ("max_ipm_per_rd", ctypes.c_int),
+        ("pivots_done", ctypes.c_int),
+        ("deletions_done", ctypes.c_int),
+        ("squaring_guesses", ctypes.c_int),
+        ("elapsed_ms", ctypes.c_double),
+        ("ipm_ms", ctypes.c_double),
+        ("exact_ms", ctypes.c_double),
+    ]
+
+
+class PlcpBaseStats(ctypes.Structure):
+    _fields_ = [
+        ("status", ctypes.c_int),
+        ("certified_exact", ctypes.c_int),
+        ("iters_or_pivots", ctypes.c_int),
+        ("elapsed_ms", ctypes.c_double),
+        ("max_f64_err", ctypes.c_double),
+    ]
+
+
+class LpStats(ctypes.Structure):
+    _fields_ = [
+        ("status", ctypes.c_int),
+        ("certified_exact", ctypes.c_int),
+        ("rounds", ctypes.c_int),
+        ("total_ipm_iters", ctypes.c_int),
+        ("cleanup_steps", ctypes.c_int),
+        ("elapsed_ms", ctypes.c_double),
+        ("ipm_ms", ctypes.c_double),
+        ("exact_ms", ctypes.c_double),
+    ]
+
+
+class IlpStats(ctypes.Structure):
+    _fields_ = [
+        ("status", ctypes.c_int),
+        ("certified_exact", ctypes.c_int),
+        ("basis_det", ctypes.c_int64),
+        ("used_gomory_collapse", ctypes.c_int),
+        ("dijkstra_pops", ctypes.c_int),
+        ("lp_rounds", ctypes.c_int),
+        ("elapsed_ms", ctypes.c_double),
+        ("lp_ms", ctypes.c_double),
+        ("group_ms", ctypes.c_double),
+    ]
+
+
+_lib.fx_free_str.argtypes = [ctypes.c_void_p]
+_lib.fx_free_str.restype = None
+_lib.fx_free_str_array.argtypes = [ctypes.POINTER(ctypes.c_void_p), ctypes.c_int]
+_lib.fx_free_str_array.restype = None
+
+_lib.fx_solve_plcp_str.argtypes = [
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.c_double,
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_uint8),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(PlcpStats),
+]
+_lib.fx_solve_plcp_str.restype = ctypes.c_int
+
+_lib.fx_baseline_plcp_direct_ipm_str.argtypes = [
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_uint8),
+    ctypes.POINTER(PlcpBaseStats),
+]
+_lib.fx_baseline_plcp_direct_ipm_str.restype = ctypes.c_int
+
+_lib.fx_baseline_plcp_murty_str.argtypes = [
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_uint8),
+    ctypes.POINTER(PlcpBaseStats),
+]
+_lib.fx_baseline_plcp_murty_str.restype = ctypes.c_int
+
+_lib.fx_baseline_plcp_lemke_str.argtypes = [
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_uint8),
+    ctypes.POINTER(PlcpBaseStats),
+]
+_lib.fx_baseline_plcp_lemke_str.restype = ctypes.c_int
+
+_lib.fx_solve_lp_str.argtypes = [
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(LpStats),
+]
+_lib.fx_solve_lp_str.restype = ctypes.c_int
+
+_lib.fx_solve_lp_sparse_str.argtypes = [
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(LpStats),
+]
+_lib.fx_solve_lp_sparse_str.restype = ctypes.c_int
+
+_lib.fx_solve_lp_bounded_str.argtypes = [
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(LpStats),
+]
+_lib.fx_solve_lp_bounded_str.restype = ctypes.c_int
+
+_lib.fx_solve_ilp_delta_str.argtypes = [
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(IlpStats),
+]
+_lib.fx_solve_ilp_delta_str.restype = ctypes.c_int
+
+
+def to_c_qstr(val):
+    if isinstance(val, int):
+        return str(val).encode("ascii")
+    if isinstance(val, Fraction):
+        if val.denominator == 1:
+            return str(val.numerator).encode("ascii")
+        return f"{val.numerator}/{val.denominator}".encode("ascii")
+    if isinstance(val, str):
+        f = Fraction(val.strip())
+    else:
+        f = Fraction(str(val))
+    return f"{f.numerator}/{f.denominator}".encode("ascii") if f.denominator != 1 else str(f.numerator).encode("ascii")
+
+
+def pack_flat_matrix(M):
+    items = [to_c_qstr(v) for row in M for v in row]
+    arr = (ctypes.c_char_p * len(items))(*items)
+    return arr, items
+
+
+def pack_vec(v):
+    items = [to_c_qstr(x) for x in v]
+    arr = (ctypes.c_char_p * len(items))(*items)
+    return arr, items
+
+
+def pack_opt_vec(v):
+    items = [None if x is None else to_c_qstr(x) for x in v]
+    arr = (ctypes.c_char_p * len(items))(*items)
+    return arr, items
+
+
+def unpack_q_array(ptrs, n):
+    res = []
+    for i in range(n):
+        s = ctypes.cast(ptrs[i], ctypes.c_char_p).value.decode("ascii")
+        res.append(Fraction(s))
+    _lib.fx_free_str_array(ptrs, n)
+    return res

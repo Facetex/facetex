@@ -1,0 +1,75 @@
+name: Build Cross-Platform Wheels & Publish Release (GitHub + PyPI)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  build-wheels:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            tag: linux-x86_64
+          - os: macos-14
+            tag: macos-arm64
+          - os: windows-latest
+            tag: windows-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build Shared Library (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y cmake gcc libgmp-dev
+          cmake -B build && cmake --build build -j
+          cp build/libfacetex.so facetex/libfacetex.so
+      - name: Build Shared Library (macOS arm64)
+        if: runner.os == 'macOS'
+        run: |
+          brew install gmp cmake
+          cmake -B build -DGMP_INCLUDE_DIR=$(brew --prefix gmp)/include -DGMP_LIBRARY=$(brew --prefix gmp)/lib/libgmp.dylib
+          cmake --build build -j
+          cp build/libfacetex.dylib facetex/libfacetex.dylib
+      - name: Build Shared Library (Windows x64)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          C:\msys64\mingw64\bin\gcc.exe -O3 -fno-math-errno -Wall -Wextra -shared `
+            -I include -I C:\msys64\mingw64\include -o facetex\libfacetex.dll `
+            src\fx_core.c src\fx_plcp.c src\fx_lp.c src\fx_sparse.c src\fx_bounded.c src\fx_ilp.c `
+            C:\msys64\mingw64\lib\libgmp.dll.a -static-libgcc -lm
+          Copy-Item C:\msys64\mingw64\bin\libgmp-10.dll facetex\libgmp-10.dll
+      - name: Build Wheel
+        run: |
+          pip install build
+          python -m build --wheel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.tag }}
+          path: dist/*.whl
+
+  publish-github-release:
+    needs: build-wheels
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-wheels
+          merge-multiple: true
+      - name: Create GitHub Release with Wheels
+        uses: softprops/action-gh-release@v2
+        with:
+          files: all-wheels/*.whl
+          generate_release_notes: true

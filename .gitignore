@@ -1,0 +1,32 @@
+# Virtual environments & Python build artifacts
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+
+# Compiled binaries & shared libraries (built cleanly by CI / local make)
+*.dll
+*.so
+*.dylib
+*.exe
+*.o
+*.a
+*.lib
+*.exp
+
+# Benchmark-only third-party binaries / GPLv3 baselines (NEVER commit into repo!)
+bench/baselines/glpsol*
+bench/baselines/libglpk*
+bench/baselines/glpk-*
+bench/baselines/soplex*
+bench/baselines/*.tar.gz
+bench/baselines/*.zip
+
+# Temporary scratch & local proof dumps
+docs_samples.json
+*.fxcert.json
+.DS_Store
+Thumbs.db
