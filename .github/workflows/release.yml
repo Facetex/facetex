@@ -18,7 +18,7 @@ jobs:
         include:
           - os: ubuntu-latest
             tag: linux-x86_64
-          - os: macos-14
+          - os: macos-latest
             tag: macos-arm64
           - os: windows-latest
             tag: windows-x64
