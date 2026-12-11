@@ -33,4 +33,4 @@ facetex-verify = "facetex.verify:main"
 include = ["facetex*"]
 
 [tool.setuptools.package-data]
-facetex = ["libfacetex.dll", "libgmp-10.dll", "libfacetex.so", "libfacetex.dylib"]
+facetex = ["libfacetex.dll", "libgmp-10.dll", "libfacetex.so", "libgmp.so.10", "libfacetex.dylib", "libgmp.10.dylib"]

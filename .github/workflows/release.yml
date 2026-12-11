@@ -11,41 +11,73 @@ permissions:
   id-token: write
 
 jobs:
-  build-wheels:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            tag: linux-x86_64
-            plat: linux_x86_64
-          - os: macos-latest
-            tag: macos-arm64
-            plat: macosx_14_0_arm64
-          - os: windows-latest
-            tag: windows-x64
-            plat: win_amd64
-    runs-on: ${{ matrix.os }}
+  build-linux:
+    runs-on: ubuntu-latest
+    container: quay.io/pypa/manylinux_2_28_x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GMP & CMake inside manylinux_2_28
+        run: dnf install -y gmp-devel cmake
+      - name: Build Dynamic-GMP libfacetex.so ($ORIGIN RPATH)
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
+          cp build/libfacetex.so facetex/libfacetex.so
+          cp -L /usr/lib64/libgmp.so.10 facetex/libgmp.so.10
+          patchelf --set-rpath '$ORIGIN' facetex/libfacetex.so
+      - name: Build manylinux_2_28 Wheel & Source Dist
+        run: |
+          /opt/python/cp312-cp312/bin/python -m pip install --upgrade build wheel
+          /opt/python/cp312-cp312/bin/python -m build --wheel --sdist
+          /opt/python/cp312-cp312/bin/wheel tags --platform-tag manylinux_2_28_x86_64 --remove dist/*.whl
+          /opt/python/cp312-cp312/bin/python -m pip install dist/*.whl
+          /opt/python/cp312-cp312/bin/python -c "import facetex as fx; print('Linux wheel OK:', fx.__version__)"
+          ls -la dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux
+          path: dist/*
+
+  build-macos:
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Build Shared Library (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update && sudo apt-get install -y cmake gcc libgmp-dev
-          cmake -B build && cmake --build build -j
-          cp build/libfacetex.so facetex/libfacetex.so
-      - name: Build Shared Library (macOS arm64)
-        if: runner.os == 'macOS'
+      - name: Build Dynamic-GMP libfacetex.dylib (@loader_path)
         run: |
           brew install gmp cmake
-          cmake -B build -DGMP_INCLUDE_DIR=$(brew --prefix gmp)/include -DGMP_LIBRARY=$(brew --prefix gmp)/lib/libgmp.dylib
+          GMP_PREF=$(brew --prefix gmp)
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DGMP_INCLUDE_DIR="$GMP_PREF/include" -DGMP_LIBRARY="$GMP_PREF/lib/libgmp.dylib"
           cmake --build build -j
           cp build/libfacetex.dylib facetex/libfacetex.dylib
-      - name: Build Shared Library (Windows x64)
-        if: runner.os == 'Windows'
+          cp -L "$GMP_PREF/lib/libgmp.10.dylib" facetex/libgmp.10.dylib
+          GMP_DEP=$(otool -L facetex/libfacetex.dylib | awk '/libgmp/{print $1}' | head -n1)
+          install_name_tool -change "$GMP_DEP" @loader_path/libgmp.10.dylib facetex/libfacetex.dylib
+          codesign --force --sign - facetex/libgmp.10.dylib
+          codesign --force --sign - facetex/libfacetex.dylib
+      - name: Build macOS arm64 Wheel & Smoke-Test
+        run: |
+          pip install --upgrade build wheel
+          python -m build --wheel
+          wheel tags --platform-tag macosx_14_0_arm64 --remove dist/*.whl
+          pip install dist/*.whl
+          python -c "import facetex as fx; print('macOS wheel OK:', fx.__version__)"
+          ls -la dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos
+          path: dist/*.whl
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build Dynamic-GMP libfacetex.dll + libgmp-10.dll
         shell: pwsh
         run: |
           C:\msys64\usr\bin\pacman.exe -S --noconfirm --needed mingw-w64-x86_64-gcc mingw-w64-x86_64-gmp
@@ -54,28 +86,37 @@ jobs:
             src\fx_core.c src\fx_plcp.c src\fx_lp.c src\fx_sparse.c src\fx_bounded.c src\fx_ilp.c `
             C:\msys64\mingw64\lib\libgmp.dll.a -static-libgcc -lm
           Copy-Item C:\msys64\mingw64\bin\libgmp-10.dll facetex\libgmp-10.dll
-      - name: Build Platform-Tagged Wheel
+      - name: Build Windows x64 Wheel & Smoke-Test
+        shell: pwsh
         run: |
-          pip install build wheel
+          pip install --upgrade build wheel
           python -m build --wheel
-          wheel tags --platform-tag ${{ matrix.plat }} --remove dist/*.whl
-          ls -la dist/
+          wheel tags --platform-tag win_amd64 --remove dist/*.whl
+          pip install dist/*.whl
+          python -c "import facetex as fx; print('Windows wheel OK:', fx.__version__)"
+          Get-ChildItem dist
       - uses: actions/upload-artifact@v4
         with:
-          name: wheel-${{ matrix.tag }}
+          name: dist-windows
           path: dist/*.whl
 
-  publish-github-release:
-    needs: build-wheels
+  publish-github-and-pypi:
+    needs: [build-linux, build-macos, build-windows]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
-          path: all-wheels
+          path: all-dist
           merge-multiple: true
-      - name: Create GitHub Release with Wheels
+      - name: Inspect Release Artifacts
+        run: ls -la all-dist/
+      - name: Create GitHub Release with Universal Wheels
         uses: softprops/action-gh-release@v2
         with:
-          files: all-wheels/*.whl
+          files: all-dist/*
           generate_release_notes: true
+      - name: Publish to PyPI via Trusted Publisher (OIDC)
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: all-dist/
