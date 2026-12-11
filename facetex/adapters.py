@@ -65,40 +65,43 @@ def certify_highs_bounded(bp: BoundedFormSparseLP, *, cert_path: str = None, mod
               np.array([], dtype=np.int32), np.array([], dtype=np.int32), np.array([]))
     h.addRows(bp.m, b_f, b_f, csr.nnz, csr.indptr.astype(np.int32), csr.indices.astype(np.int32), csr.data)
     h.run()
+    bas = h.getBasis()
+    if not bas.valid:
+        # Presolve terminated early (e.g. infeasible/unbounded); re-run without presolve for terminal basis
+        h.setOptionValue("presolve", "off")
+        h.run()
+        bas = h.getBasis()
     highs_ms = (time.perf_counter() - t0) * 1000.0
 
-    mst = h.getModelStatus()
     warm_B = None
     warm_vstat = None
-    if mst == highspy.HighsModelStatus.kOptimal:
-        bas = h.getBasis()
-        if bas.valid:
-            B_cols = []
-            vstat = []
-            for j, st in enumerate(bas.col_status):
-                if st == highspy.HighsBasisStatus.kBasic:
-                    B_cols.append(j)
-                    vstat.append(FX_VSTAT_BASIC)
-                elif st == highspy.HighsBasisStatus.kUpper:
-                    vstat.append(FX_VSTAT_AT_UP if bp.ub[j] is not None else FX_VSTAT_AT_LO)
-                elif st == highspy.HighsBasisStatus.kLower:
-                    if bp.lb[j] is not None and bp.ub[j] is not None and bp.lb[j] == bp.ub[j]:
-                        vstat.append(FX_VSTAT_FIXED)
-                    elif bp.lb[j] is not None:
-                        vstat.append(FX_VSTAT_AT_LO)
-                    elif bp.ub[j] is not None:
-                        vstat.append(FX_VSTAT_AT_UP)
-                    else:
-                        vstat.append(FX_VSTAT_FREE)
+    if bas.valid:
+        B_cols = []
+        vstat = []
+        for j, st in enumerate(bas.col_status):
+            if st == highspy.HighsBasisStatus.kBasic:
+                B_cols.append(j)
+                vstat.append(FX_VSTAT_BASIC)
+            elif st == highspy.HighsBasisStatus.kUpper:
+                vstat.append(FX_VSTAT_AT_UP if bp.ub[j] is not None else FX_VSTAT_AT_LO)
+            elif st == highspy.HighsBasisStatus.kLower:
+                if bp.lb[j] is not None and bp.ub[j] is not None and bp.lb[j] == bp.ub[j]:
+                    vstat.append(FX_VSTAT_FIXED)
+                elif bp.lb[j] is not None:
+                    vstat.append(FX_VSTAT_AT_LO)
+                elif bp.ub[j] is not None:
+                    vstat.append(FX_VSTAT_AT_UP)
                 else:
-                    if bp.lb[j] is None and bp.ub[j] is None:
-                        vstat.append(FX_VSTAT_FREE)
-                    elif bp.lb[j] is not None:
-                        vstat.append(FX_VSTAT_AT_LO)
-                    else:
-                        vstat.append(FX_VSTAT_AT_UP)
-            warm_B = B_cols[:bp.m] + [-1] * max(0, bp.m - len(B_cols))
-            warm_vstat = vstat
+                    vstat.append(FX_VSTAT_FREE)
+            else:
+                if bp.lb[j] is None and bp.ub[j] is None:
+                    vstat.append(FX_VSTAT_FREE)
+                elif bp.lb[j] is not None:
+                    vstat.append(FX_VSTAT_AT_LO)
+                else:
+                    vstat.append(FX_VSTAT_AT_UP)
+        warm_B = B_cols[:bp.m] + [-1] * max(0, bp.m - len(B_cols))
+        warm_vstat = vstat
 
     res = solve_lp_bounded(
         bp.m, bp.n, bp.rows, bp.cols, bp.vals, bp.b, bp.c, bp.lb, bp.ub,

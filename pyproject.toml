@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "facetex"
-version = "2.0.1"
+version = "2.0.2"
 description = "Commercial C11+GMP Exact Rational Optimization & Certification Engine (Native Bounded LP, Farkas/Ray Proofs, P-LCP, Multi-Scale LP, Delta-Modular ILP)"
 readme = "README.md"
 license = "AGPL-3.0-or-later"

@@ -25,7 +25,8 @@ bench/baselines/soplex*
 bench/baselines/*.tar.gz
 bench/baselines/*.zip
 
-# Temporary scratch & local proof dumps
+# Temporary scratch & downloaded unseen real-world demo cache
+bench/datasets/realworld_unseen/
 docs_samples.json
 *.fxcert.json
 .DS_Store
