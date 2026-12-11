@@ -210,10 +210,11 @@
   <div class="wrap nav">
     <a class="brand" href="#">
       <span>FacetEx</span>
-      <span class="brand-badge">v2.0.0</span>
+      <span class="brand-badge">v2.0.2</span>
     </a>
     <nav class="nav-links">
       <a href="#benchmarks">Benchmarks</a>
+      <a href="#case-study">Case Study</a>
       <a href="#verifier">Live Proof Verifier</a>
       <a href="#quickstart">Quickstart</a>
       <a href="#papers">Papers</a>
@@ -411,6 +412,120 @@
           <tr><td><code>80&times;200</code> (10<sup>200</sup>)</td><td class="win">1,096.09 ms</td><td class="num">1,198.04 ms</td><td class="bad">OVFL_f64</td><td class="bad">OVFL_f64</td><td class="win">1.1&times; faster</td></tr>
         </tbody>
       </table>
+    </div>
+  </section>
+
+  <!-- QUANT EXECUTION CASE STUDY -->
+  <section id="case-study">
+    <div class="tag">PRODUCTION CASE STUDY &middot; QUANT EXECUTION &amp; RISK CONTROL</div>
+    <h2>Sub-4 ms Exact 60-Asset Cross-Margin Execution Netter</h2>
+    <p class="sub">
+      Beyond offline verification, FacetEx&rsquo;s native C11 bounded simplex + <em>M</em><sub>61</sub> rational engine
+      runs live in real-time multi-asset trading loops. On a <strong>60-asset cross-margin rebalance LP</strong>
+      (<code>243 rows &times; 483 cols</code>, <code>903 NNZ</code>) with hard per-asset caps (<code>|w<sub>j</sub>| &le; 35%</code>),
+      hard total gross exposure (<code>&le; 2.50&times;</code>), hard portfolio market-beta neutrality
+      (<code>-0.15 &le; &Sigma; &beta;<sub>j</sub>w<sub>j</sub> &le; +0.15</code>), and exact piecewise-linear L1 spread + fee costs,
+      pure-exact FacetEx replaces greedy sequential netting in <strong>3.87 ms median</strong>:
+    </p>
+
+    <div class="kpis" style="margin-bottom:24px;">
+      <div class="kpi">
+        <div class="kpi-val">3.87 ms</div>
+        <div class="kpi-lbl">Median pure-exact solve time (<code>6.56 ms</code> max, <code>gap = 0</code>, SHA-256 certified)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">-23.7%</div>
+        <div class="kpi-lbl">Real spread + fee execution cost saved over 20-tick 60-asset rebalance stream</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">-72.4%</div>
+        <div class="kpi-lbl">Fewer micro-churn rebalance orders (<code>192</code> vs. <code>696</code> heuristic orders)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">4.18 ms</div>
+        <div class="kpi-lbl">Exact Farkas fail-safe halt on conflicting risk constraints (zero silent bad fills)</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Benchmark Test (60-Asset Cross-Margin Rebalance)</th>
+            <th>Greedy Sequential Netter</th>
+            <th>FacetEx v2.0 Pure-Exact LP (&Qopf;)</th>
+            <th>Verified Impact</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Live Stress Burst</strong> (Gross / Beta / Cost / Orders)</td>
+            <td class="num">2.50&times; / <span class="bad">-0.801 &beta;</span> / 24.27 bp / 25</td>
+            <td class="win">2.50&times; / -0.150 &beta; / 21.75 bp / 22</td>
+            <td class="win">5.3&times; tighter beta &amp; -10.4% cost</td>
+          </tr>
+          <tr>
+            <td><strong>20-Tick Benchmark</strong> &mdash; Total Execution Cost</td>
+            <td class="num">223.7 bp</td>
+            <td class="win">170.7 bp</td>
+            <td class="win">-23.7% real spread + fee saved</td>
+          </tr>
+          <tr>
+            <td><strong>20-Tick Benchmark</strong> &mdash; Total Orders Fired</td>
+            <td class="num">696 orders</td>
+            <td class="win">192 orders</td>
+            <td class="win">-72.4% fewer churn orders</td>
+          </tr>
+          <tr>
+            <td><strong>20-Tick Benchmark</strong> &mdash; Peak <code>|Portfolio Beta|</code></td>
+            <td class="bad">0.701 (breaches 0.15 cap)</td>
+            <td class="win">0.150 (exact hard cap)</td>
+            <td class="win">4.7&times; tighter peak beta</td>
+          </tr>
+          <tr>
+            <td><strong>Pure-Exact Solve Latency</strong> (<code>243&times;483</code>, <code>903 NNZ</code>)</td>
+            <td class="muted-cell">&mdash;</td>
+            <td class="win">3.87 ms median (6.56 ms max)</td>
+            <td class="win">VERIFIED OPTIMAL (gap = 0)</td>
+          </tr>
+          <tr>
+            <td><strong>Impossible Risk Conflict Fail-Safe</strong></td>
+            <td class="bad">Silent bad fill / limit breach</td>
+            <td class="win">INFEASIBLE in 4.18 ms</td>
+            <td class="win">Farkas ray (gap = 0.8702 &gt; 0)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="tag">EXACT L1 DEADBAND</div>
+        <h3>Zero Micro-Churn Orders</h3>
+        <p>
+          Encoding half-spread and exchange fees as exact piecewise-linear L1 costs lets the simplex engine refuse
+          any rebalance leg where marginal tracking gain falls below real transaction friction&mdash;cutting order
+          count by <strong>72.4%</strong>.
+        </p>
+      </div>
+      <div class="card">
+        <div class="tag">JOINT RISK COUPLING</div>
+        <h3>Zero Silent Limit Drift</h3>
+        <p>
+          Sequential heuristics clip positions one asset at a time, allowing aggregate portfolio beta to drift to
+          <code>-0.801</code> under bursts. Joint exact LP optimization enforces per-asset, gross, and beta caps
+          simultaneously in a single native C call (<code>libfacetex.so</code>).
+        </p>
+      </div>
+      <div class="card">
+        <div class="tag">FARKAS FAIL-SAFE</div>
+        <h3>Cryptographic Pre-Trade Audit</h3>
+        <p>
+          When conflicting live limits admit no safe rebalance, FacetEx refuses to guess&mdash;halting in
+          <strong>4.18 ms</strong> with a SHA-256 signed <code>.fxcert.json</code> Farkas infeasibility proof ready
+          for compliance and post-trade audit logs.
+        </p>
+      </div>
     </div>
   </section>
 

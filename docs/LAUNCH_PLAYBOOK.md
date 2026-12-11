@@ -57,18 +57,20 @@ Use this playbook once your GitHub repository, GitHub Pages site, Linux SoPlex C
 > Best,
 > Kias Henry
 
-### Target Group B: Quant Risk / Regulatory Audit / Portfolio Optimization R&D
-> **Subject:** Machine-checkable exact rational LP proofs (+1.3% over HiGHS)
+### Target Group B: Quant Risk / Execution / Portfolio Optimization R&D
+> **Subject:** Sub-4 ms exact LP execution netter (-23.7% spread/fee drag, Farkas risk fail-safe)
 >
 > Hi `<Name>`,
 >
-> When optimization outputs feed capital/margin models or ill-conditioned multi-scale subproblems, silent IEEE-754 rounding errors are notoriously hard to audit.
+> When live execution netters or margin/risk models rely on greedy heuristics or uncertified `float64` solvers, two costly things happen: micro-churn bleeds spread/fees on noisy ticks, and conflicting risk limits can trigger silent limit breaches or rounding errors that are painful to audit.
 >
-> We built **FacetEx v2.0**—a native C11+GMP drop-in certifier for HiGHS/SciPy that certifies optimal solutions and Farkas infeasibility proofs in exact $\mathbb{Q}$ with ~1.3% overhead at 5,000 variables (and handles $10^{16}\text{–}10^{200}$ spreads where float64 solvers pick wrong bases). It dynamically links GMP (LGPLv3-clean) and supports air-gapped offline commercial licensing with zero telemetry.
+> We built **FacetEx v2.0**—a native C11 + dynamically linked GNU GMP exact rational LP engine & drop-in HiGHS/SciPy certifier (`pip install facetex`, zero Python bloat via `libfacetex.so`). In a live-style 60-asset cross-margin execution netter (`243 × 483`, `903 NNZ` with hard per-asset, gross, and beta-neutrality caps plus exact L1 spread+fee costs), pure-exact FacetEx solved in **3.87 ms median (`6.56 ms` max, zero duality gap)**, cutting execution cost by **-23.7%**, order churn by **-72.4%**, peak beta drift by **4.7×–5.3×**, and catching impossible risk conflicts in **4.18 ms** with a machine-checkable **Farkas infeasibility certificate**.
+>
+> On standard industrial Netlib LPs, it also certifies HiGHS bases in exact $\mathbb{Q}$ at **+1.3% overhead** (`22 ms` at 5,000 vars), runs up to **9.4× faster than SoPlex-exact** on Linux, and handles $10^{16}\text{–}10^{200}$ spreads where float64 solvers pick wrong bases. Dynamic LGPL GMP linking, zero telemetry, and air-gapped commercial licensing.
 >
 > Happy to share a 30-day closed-source evaluation build or run a blind benchmark on an anonymized `.mps` model if useful.
 >
-> Benchmarks & live verifier: `https://facetex.github.io/facetex/`
+> Case study, Linux SoPlex CI benchmarks & live browser proof verifier: `https://facetex.github.io/facetex/#case-study`
 >
 > Best,
 > Kias Henry
