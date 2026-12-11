@@ -18,10 +18,13 @@ jobs:
         include:
           - os: ubuntu-latest
             tag: linux-x86_64
+            plat: linux_x86_64
           - os: macos-latest
             tag: macos-arm64
+            plat: macosx_14_0_arm64
           - os: windows-latest
             tag: windows-x64
+            plat: win_amd64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -51,10 +54,12 @@ jobs:
             src\fx_core.c src\fx_plcp.c src\fx_lp.c src\fx_sparse.c src\fx_bounded.c src\fx_ilp.c `
             C:\msys64\mingw64\lib\libgmp.dll.a -static-libgcc -lm
           Copy-Item C:\msys64\mingw64\bin\libgmp-10.dll facetex\libgmp-10.dll
-      - name: Build Wheel
+      - name: Build Platform-Tagged Wheel
         run: |
-          pip install build
+          pip install build wheel
           python -m build --wheel
+          wheel tags --platform-tag ${{ matrix.plat }} --remove dist/*.whl
+          ls -la dist/
       - uses: actions/upload-artifact@v4
         with:
           name: wheel-${{ matrix.tag }}

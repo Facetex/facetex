@@ -6,7 +6,7 @@
 Upon full payment of the applicable annual subscription fee to **Kias Henry ("Licensor")**, Licensee receives a non-exclusive, non-transferable, worldwide commercial license to embed, compile, execute, and distribute **FacetEx** inside Licensee's proprietary closed-source software, internal quant/verification infrastructure, or commercial SaaS products **without the copyleft source-disclosure requirements of AGPL-3.0**.
 
 ## 2. Tiers
-- **Indie & Team (`$990 / year`):** Up to 5 named developers and unlimited internal CI/production compute nodes owned by a single legal entity (non-OEM).
+- **Indie & Team (`$990 / year`):** Up to 5 named developers and unlimited internal CI/production compute nodes owned by a single legal entity (non-OEM). Instant global checkout (Stripe Managed Payments — VAT/GST compliant in 80+ countries): https://buy.stripe.com/5kQ3cu4MG87z6Kp4CCebu00
 - **Enterprise Site / OEM (`$12,000 / year`):** Unlimited developers and organization-wide deployment across one legal entity, optional air-gapped offline signed license keys (zero telemetry / zero phone-home), OEM redistribution rights under mutually signed schedule, and priority email/issue SLA.
 
 ## 3. LGPLv3 GNU GMP Compliance Guarantee
