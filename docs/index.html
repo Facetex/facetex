@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FacetEx v4.0 — Exact Rational SDP, SOS, SOCP, QP &amp; LP Proof Engine</title>
-  <meta name="description" content="Exact rational optimization and zero-trust mathematical proof certification: Zero-Sqrt SDP &amp; Sum-of-Squares (SOS) proofs, 10^400 Multi-Scale SDP-IFR &amp; Lorentz-IFR SOCP, Convex QP, and Bounded LP (+1.3% overhead at 5,000 vars)." />
+  <title>FacetEx v4.1 — Exact Rational SDP, SOS, SOCP, QP &amp; LP Proof Engine</title>
+  <meta name="description" content="Exact rational optimization and zero-trust mathematical proof certification: #1 on Maros-Meszaros High-Accuracy QP (100% posdef, 87.1% dense), Zero-Sqrt SDP &amp; SOS proofs, 10^400 SDP-IFR &amp; Lorentz-IFR SOCP, Bounded LP, CVXPY/qpsolvers &amp; MPS/QPS/CBF/SDPA." />
   <style>
     :root {
       --bg: #0b0f17;
@@ -210,7 +210,7 @@
   <div class="wrap nav">
     <a class="brand" href="#">
       <span>FacetEx</span>
-      <span class="brand-badge">v4.0.0</span>
+      <span class="brand-badge">v4.1.1</span>
     </a>
     <nav class="nav-links">
       <a href="#benchmarks">Benchmarks</a>
@@ -227,15 +227,15 @@
 <main class="wrap">
   <!-- HERO -->
   <section class="hero" style="border-top:none;">
-    <div class="pill">C11 + Dynamic LGPL GMP &middot; Zero-Sqrt SDP &amp; SOS Proofs &middot; 10<sup>400</sup> SDP-IFR &amp; Lorentz-IFR &middot; LP &middot; QP</div>
+    <div class="pill">C11 + Dynamic LGPL GMP &middot; #1 Maros&ndash;M&eacute;sz&aacute;ros High-Accuracy QP &middot; CVXPY &amp; qpsolvers &middot; MPS/QPS/CBF/SDPA</div>
     <h1>Exact Rational Optimization &amp; <span class="grad">Zero-Trust Mathematical Proof Certification</span>.</h1>
     <p class="lead">
       Stop trusting silent <code>float64</code> rounding errors or stalled interior-point solvers.
-      <strong>FacetEx v4.0</strong> delivers exact arbitrary-precision (&Qopf;) optimization and SHA-256 zero-trust proofs across
-      <strong>Zero-Square-Root SDP &amp; Sum-of-Squares (SOS)</strong> (certifying Quantum CHSH to <code>5.05e-13</code>, NPA 1+AB Tilted CHSH to <code>2.02e-10</code>, Lov&aacute;sz &theta;(C<sub>5</sub>) &amp; Petersen &theta;=4, Hilbert 17th Motzkin, Six-Hump Camel, Pataki <em>d</em><sub>sing</sub>=3 gaps, and 8D <em>E</em><sub>8</sub> Kissing Number &tau;<sub>8</sub>&le;240),
-      <strong>10<sup>400</sup> Multi-Scale SDP-IFR &amp; Lorentz-IFR SOCP</strong>,
-      <strong>Sparse Convex QP</strong>, and
-      <strong>Bounded LP</strong> (+1.3% cert overhead on HiGHS at 5,000 vars; 2.2&times;&ndash;9.4&times; faster than SoPlex-Exact).
+      <strong>FacetEx v4.1</strong> delivers exact arbitrary-precision (&Qopf;) optimization and SHA-256 zero-trust proofs across
+      <strong>Sparse Convex QP</strong> (<strong>100%</strong> on Maros&ndash;M&eacute;sz&aacute;ros <code>dense_posdef</code> &amp; <strong>87.1%</strong> exact &Qopf; on <code>dense</code> at &le;10<sup>&minus;9</sup>),
+      <strong>Zero-Square-Root SDP &amp; Sum-of-Squares (SOS)</strong> (certifying Quantum CHSH to <code>5.05e-13</code>, Lov&aacute;sz &theta;(C<sub>5</sub>), Hilbert 17th Motzkin, Pataki <em>d</em><sub>sing</sub>=3 gaps &amp; 8D <em>E</em><sub>8</sub> Kissing Number &tau;<sub>8</sub>&le;240),
+      <strong>10<sup>400</sup> Multi-Scale SDP-IFR &amp; Lorentz-IFR SOCP</strong>, and
+      <strong>Bounded LP</strong> (+1.3% cert overhead on HiGHS at 5,000 vars; 2.2&times;&ndash;9.4&times; faster than SoPlex-Exact) &mdash; with native <strong>CVXPY</strong>, <strong><code>qpsolvers</code></strong>, and <code>.mps</code>/<code>.qps</code>/<code>.cbf</code>/<code>.dat-s</code> (<code>.gz</code>) support.
     </p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="#pricing">Commercial Licensing</a>
@@ -248,16 +248,16 @@
 
     <div class="kpis">
       <div class="kpi">
+        <div class="kpi-val">100% / 87.1%</div>
+        <div class="kpi-lbl">Maros&ndash;M&eacute;sz&aacute;ros High-Accuracy (&le;10<sup>&minus;9</sup>) exact &Qopf;: 23/23 <code>posdef</code> &amp; 54/62 <code>dense</code> (#1 ahead of PIQP 80.6%)</div>
+      </div>
+      <div class="kpi">
         <div class="kpi-val">2.2&times;&ndash;9.4&times;</div>
         <div class="kpi-lbl">Faster than Official SCIP/SoPlex-Exact (GMP) on Linux Netlib (<code>stair</code>, <code>25fv47</code>, <code>e226</code>)</div>
       </div>
       <div class="kpi">
         <div class="kpi-val">+1.3%</div>
         <div class="kpi-lbl">Exact &Qopf; cert overhead on 1,200&times;5,000 LP (22.0 ms over HiGHS f64)</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-val">60&times;&ndash;374&times;</div>
-        <div class="kpi-lbl">Faster exact solving vs. GNU GLPK Pure Exact &amp; Microsoft Z3</div>
       </div>
       <div class="kpi">
         <div class="kpi-val">10<sup>400</sup></div>
@@ -301,12 +301,12 @@
         </p>
       </div>
       <div class="card">
-        <span class="tag">NEW IN v3.0 &middot; CONVEX QP</span>
-        <h3>Exact Sparse QP + <em>Q</em> &succeq; 0 PSD Proofs</h3>
+        <span class="tag">NEW IN v4.1 &middot; MAROS&ndash;M&Eacute;SZ&Aacute;ROS #1 QP</span>
+        <h3>Exact Sparse QP, <em>Q</em> &succeq; 0 Proofs &amp; CVXPY / <code>qpsolvers</code></h3>
         <p>
-          C11 Proximal ADMM warm-start + <em>M</em><sub>61</sub> Dixon KKT certification + exact rational PSD check.
-          Solves 200-asset factor QPs in <strong>9.5 ms</strong> and cuts L2 orderbook impact slippage by
-          <strong>-85.7%</strong> (<code>2.97&times;</code> net realized alpha vs. greedy IOC).
+          <em>M</em><sub>61</sub> Dixon KKT + Goldfarb&ndash;Idnani dual-ratio-test active-set + exact rational PSD check.
+          Certifies <strong>100%</strong> of Maros&ndash;M&eacute;sz&aacute;ros <code>dense_posdef</code> &amp; <strong>87.1%</strong> of <code>dense</code> (86.5 ms median),
+          with drop-in <strong>CVXPY</strong>, <strong><code>qpsolvers</code></strong>, and <code>.qps</code>/<code>.cbf</code>/<code>.dat-s</code> readers.
         </p>
       </div>
       <div class="card">
@@ -332,7 +332,7 @@
 
   <!-- BENCHMARKS -->
   <section id="benchmarks">
-    <h2>Reproducible Exact-vs-Exact Benchmarks &amp; Scientific Proofs (v4.0)</h2>
+    <h2>Reproducible Exact-vs-Exact Benchmarks &amp; Scientific Proofs (v4.1)</h2>
     <p class="sub">
       Every FacetEx result is independently checked by the zero-dependency Python <code>fractions.Fraction</code>
       verifier (<code>||Ax &minus; b||<sub>&infin;</sub> = 0</code>, exact zero-<code>sqrt</code> <em>LDL</em><sup>&top;</sup> PSD,
@@ -340,7 +340,104 @@
       All timings on single-threaded x86-64.
     </p>
 
-    <h3 style="margin:0 0 10px;font-size:1.05rem;">New in v4.0 &mdash; 9 Zero-Trust Certified Scientific &amp; Mathematical Bounds (<a href="https://doi.org/10.5281/zenodo.25131088" target="_blank" rel="noopener">Paper 6</a> &middot; <code>bench/science_certs/</code>)</h3>
+    <h3 style="margin:0 0 10px;font-size:1.05rem;">New in v4.1 &mdash; Official Maros&ndash;M&eacute;sz&aacute;ros Convex QP Leaderboard (<code>high_accuracy</code> &le; 10<sup>&minus;9</sup> &middot; <a href="https://github.com/Facetex/facetex/blob/main/bench/MAROS_MESZAROS_REPORT.md" target="_blank" rel="noopener">Full Reproducible Report</a>)</h3>
+
+    <div class="chart-box">
+      <div style="font-weight:600;margin-bottom:10px;"><code>maros_meszaros_dense</code> (62 Problems) &mdash; High-Accuracy (&le; 10<sup>&minus;9</sup>) Success Rate vs. Official <code>qpbenchmark</code> Leaderboard</div>
+      <div class="bar-row">
+        <div><strong>FacetEx v4.1 (&Qopf;)</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:87.1%;background:var(--accent-2);"></div></div>
+        <div class="win">87.1% (54/62)</div>
+      </div>
+      <div class="bar-row">
+        <div>PIQP 0.4.1 (official #1)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:80.6%;background:var(--accent);"></div></div>
+        <div class="num">80.6% (50/62)</div>
+      </div>
+      <div class="bar-row">
+        <div><strong>FacetEx v4.1 (f64 cast)</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:77.4%;background:rgba(52,211,153,0.7);"></div></div>
+        <div class="win">77.4% (48/62)</div>
+      </div>
+      <div class="bar-row">
+        <div>ProxQP 0.6.6 (official #2)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:75.8%;background:#64748b;"></div></div>
+        <div class="num">75.8% (47/62)</div>
+      </div>
+      <div class="bar-row">
+        <div>Clarabel 0.11.1 (head-to-head)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:74.2%;background:#64748b;"></div></div>
+        <div class="num">74.2% (46/62)</div>
+      </div>
+      <div class="bar-row">
+        <div>SCS 3.2.6</div>
+        <div class="bar-track"><div class="bar-fill" style="width:67.7%;background:#475569;"></div></div>
+        <div class="num">67.7% (42/62)</div>
+      </div>
+      <div class="bar-row">
+        <div>OSQP 0.6.7</div>
+        <div class="bar-track"><div class="bar-fill" style="width:41.9%;background:#475569;"></div></div>
+        <div class="muted-cell">41.9% (26/62)</div>
+      </div>
+      <div class="bar-row">
+        <div>Gurobi 11.0.3</div>
+        <div class="bar-track"><div class="bar-fill" style="width:16.1%;background:rgba(248,113,113,0.55);"></div></div>
+        <div class="bad">16.1% (10/62)</div>
+      </div>
+      <div class="bar-row">
+        <div>HiGHS 1.7.2 / ECOS</div>
+        <div class="bar-track"><div class="bar-fill" style="width:1%;background:rgba(248,113,113,0.55);"></div></div>
+        <div class="bad">0.0% (0/62)</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Solver</th><th>Arithmetic</th><th><code>maros_meszaros_dense</code> (62)</th><th><code>dense_posdef</code></th><th>Exact &Qopf; Proof?</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>FacetEx v4.1 (Exact &Qopf;)</strong></td><td class="win">Exact &Qopf; (gap = 0)</td><td class="win">87.1% (54/62 &middot; 88.5% convex)</td><td class="win">100.0% (23/23)</td><td class="win">Yes (SHA-256)</td></tr>
+          <tr><td><strong>FacetEx v4.1 (<code>float64</code> cast)</strong></td><td class="num">Exact &Qopf; &rarr; f64</td><td class="win">77.4% (48/62 &middot; 6 ULP floor)</td><td class="win">91.3% (21/23)</td><td class="win">Yes (SHA-256)</td></tr>
+          <tr><td>PIQP 0.4.1 (official #1)</td><td class="muted-cell">float64</td><td class="num">80.6% (50/62)</td><td class="num">84.2% (16/19)</td><td class="muted-cell">No</td></tr>
+          <tr><td>ProxQP 0.6.6 (official #2)</td><td class="muted-cell">float64</td><td class="num">75.8% (47/62)</td><td class="num">78.9% (15/19)</td><td class="muted-cell">No</td></tr>
+          <tr><td>Clarabel 0.11.1 (head-to-head)</td><td class="muted-cell">float64</td><td class="num">74.2% (46/62)</td><td class="num">82.6% (19/23)</td><td class="muted-cell">No</td></tr>
+          <tr><td>SCS 3.2.6 / OSQP / Gurobi / HiGHS</td><td class="muted-cell">float64</td><td class="muted-cell">67.7% / 41.9% / 16.1% / 0.0%</td><td class="muted-cell">84.2% / 63.2% / 10.5% / 0.0%</td><td class="muted-cell">No</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-3" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-bottom: 28px;">
+      <div class="card">
+        <span class="tag">BENCHMARK AUDIT FINDING #1</span>
+        <h3><code>VALUES.mat</code> Proved Non-Convex</h3>
+        <p>
+          FacetEx&rsquo;s exact <em>P</em> &succeq; 0 verifier rejected <code>VALUES.mat</code> (<em>n</em>=202) inside the official
+          &ldquo;convex QP&rdquo; suite. Eigenvalue check confirms <strong>60 negative eigenvalues at &minus;1.2734e-05</strong>
+          that floating-point solvers silently regularize and mark <code>PASS</code>.
+        </p>
+      </div>
+      <div class="card">
+        <span class="tag">BENCHMARK AUDIT FINDING #2</span>
+        <h3>IEEE-754 <code>float64</code> ULP Floor at 10<sup>&minus;9</sup></h3>
+        <p>
+          On 6 certified instances (<code>QISRAEL</code>, <code>QPCBOEI2</code>, <code>QGROW7</code>, <code>QPCBOEI1</code>,
+          <code>QSTAIR</code>, <code>QSCAGR25</code>), exact &Qopf; duality gap is strictly <strong>0</strong>, yet simply casting
+          the exact optimum to <code>float64</code> yields <strong>1&ndash;4 ULPs</strong> (<code>1.86e-9</code> to <code>5.96e-8</code>).
+        </p>
+      </div>
+      <div class="card">
+        <span class="tag">SPEED &amp; VERIFICATION</span>
+        <h3>86.5 ms Median &middot; 15/15 SHA-256 Proofs</h3>
+        <p>
+          <strong>47/54 (87%)</strong> certified in 1 exact KKT solve (<strong>52/54</strong> in &le;2 solves), winning <strong>11</strong>
+          head-to-head instances where Clarabel 0.11.1 failed high accuracy, with standalone Python-verified denominators up to
+          <strong>2,999 bits</strong> (<code>QPCSTAIR</code>).
+        </p>
+      </div>
+    </div>
+
+    <h3 style="margin:0 0 10px;font-size:1.05rem;">9 Zero-Trust Certified Scientific &amp; Mathematical Bounds (<a href="https://doi.org/10.5281/zenodo.25131088" target="_blank" rel="noopener">Paper 6</a> &middot; <code>bench/science_certs/</code>)</h3>
     <div class="table-wrap">
       <table>
         <thead>
@@ -640,48 +737,45 @@
 
   <!-- QUICKSTART -->
   <section id="quickstart">
-    <h2>3-Line Drop-In Python &amp; CLI Integration</h2>
+    <h2>3-Line Drop-In Python, CVXPY, <code>qpsolvers</code> &amp; CLI Integration</h2>
     <p class="sub">
-      Replace <code>scipy.optimize.linprog</code> or wrap HiGHS directly to get exact <code>fractions.Fraction</code>
-      solutions and auditable <code>.fxcert.json</code> proof certificates.
+      Plug directly into <strong>CVXPY</strong> (LP, QP, SOCP, SDP), <strong><code>qpsolvers</code></strong>,
+      <code>scipy.optimize.linprog</code>, or standard <code>.mps</code> / <code>.qps</code> / <code>.cbf</code> / SDPA <code>.dat-s</code> files
+      for exact <code>fractions.Fraction</code> solutions and auditable <code>.fxcert.json</code> proof certificates.
     </p>
     <div class="grid-3" style="grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));">
       <div>
-        <div style="font-size:0.84rem;color:var(--muted);margin-bottom:6px;font-weight:600;">Python (Exact LP, Convex QP, Huber-QP &amp; Robust SOCP)</div>
-<pre>import facetex as fx
+        <div style="font-size:0.84rem;color:var(--muted);margin-bottom:6px;font-weight:600;">Python (CVXPY, qpsolvers, Exact LP/QP/SOCP/SDP &amp; SOS)</div>
+<pre>import cvxpy as cp, facetex as fx
 
-# 1. Drop-in exact rational LP + zero-trust certificate
-lp = fx.linprog_exact(
-    c=[-3, -2], A_ub=[[2, 1], [1, 2]], b_ub=[10, 10],
-    bounds=[(0, None), (0, None)], method="hybrid", cert_path="lp.fxcert.json",
-)
+# 1. Drop-in CVXPY exact-rational solver (LP, QP, SOCP &amp; SDP!)
+fx.register_cvxpy_solver()
+prob.solve(solver="FACETEX", cert_path="cvxpy_proof.fxcert.json")
+assert fx.verify_certificate_file("cvxpy_proof.fxcert.json")[0]
 
-# 2. Exact Convex QP (with exact Q >= 0 PSD + KKT certificate)
-qp = fx.quadprog_exact(
-    Q=[[2, 0], [0, 4]], c=[-2, -8], A_eq=[[1, 1]], b_eq=[3],
-    bounds=[(0, 3), (0, 3)], cert_path="qp.fxcert.json",
-)
+# 2. Exact Convex QP / qpsolvers drop-in (with exact P >= 0 PSD proof!)
+x = fx.facetex_solve_qp(P, q, G=G, h=h, A=A, b=b, lb=lb, ub=ub)
 
-# 3. Exact Facial-Reduction SOCP &amp; 10^400 Multi-Scale Lorentz-IFR
-sc = fx.solve_single_cone_socp([[0, 1, 0], [0, 0, 1]], [1, 2], [1, 0, 0])  # exact sqrt(5)
+# 3. Exact Rational LP &amp; 10^400 Multi-Scale Lorentz-IFR SOCP
+lp = fx.linprog_exact(c=[-3, -2], A_ub=[[2, 1], [1, 2]], b_ub=[10, 10], method="hybrid")
 ms = fx.solve_socp_multiscale(A_q, b_q, c_q, cone_dims=[3, 3, 3, 3], cert_path="ms.fxcert.json")
 
-# 4. Exact Zero-Sqrt SDP Dual Bounds, SOS Polynomial Proofs &amp; SDP-IFR (v4.0)
+# 4. Exact Zero-Sqrt SDP Dual Bounds &amp; Rational SOS Polynomial Proofs
 sos = fx.certify_sos_polynomial(
     {(4,): 1, (3,): -4, (2,): 6, (1,): -4, (0,): 2}, ["x"], [(0,), (1,), (2,)],
     target_lower_bound=1, cert_path="sos_proof.fxcert.json",
-)
-assert sos.certified_exact and fx.verify_certificate_file("sos_proof.fxcert.json")[0]</pre>
+)</pre>
       </div>
       <div>
-        <div style="font-size:0.84rem;color:var(--muted);margin-bottom:6px;font-weight:600;">CLI (Solve, Export Proof &amp; Audit Air-Gapped)</div>
-<pre># Solve MPS/QPS/LP and export tamper-evident proof artifact
-facetex-cli stair.mps --mode hybrid --cert stair.fxcert.json
+        <div style="font-size:0.84rem;color:var(--muted);margin-bottom:6px;font-weight:600;">CLI (MPS, QPS, LP, CBF &amp; SDPA .dat-s + Air-Gapped Audit)</div>
+<pre># Install prebuilt wheels (Linux / macOS / Windows)
+pip install facetex highspy clarabel
 
-# Output:
-#   status          : OPTIMAL
-#   certified_exact : True
-#   elapsed_ms      : 261.8 ms
+# Solve .mps, .qps, .lp, .cbf, or SDPA .dat-s (plain or .gz)
+facetex-cli stair.mps     --mode hybrid --cert stair.fxcert.json
+facetex-cli portfolio.qps --mode hybrid --cert qp.fxcert.json
+facetex-cli model.cbf.gz                --cert conic.fxcert.json
+facetex-cli chsh.dat-s                  --cert sdp.fxcert.json
 
 # Independently verify on any machine (pure Python stdlib)
 facetex-verify stair.fxcert.json
@@ -755,9 +849,9 @@ facetex-verify stair.fxcert.json
           <div class="price-num">$0 <span class="price-per">/ forever</span></div>
           <ul class="price-list">
             <li>Full C11 + Python source under AGPL-3.0-or-later</li>
-            <li>Native Bounded LP, Convex QP &amp; Facial-Reduction SOCP</li>
-            <li>Zero-trust <code>facetex-verify</code> auditor (LP, QP &amp; SOCP certs)</li>
-            <li>Fat-tail L1/Huber, Best-<em>K</em> B&amp;B, Multi-scale LP, <em>P</em>-LCP &amp; &Delta;-ILP</li>
+            <li>Native Bounded LP, Convex QP, SOCP, Zero-Sqrt SDP &amp; SOS</li>
+            <li>Zero-trust <code>facetex-verify</code> auditor (LP, QP, SOCP, SDP &amp; SOS certs)</li>
+            <li>CVXPY &amp; <code>qpsolvers</code> adapters + <code>.mps</code>/<code>.qps</code>/<code>.cbf</code>/<code>.dat-s</code> readers</li>
             <li>Unlimited academic &amp; internal evaluation</li>
           </ul>
         </div>
@@ -793,7 +887,7 @@ facetex-verify stair.fxcert.json
             <li>Wire transfer, PO, and custom MSA / invoice</li>
           </ul>
         </div>
-        <a class="btn btn-outline" id="checkout-enterprise" href="mailto:kiashenry@hotmail.com?subject=FacetEx%20v4.0%20Enterprise%20Evaluation%20%26%20Quote">Request Enterprise Quote / Trial</a>
+        <a class="btn btn-outline" id="checkout-enterprise" href="mailto:kiashenry@hotmail.com?subject=FacetEx%20v4.1%20Enterprise%20Evaluation%20%26%20Quote">Request Enterprise Quote / Trial</a>
       </div>
     </div>
   </section>
@@ -801,7 +895,7 @@ facetex-verify stair.fxcert.json
 
 <footer>
   <div class="wrap" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;">
-    <div><strong>FacetEx v4.0</strong> &copy; 2026 Kias Henry. Dual-licensed under AGPL-3.0-or-later and Commercial SDK terms.</div>
+    <div><strong>FacetEx v4.1</strong> &copy; 2026 Kias Henry. Dual-licensed under AGPL-3.0-or-later and Commercial SDK terms.</div>
     <div>Dynamically linked to GNU GMP (LGPLv3 &sect;4(d)(1)). <a href="https://github.com/Facetex/facetex" id="gh-footer-link" target="_blank" rel="noopener">GitHub: Facetex/facetex</a></div>
   </div>
 </footer>
