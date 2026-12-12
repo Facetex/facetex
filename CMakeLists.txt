@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(facetex VERSION 2.0.0 LANGUAGES C)
+project(facetex VERSION 3.0.0 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -18,6 +18,8 @@ add_library(facetex SHARED
     src/fx_sparse.c
     src/fx_bounded.c
     src/fx_ilp.c
+    src/fx_qp.c
+    src/fx_socp.c
 )
 
 target_include_directories(facetex PUBLIC include PRIVATE src ${GMP_INCLUDE_DIR})

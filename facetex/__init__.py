@@ -28,6 +28,7 @@ from ._core import (
     PlcpBaseStats,
     LpStats,
     IlpStats,
+    QpStats,
     pack_flat_matrix,
     pack_vec,
     pack_opt_vec,
@@ -53,14 +54,36 @@ from .verify import (
     export_certificate,
     verify_certificate_dict,
     verify_certificate_file,
+    compute_qp_problem_sha256,
+    build_qp_certificate_dict,
+    verify_qp_certificate_dict,
+    compute_socp_problem_sha256,
+    build_socp_certificate_dict,
+    verify_socp_certificate_dict,
+)
+from .socp import (
+    SocpResult,
+    RobustSocpPortfolioResult,
+    solve_socp,
+    solve_robust_socp_portfolio,
 )
 from .adapters import (
     certify_highs_bounded,
     certify_file,
     linprog_exact,
+    certify_clarabel_qp,
+    quadprog_exact,
+)
+from .robust import (
+    RobustFitResult,
+    BestKResult,
+    fit_robust_l1,
+    fit_quantile_lp,
+    fit_huber_qp,
+    select_best_k_portfolio,
 )
 
-__version__ = "2.0.2"
+__version__ = "3.0.0"
 
 
 @dataclass
@@ -111,6 +134,110 @@ class IlpResult:
     lp_ms: float
     group_ms: float
     named_x: Optional[dict] = None
+
+
+@dataclass
+class QpResult:
+    status: int
+    certified_exact: bool
+    q_psd_certified: bool
+    q_rank: int
+    x: Optional[list]
+    y: Optional[list]
+    z: Optional[list]
+    objective: Optional[Fraction]
+    admm_iters: int
+    exact_kkt_solves: int
+    n_active_bounds: int
+    elapsed_ms: float
+    warm_ms: float
+    exact_ms: float
+    status_name: str = "OPTIMAL"
+    vstat: Optional[list] = None
+    ray: Optional[list] = None
+    named_x: Optional[dict] = None
+
+
+def solve_qp_bounded(m, n, q_rows, q_cols, q_vals, a_rows, a_cols, a_vals,
+                     b, c, lb=None, ub=None, *, q_is_upper: bool = True,
+                     warm_vstat=None) -> QpResult:
+    """
+    Engine 4 (v3.0): Exact Rational Sparse Convex QP Solver & Certifier.
+      min  0.5 * x^T Q x + c^T x   s.t.   A x = b,   lb <= x <= ub
+    Certifies OPTIMAL (exact Q>=0 + KKT + gap=0), INFEASIBLE (Farkas ray), or UNBOUNDED (Qr=0, Ar=0, c^Tr<0).
+    """
+    q_nnz = len(q_vals)
+    a_nnz = len(a_vals)
+    qr_arr = (ctypes.c_int * max(1, q_nnz))(*([int(v) for v in q_rows] if q_nnz else [0]))
+    qc_arr = (ctypes.c_int * max(1, q_nnz))(*([int(v) for v in q_cols] if q_nnz else [0]))
+    qv_arr, _qv = pack_vec(q_vals) if q_nnz else ((ctypes.c_char_p * 1)(b"0"), None)
+
+    ar_arr = (ctypes.c_int * max(1, a_nnz))(*([int(v) for v in a_rows] if a_nnz else [0]))
+    ac_arr = (ctypes.c_int * max(1, a_nnz))(*([int(v) for v in a_cols] if a_nnz else [0]))
+    av_arr, _av = pack_vec(a_vals) if a_nnz else ((ctypes.c_char_p * 1)(b"0"), None)
+
+    b_arr, _b = pack_vec(b) if m > 0 else ((ctypes.c_char_p * 1)(b"0"), None)
+    c_arr, _c = pack_vec(c)
+    lb_arr, _lb = pack_opt_vec([Fraction(0)] * n if lb is None else lb)
+    ub_arr, _ub = pack_opt_vec([None] * n if ub is None else ub)
+
+    wvs_ptr = (ctypes.c_int * n)(*[int(v) for v in warm_vstat]) if warm_vstat is not None else None
+    vs_out = (ctypes.c_int * n)()
+    x_ptrs = (ctypes.c_void_p * n)()
+    y_ptrs = (ctypes.c_void_p * max(1, m))()
+    z_ptrs = (ctypes.c_void_p * n)()
+    r_ptrs = (ctypes.c_void_p * n)()
+    obj_ptr = ctypes.c_void_p()
+    st = QpStats()
+
+    rc = _lib.fx_solve_qp_bounded_str(
+        int(m), int(n),
+        int(q_nnz), qr_arr, qc_arr, qv_arr, 1 if q_is_upper else 0,
+        int(a_nnz), ar_arr, ac_arr, av_arr,
+        b_arr if m > 0 else None, c_arr, lb_arr, ub_arr,
+        wvs_ptr, vs_out, x_ptrs, y_ptrs if m > 0 else None, z_ptrs, r_ptrs,
+        ctypes.byref(obj_ptr), ctypes.byref(st),
+    )
+
+    x = y = z = ray = obj = None
+    if st.certified_exact and rc == FX_OK:
+        status_name = "OPTIMAL"
+        x = unpack_q_array(x_ptrs, n)
+        y = unpack_q_array(y_ptrs, m) if m > 0 else []
+        z = unpack_q_array(z_ptrs, n)
+        obj = Fraction(ctypes.cast(obj_ptr, ctypes.c_char_p).value.decode("ascii"))
+        _lib.fx_free_str(obj_ptr)
+    elif st.certified_exact and rc == FX_ERR_INFEASIBLE:
+        status_name = "INFEASIBLE"
+        y = unpack_q_array(y_ptrs, m) if m > 0 else []
+    elif st.certified_exact and rc == FX_ERR_UNBOUNDED:
+        status_name = "UNBOUNDED"
+        x = unpack_q_array(x_ptrs, n)
+        ray = unpack_q_array(r_ptrs, n)
+    elif not st.q_psd_certified and rc == -1:
+        status_name = "NONCONVEX_Q"
+    else:
+        status_name = "UNCONVERGED"
+
+    return QpResult(
+        status=rc,
+        certified_exact=bool(st.certified_exact),
+        q_psd_certified=bool(st.q_psd_certified),
+        q_rank=st.q_rank,
+        x=x,
+        y=y,
+        z=z,
+        objective=obj,
+        admm_iters=st.admm_iters,
+        exact_kkt_solves=st.exact_kkt_solves,
+        n_active_bounds=st.n_active_bounds,
+        elapsed_ms=st.elapsed_ms,
+        warm_ms=st.warm_ms,
+        exact_ms=st.exact_ms,
+        status_name=status_name,
+        vstat=list(vs_out) if st.certified_exact else None,
+        ray=ray,
+    )
 
 
 def solve_plcp(M, q, chi_ub=50.0, auto_condition=True) -> PlcpResult:
@@ -420,6 +547,11 @@ __all__ = [
     "PlcpResult",
     "LpResult",
     "IlpResult",
+    "QpResult",
+    "SocpResult",
+    "RobustSocpPortfolioResult",
+    "RobustFitResult",
+    "BestKResult",
     "ParsedModel",
     "StandardFormLP",
     "StandardFormSparseLP",
@@ -437,6 +569,9 @@ __all__ = [
     "solve_lp_sparse",
     "solve_lp_bounded",
     "solve_ilp_delta",
+    "solve_qp_bounded",
+    "solve_socp",
+    "solve_robust_socp_portfolio",
     "baseline_plcp_direct_ipm",
     "baseline_plcp_murty",
     "baseline_plcp_lemke",
@@ -454,9 +589,21 @@ __all__ = [
     "certify_highs_bounded",
     "certify_file",
     "linprog_exact",
+    "certify_clarabel_qp",
+    "quadprog_exact",
+    "fit_robust_l1",
+    "fit_quantile_lp",
+    "fit_huber_qp",
+    "select_best_k_portfolio",
     "compute_problem_sha256",
     "build_certificate_dict",
     "export_certificate",
     "verify_certificate_dict",
     "verify_certificate_file",
+    "compute_qp_problem_sha256",
+    "build_qp_certificate_dict",
+    "verify_qp_certificate_dict",
+    "compute_socp_problem_sha256",
+    "build_socp_certificate_dict",
+    "verify_socp_certificate_dict",
 ]

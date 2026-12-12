@@ -1,0 +1,75 @@
+{
+  "passed": 9,
+  "total": 9,
+  "fuzz_median_fx_ms": 2.0757999941706657,
+  "fuzz_median_cl_ms": 1.2899499997729436,
+  "fuzz_max_rel_diff": 8.076911534906761e-10,
+  "benchmarks": [
+    {
+      "name": "Slater_ZeroFace_Q4xQ3",
+      "fx_ms": 0.5037999898195267,
+      "fx_gap": 6.000000718486831e-09,
+      "fr_rounds": 1,
+      "cl_status": "Solved",
+      "cl_ms": 0.8319999906234443
+    },
+    {
+      "name": "Pataki_NonAttainment_Q3",
+      "fx_ms": 0.18770000338554382,
+      "fx_gap": 1e-09,
+      "fr_rounds": 1,
+      "cl_status": "AlmostSolved",
+      "cl_ms": 0.8044999995036051
+    },
+    {
+      "name": "Hidden_PairRow_FR",
+      "fx_ms": 0.5363999903202057,
+      "fx_gap": 1.5076522757394638e-10,
+      "fr_rounds": 1,
+      "cl_status": "AlmostSolved",
+      "cl_ms": 1.355799991870299
+    },
+    {
+      "name": "RobustPortfolio_5A",
+      "fx_ms": 16.690600008587353,
+      "fx_gap": 1.0076488840062532e-09,
+      "ipm_iters": 17
+    },
+    {
+      "name": "RobustPortfolio_30A",
+      "fx_ms": 462.34040000126697,
+      "fx_gap": 1.1153471963718448e-09,
+      "ipm_iters": 17
+    },
+    {
+      "name": "Scale_RobustSOCP_50A",
+      "m": 152,
+      "n": 204,
+      "cone_dims": [
+        51,
+        51
+      ],
+      "fx_ms": 780.3869000053965,
+      "fx_gap": 1.1076164385192698e-09,
+      "fx_iters": 18,
+      "cl_ms": 38.911899988306686,
+      "cl_iters": 17,
+      "cl_status": "AlmostSolved"
+    },
+    {
+      "name": "Scale_RobustSOCP_100A",
+      "m": 302,
+      "n": 404,
+      "cone_dims": [
+        101,
+        101
+      ],
+      "fx_ms": 5091.263599999365,
+      "fx_gap": 1.1175025194834189e-09,
+      "fx_iters": 18,
+      "cl_ms": 161.57120000571012,
+      "cl_iters": 18,
+      "cl_status": "Solved"
+    }
+  ]
+}

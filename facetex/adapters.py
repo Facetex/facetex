@@ -227,3 +227,227 @@ def linprog_exact(c, A_ub=None, b_ub=None, A_eq=None, b_eq=None, bounds=(0, None
     if res.certified_exact and res.status == FX_OK:
         res.named_x = {f"x{j}": res.x[j] for j in range(n_orig)}
     return res
+
+
+def certify_clarabel_qp(m, n, q_rows, q_cols, q_vals, a_rows, a_cols, a_vals,
+                        b, c, lb=None, ub=None, *, q_is_upper: bool = True,
+                        cert_path: str = None, model_name: str = "clarabel_qp"):
+    """
+    Run Rust Clarabel float64 IPM on a convex QP, extract its active-set guess `warm_vstat`,
+    and certify the exact rational solution in Q via FacetEx-QP (1-shot M61 Sparse Dixon +
+    exact active-set repair + exact Q>=0 rational check!).
+    Returns `(QpResult, clarabel_ms)`.
+    """
+    import time
+    import clarabel
+    import numpy as np
+    from scipy import sparse
+    from . import solve_qp_bounded, FX_VSTAT_FREE, FX_VSTAT_AT_LO, FX_VSTAT_AT_UP, FX_VSTAT_FIXED
+    from .verify import build_qp_certificate_dict, export_certificate
+
+    lb_q = [Fraction(0)] * n if lb is None else list(lb)
+    ub_q = [None] * n if ub is None else list(ub)
+
+    t0 = time.perf_counter()
+    # Build P (upper-triangular CSC) for Clarabel: min 0.5 x^T P x + q^T x
+    pr, pc, pv = [], [], []
+    for r, col, v in zip(q_rows, q_cols, q_vals):
+        fv = float(v)
+        if fv == 0.0:
+            continue
+        if q_is_upper:
+            if r <= col:
+                pr.append(r); pc.append(col); pv.append(fv)
+            else:
+                pr.append(col); pc.append(r); pv.append(fv)
+        elif r <= col:
+            pr.append(r); pc.append(col); pv.append(fv)
+    P_csc = sparse.csc_matrix((pv, (pr, pc)), shape=(n, n), dtype=float)
+    q_vec = np.array([float(v) for v in c], dtype=float)
+
+    # Constraints in Clarabel: A_c x + s = b_c, s in K
+    #   1) ZeroCone(m): A x = b
+    #   2) NonnegativeCone: -x <= -lb  =>  -x + s_lo = -lb
+    #   3) NonnegativeCone:  x <=  ub  =>   x + s_up =  ub
+    ar_c, ac_c, av_c, b_c = [], [], [], []
+    for r, col, v in zip(a_rows, a_cols, a_vals):
+        fv = float(v)
+        if fv != 0.0:
+            ar_c.append(r); ac_c.append(col); av_c.append(fv)
+    for i in range(m):
+        b_c.append(float(b[i]))
+    cur_r = m
+    lo_row = {}
+    up_row = {}
+    for j in range(n):
+        if lb_q[j] is not None:
+            ar_c.append(cur_r); ac_c.append(j); av_c.append(-1.0)
+            b_c.append(-float(lb_q[j]))
+            lo_row[j] = cur_r
+            cur_r += 1
+        if ub_q[j] is not None:
+            ar_c.append(cur_r); ac_c.append(j); av_c.append(1.0)
+            b_c.append(float(ub_q[j]))
+            up_row[j] = cur_r
+            cur_r += 1
+
+    cones = []
+    if m > 0:
+        cones.append(clarabel.ZeroConeT(m))
+    if cur_r > m:
+        cones.append(clarabel.NonnegativeConeT(cur_r - m))
+    A_csc = sparse.csc_matrix((av_c, (ar_c, ac_c)), shape=(cur_r, n), dtype=float)
+    b_vec = np.array(b_c, dtype=float)
+
+    settings = clarabel.DefaultSettings()
+    settings.verbose = False
+    settings.tol_gap_abs = 1e-10
+    settings.tol_gap_rel = 1e-10
+    settings.tol_feas = 1e-10
+    solver = clarabel.DefaultSolver(P_csc, q_vec, A_csc, b_vec, cones, settings)
+    sol = solver.solve()
+    clarabel_ms = (time.perf_counter() - t0) * 1000.0
+
+    warm_vstat = None
+    if sol.x is not None and sol.z is not None and len(sol.x) == n:
+        x_f = sol.x
+        z_f = sol.z
+        warm_vstat = []
+        for j in range(n):
+            if lb_q[j] is not None and ub_q[j] is not None and lb_q[j] == ub_q[j]:
+                warm_vstat.append(FX_VSTAT_FIXED)
+                continue
+            dl = abs(x_f[j] - float(lb_q[j])) if lb_q[j] is not None else float("inf")
+            du = abs(float(ub_q[j]) - x_f[j]) if ub_q[j] is not None else float("inf")
+            zl = float(z_f[lo_row[j]]) if j in lo_row else 0.0
+            zu = float(z_f[up_row[j]]) if j in up_row else 0.0
+            tol = 1e-5 * max(1.0, abs(x_f[j]))
+            if lb_q[j] is not None and dl <= tol and zl >= 1e-7 and dl <= du:
+                warm_vstat.append(FX_VSTAT_AT_LO)
+            elif ub_q[j] is not None and du <= tol and zu >= 1e-7:
+                warm_vstat.append(FX_VSTAT_AT_UP)
+            else:
+                warm_vstat.append(FX_VSTAT_FREE)
+
+    res = solve_qp_bounded(
+        m, n, q_rows, q_cols, q_vals, a_rows, a_cols, a_vals, b, c, lb_q, ub_q,
+        q_is_upper=q_is_upper, warm_vstat=warm_vstat,
+    )
+    if cert_path and res.certified_exact:
+        cert = build_qp_certificate_dict(
+            m, n, q_rows, q_cols, q_vals, q_is_upper,
+            a_rows, a_cols, a_vals, b, c, lb_q, ub_q, res, model_name=model_name,
+        )
+        export_certificate(cert, cert_path)
+    return res, clarabel_ms
+
+
+def quadprog_exact(Q, c, A_ub=None, b_ub=None, A_eq=None, b_eq=None, bounds=(0, None),
+                   *, method: str = "hybrid", cert_path: str = None, model_name: str = "quadprog_exact"):
+    """
+    Drop-in exact rational convex Quadratic Program solver & certifier:
+      min  0.5 * x^T Q x + c^T x   s.t.   A_ub x <= b_ub,  A_eq x == b_eq,  lb <= x <= ub
+    Accepts dense lists/ndarrays, Fractions, or SciPy sparse matrices.
+    `method="hybrid"` warm-starts active set from Clarabel (if installed) and certifies in 1-shot
+    M61 Sparse Dixon; `method="exact"` runs 100% standalone C11 ADMM + M61 exact active-set!
+    """
+    from . import solve_qp_bounded
+    from .verify import build_qp_certificate_dict, export_certificate
+
+    c_q = [_to_frac(v) for v in c]
+    n_orig = len(c_q)
+
+    # Parse Q into upper-triangular COO triplets (validating exact symmetry if dense/full)
+    q_rows, q_cols, q_vals = [], [], []
+    if Q is not None:
+        if hasattr(Q, "tocoo"):
+            coo = Q.tocoo()
+            seen = {}
+            for r, col, v in zip(coo.row.tolist(), coo.col.tolist(), coo.data.tolist()):
+                fv = _to_frac(v)
+                if fv != 0:
+                    seen[(r, col)] = seen.get((r, col), Fraction(0)) + fv
+            for (r, col), fv in seen.items():
+                if r <= col and fv != 0:
+                    q_rows.append(r); q_cols.append(col); q_vals.append(fv)
+        else:
+            for r, row in enumerate(Q):
+                for col in range(r, len(row)):
+                    fv = _to_frac(row[col])
+                    if fv != 0:
+                        q_rows.append(r); q_cols.append(col); q_vals.append(fv)
+
+    if isinstance(bounds, tuple) and len(bounds) == 2 and not isinstance(bounds[0], (tuple, list)):
+        lb_q = [_to_frac(bounds[0]) for _ in range(n_orig)]
+        ub_q = [_to_frac(bounds[1]) for _ in range(n_orig)]
+    else:
+        lb_q = [_to_frac(b[0]) for b in bounds]
+        ub_q = [_to_frac(b[1]) for b in bounds]
+
+    a_rows, a_cols, a_vals, b_q = [], [], [], []
+    cur_r = 0
+
+    def _append_mat(mat, rhs, is_ub):
+        nonlocal cur_r
+        if mat is None:
+            return
+        if hasattr(mat, "tocoo"):
+            coo = mat.tocoo()
+            m_add = coo.shape[0]
+            for r, col, v in zip(coo.row.tolist(), coo.col.tolist(), coo.data.tolist()):
+                fv = _to_frac(v)
+                if fv != 0:
+                    a_rows.append(cur_r + r); a_cols.append(col); a_vals.append(fv)
+        else:
+            m_add = len(mat)
+            for r, row in enumerate(mat):
+                for col, v in enumerate(row):
+                    fv = _to_frac(v)
+                    if fv != 0:
+                        a_rows.append(cur_r + r); a_cols.append(col); a_vals.append(fv)
+        for i in range(m_add):
+            b_q.append(_to_frac(rhs[i]))
+            if is_ub:
+                s_idx = len(c_q)
+                c_q.append(Fraction(0))
+                lb_q.append(Fraction(0))
+                ub_q.append(None)
+                a_rows.append(cur_r + i); a_cols.append(s_idx); a_vals.append(Fraction(1))
+        cur_r += m_add
+
+    _append_mat(A_ub, b_ub, is_ub=True)
+    _append_mat(A_eq, b_eq, is_ub=False)
+
+    n_tot = len(c_q)
+    if method == "hybrid":
+        try:
+            res, _ = certify_clarabel_qp(
+                cur_r, n_tot, q_rows, q_cols, q_vals, a_rows, a_cols, a_vals,
+                b_q, c_q, lb_q, ub_q, q_is_upper=True, cert_path=cert_path, model_name=model_name,
+            )
+        except ImportError:
+            res = solve_qp_bounded(
+                cur_r, n_tot, q_rows, q_cols, q_vals, a_rows, a_cols, a_vals,
+                b_q, c_q, lb_q, ub_q, q_is_upper=True,
+            )
+            if cert_path and res.certified_exact:
+                cert = build_qp_certificate_dict(
+                    cur_r, n_tot, q_rows, q_cols, q_vals, True,
+                    a_rows, a_cols, a_vals, b_q, c_q, lb_q, ub_q, res, model_name=model_name,
+                )
+                export_certificate(cert, cert_path)
+    else:
+        res = solve_qp_bounded(
+            cur_r, n_tot, q_rows, q_cols, q_vals, a_rows, a_cols, a_vals,
+            b_q, c_q, lb_q, ub_q, q_is_upper=True,
+        )
+        if cert_path and res.certified_exact:
+            cert = build_qp_certificate_dict(
+                cur_r, n_tot, q_rows, q_cols, q_vals, True,
+                a_rows, a_cols, a_vals, b_q, c_q, lb_q, ub_q, res, model_name=model_name,
+            )
+            export_certificate(cert, cert_path)
+
+    if res.certified_exact and res.status == FX_OK:
+        res.named_x = {f"x{j}": res.x[j] for j in range(n_orig)}
+    return res

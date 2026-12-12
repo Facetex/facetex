@@ -87,6 +87,37 @@ class IlpStats(ctypes.Structure):
     ]
 
 
+class QpStats(ctypes.Structure):
+    _fields_ = [
+        ("status", ctypes.c_int),
+        ("certified_exact", ctypes.c_int),
+        ("q_psd_certified", ctypes.c_int),
+        ("q_rank", ctypes.c_int),
+        ("admm_iters", ctypes.c_int),
+        ("exact_kkt_solves", ctypes.c_int),
+        ("n_active_bounds", ctypes.c_int),
+        ("elapsed_ms", ctypes.c_double),
+        ("warm_ms", ctypes.c_double),
+        ("exact_ms", ctypes.c_double),
+    ]
+
+
+class SocpStats(ctypes.Structure):
+    _fields_ = [
+        ("status", ctypes.c_int),
+        ("certified_exact", ctypes.c_int),
+        ("fr_rounds", ctypes.c_int),
+        ("cones_zeroed", ctypes.c_int),
+        ("cones_collapsed", ctypes.c_int),
+        ("ipm_iters", ctypes.c_int),
+        ("certified_gap", ctypes.c_double),
+        ("elapsed_ms", ctypes.c_double),
+        ("fr_ms", ctypes.c_double),
+        ("ipm_ms", ctypes.c_double),
+        ("exact_ms", ctypes.c_double),
+    ]
+
+
 _lib.fx_free_str.argtypes = [ctypes.c_void_p]
 _lib.fx_free_str.restype = None
 _lib.fx_free_str_array.argtypes = [ctypes.POINTER(ctypes.c_void_p), ctypes.c_int]
@@ -201,6 +232,55 @@ _lib.fx_solve_ilp_delta_str.argtypes = [
     ctypes.POINTER(IlpStats),
 ]
 _lib.fx_solve_ilp_delta_str.restype = ctypes.c_int
+
+_lib.fx_solve_qp_bounded_str.argtypes = [
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(QpStats),
+]
+_lib.fx_solve_qp_bounded_str.restype = ctypes.c_int
+
+_lib.fx_solve_socp_str.argtypes = [
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.c_double,
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(SocpStats),
+]
+_lib.fx_solve_socp_str.restype = ctypes.c_int
 
 
 def to_c_qstr(val):

@@ -242,6 +242,89 @@ FX_API int fx_solve_ilp_delta_str(int m, int n,
                                   char **x_str_out, char **obj_str_out,
                                   fx_ilp_stats_t *stats);
 
+/* ============================================================================
+ * ENGINE 4 (v3.0): Exact Rational Sparse Convex QP Solver & Certifier
+ *   min  0.5 * x^T Q x + c^T x   s.t.   A x = b,   l <= x <= u
+ *
+ * Uses:
+ *   1. Exact rational pivoted LDL^T / Gershgorin certificate that Q >= 0 (PSD)
+ *   2. Exact Phase-I feasibility & Farkas infeasibility via fx_solve_lp_bounded_str
+ *   3. Fast C11 float64 Proximal ADMM warm-starter (or caller warm_vstat_opt)
+ *   4. 61-bit Mersenne M61 Sparse Markowitz Dixon KKT solve + exact rational
+ *      Primal Active-Set repair -> zero-false-positive exact Q global KKT proof!
+ * ========================================================================== */
+typedef struct {
+    int    status;
+    int    certified_exact;   /* 1 iff exact Q-verified OPTIMAL / INFEASIBLE / UNBOUNDED */
+    int    q_psd_certified;   /* 1 iff exact rational check proved Q >= 0 */
+    int    q_rank;            /* exact rank of Q (or -1 if Gershgorin fast-certified) */
+    int    admm_iters;        /* float64 ADMM warm-start iterations */
+    int    exact_kkt_solves;  /* exact M61 Dixon / GMP KKT solves performed */
+    int    n_active_bounds;   /* number of variables fixed at bounds in optimal face */
+    double elapsed_ms;
+    double warm_ms;
+    double exact_ms;
+} fx_qp_stats_t;
+
+FX_API int fx_solve_qp_bounded_str(
+    int m, int n,
+    int q_nnz, const int *q_row, const int *q_col, const char *const *q_val_str, int q_is_upper,
+    int a_nnz, const int *a_row, const int *a_col, const char *const *a_val_str,
+    const char *const *b_str,
+    const char *const *c_str,
+    const char *const *lb_str,       /* NULL entry => -inf */
+    const char *const *ub_str,       /* NULL entry => +inf */
+    const int *warm_vstat_opt,       /* optional n-element active-set hint (FX_VSTAT_*) or NULL */
+    int *vstat_out,                  /* optional n-element optimal active-set status */
+    char **x_str_out,                /* n rational strings (OPTIMAL x* or UNBOUNDED x0) */
+    char **y_str_out,                /* m rational strings (OPTIMAL dual y or INFEASIBLE Farkas ray) */
+    char **z_str_out,                /* n rational strings (OPTIMAL bound dual z = Qx + c - A^T y) */
+    char **ray_str_out,              /* n rational strings (UNBOUNDED ray r with Qr=0, Ar=0, c^Tr<0) */
+    char **obj_str_out,              /* 1 rational string (exact optimal objective 0.5 x^T Q x + c^T x) */
+    fx_qp_stats_t *stats);
+
+/* ============================================================================
+ * ENGINE 5 (v3.0): Exact Facial-Reduction Second-Order Cone Solver (SOCP)
+ *   min c^T x   s.t.   A x = b,   x in R_+^{n_lin} x Q_{k_0} x ... x Q_{k_{r-1}}
+ *
+ * Uses:
+ *   1. Iterative Lorentz-Cone Facial Reduction (peels zero faces & collapses
+ *      exposed extreme rays Q_k -> R_+ to restore strict Slater interior!)
+ *   2. Native C11 Homogeneous Self-Dual Nesterov-Todd Mehrotra Predictor-Corrector IPM
+ *   3. Exact Rational GMP Certification:
+ *      - Exact Ax == b, exact A^T y + s == c
+ *      - Exact quadratic cone checks t_q >= 0, t_q^2 >= ||u_q||^2 in Q (zero sqrt error!)
+ *      - Exact certified duality gap interval [b^T y, c^T x] in Q (or exact conic Farkas ray!)
+ * ========================================================================== */
+typedef struct {
+    int    status;
+    int    certified_exact;   /* 1 iff exact Q-verified feasible + gap <= tol, or exact conic Farkas */
+    int    fr_rounds;         /* Facial reduction rounds performed */
+    int    cones_zeroed;      /* Lorentz cones peeled to {0} */
+    int    cones_collapsed;   /* Lorentz cones collapsed to 1D rays R_+ */
+    int    ipm_iters;         /* Nesterov-Todd HSD IPM iterations */
+    double certified_gap;     /* Exact rational upper bound (c^T x - b^T y) */
+    double elapsed_ms;
+    double fr_ms;
+    double ipm_ms;
+    double exact_ms;
+} fx_socp_stats_t;
+
+FX_API int fx_solve_socp_str(
+    int m, int n,
+    int n_lin,                       /* first n_lin vars are in R_+ */
+    int n_cones, const int *cone_dims, /* remaining n - n_lin vars split into Lorentz cones Q_{k_q} (k_q >= 2) */
+    int a_nnz, const int *a_row, const int *a_col, const char *const *a_val_str,
+    const char *const *b_str,
+    const char *const *c_str,
+    double cert_gap_tol,             /* e.g. 1e-7: require exact rational (c^Tx - b^Ty)/(1+|c^Tx|) <= tol */
+    char **x_str_out,                /* n exact rational strings (primal x in K) */
+    char **y_str_out,                /* m exact rational strings (dual y or conic Farkas ray) */
+    char **s_str_out,                /* n exact rational strings (dual slack s = c - A^T y in K) */
+    char **pobj_str_out,             /* exact rational primal objective c^T x */
+    char **dobj_str_out,             /* exact rational dual objective b^T y */
+    fx_socp_stats_t *stats);
+
 #ifdef __cplusplus
 }
 #endif
