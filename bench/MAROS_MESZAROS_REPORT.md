@@ -47,7 +47,7 @@ FacetEx's exact rational $Q \succeq 0$ verifier rejected `VALUES.mat` ($n = 202$
 ### Finding 2: IEEE-754 `float64` ULP Floor Makes `qpbenchmark`'s `duality_gap <= 1e-9` Unreachable on Large-Objective Instances
 All **6** instances where FacetEx certified the exact global optimum over $\mathbb{Q}$ (`gap == 0`, exact $Q \succeq 0$, exact $Ax = b$, exact $Qx + c - A^T y = z$) yet failed `qpbenchmark`'s `float64` `high_accuracy` check (`Q_DRIFT`) are caused strictly by IEEE-754 `float64` quantization at `1–4 ULPs` of $|f^*|$:
 
-| Problem | Exact $\mathbb{Q}$ Gap | Optimal Objective $f^*$ | `1 ULP(|f*|)` | `f64` Primal Res | `f64` Dual Res | `f64` Duality Gap | Ratio to `1 ULP` | Clarabel 0.11.1 HA |
+| Problem | Exact $\mathbb{Q}$ Gap | Optimal Objective $f^*$ | `1 ULP of f*` | `f64` Primal Res | `f64` Dual Res | `f64` Duality Gap | Ratio to `1 ULP` | Clarabel 0.11.1 HA |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `QISRAEL` | **`0`** | `+2.534784e+07` | `3.725e-09` | `9.09e-13` | `7.28e-12` | `1.49e-08` | `4.0 ULP` | Failed (`AlmostSolved`) |
 | `QPCBOEI2` | **`0`** | `+8.171962e+06` | `9.313e-10` | `1.82e-12` | `2.91e-11` | `1.86e-09` | `2.0 ULP` | Failed (`Solved`) |
