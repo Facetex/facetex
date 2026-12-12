@@ -1,0 +1,71 @@
+{
+  "format": "FacetEx-SOS-Cert-v1",
+  "status": "CERTIFIED_SOS_LOWER_BOUND",
+  "problem_sha256": "ef9d02122b3b4cc1d857375f83e301d69b501c78a75fd97549b5ea89d47a3f85",
+  "problem": {
+    "name": "Delsarte_E8_8D_Kissing_Number_240_SOS",
+    "var_names": [
+      "u"
+    ],
+    "terms": [
+      [
+        [
+          2
+        ],
+        "9/16"
+      ],
+      [
+        [
+          4
+        ],
+        "-45/16"
+      ],
+      [
+        [
+          6
+        ],
+        "297/64"
+      ],
+      [
+        [
+          8
+        ],
+        "-45/16"
+      ],
+      [
+        [
+          10
+        ],
+        "9/16"
+      ]
+    ]
+  },
+  "witness": {
+    "lower_bound": "0",
+    "sos_terms": [
+      {
+        "weight": "225/64",
+        "poly": [
+          [
+            [
+              1
+            ],
+            "-2/5"
+          ],
+          [
+            [
+              3
+            ],
+            "1"
+          ],
+          [
+            [
+              5
+            ],
+            "-2/5"
+          ]
+        ]
+      }
+    ]
+  }
+}

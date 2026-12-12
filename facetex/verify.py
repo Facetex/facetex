@@ -119,6 +119,10 @@ def verify_certificate_dict(cert: dict) -> tuple:
         return verify_qp_certificate_dict(cert)
     if fmt == "FacetEx-SOCP-Cert-v1":
         return verify_socp_certificate_dict(cert)
+    if fmt == "FacetEx-SDP-Cert-v1":
+        return verify_sdp_certificate_dict(cert)
+    if fmt == "FacetEx-SOS-Cert-v1":
+        return verify_sos_certificate_dict(cert)
     if fmt != "FacetEx-Cert-v1":
         return False, f"Unknown certificate format: {fmt}"
 
@@ -740,6 +744,460 @@ def verify_socp_certificate_dict(cert: dict) -> tuple:
         return True, f"VERIFIED SOCP INFEASIBLE (conic Farkas b^Ty={_q_approx_str(by, '.4g')} > 0, sha256={expected_sha[:12]})"
 
     return False, f"Unknown SOCP status: {status}"
+
+
+# =============================================================================
+# FacetEx-SDP-Cert-v1 & FacetEx-SOS-Cert-v1 (Zero-Trust Pure-Q Verification)
+# =============================================================================
+
+def _mat_q_to_str(M):
+    return [[_q_to_str(v) for v in row] for row in M]
+
+
+def _str_to_mat_q(M):
+    return [[_str_to_q(v) for v in row] for row in M]
+
+
+def _sym_inner_q(A, B) -> Fraction:
+    n = len(A)
+    acc = Fraction(0)
+    for i in range(n):
+        acc += A[i][i] * B[i][i]
+        for j in range(i + 1, n):
+            acc += Fraction(2) * A[i][j] * B[i][j]
+    return acc
+
+
+def _mat_mul_q(A, B):
+    m, k = len(A), len(A[0]) if A else 0
+    n = len(B[0]) if B else 0
+    out = [[Fraction(0)] * n for _ in range(m)]
+    for i in range(m):
+        for t in range(k):
+            a = A[i][t]
+            if a != 0:
+                for j in range(n):
+                    out[i][j] += a * B[t][j]
+    return out
+
+
+def _mat_T_q(A):
+    if not A:
+        return []
+    return [[A[i][j] for i in range(len(A))] for j in range(len(A[0]))]
+
+
+def _check_ldl_psd_exact(M, ldl_dict: dict, label: str) -> tuple:
+    """Zero-trust check of symmetric M >= 0 via P^T M P == L diag(D) L^T (D >= 0, zero sqrt!)."""
+    n = len(M)
+    for i in range(n):
+        if len(M[i]) != n:
+            return False, f"{label}: non-square matrix"
+        for j in range(i + 1, n):
+            if M[i][j] != M[j][i]:
+                return False, f"{label}: asymmetric entry at ({i},{j})"
+    perm = [int(p) for p in ldl_dict["perm"]]
+    L = _str_to_mat_q(ldl_dict["L"])
+    D = [_str_to_q(v) for v in ldl_dict["D"]]
+    if sorted(perm) != list(range(n)) or len(L) != n or len(D) != n:
+        return False, f"{label}: invalid LDL dimensions/permutation"
+    for i in range(n):
+        if D[i] < 0:
+            return False, f"{label}: negative diagonal pivot D[{i}] = {D[i]}"
+        if L[i][i] != 1:
+            return False, f"{label}: L[{i}][{i}] != 1"
+        for j in range(i + 1, n):
+            if L[i][j] != 0:
+                return False, f"{label}: L not lower triangular at ({i},{j})"
+    for i in range(n):
+        for j in range(i, n):
+            lhs = M[perm[i]][perm[j]]
+            rhs = sum((L[i][t] * D[t] * L[j][t] for t in range(n)), Fraction(0))
+            if lhs != rhs:
+                return False, f"{label}: P^T M P != L D L^T at ({i},{j})"
+    return True, "ok"
+
+
+def _ldl_kernel_matrix_q(ldl_dict: dict):
+    """Reconstruct exact rational kernel basis matrix K (n x (n - rank)) of P L diag(D) L^T P^T."""
+    perm = [int(p) for p in ldl_dict["perm"]]
+    L = _str_to_mat_q(ldl_dict["L"])
+    D = [_str_to_q(v) for v in ldl_dict["D"]]
+    n = len(D)
+    # Count positive pivots (pivots are ordered first in exact_ldl_psd_cert)
+    zero_idxs = [t for t in range(n) if D[t] == 0]
+    cols = []
+    for t in zero_idxs:
+        z = [Fraction(0)] * n
+        z[t] = Fraction(1)
+        for i in range(n - 1, -1, -1):
+            s = z[i]
+            for j in range(i + 1, n):
+                if L[j][i] != 0:
+                    s -= L[j][i] * z[j]
+            z[i] = s
+        v = [Fraction(0)] * n
+        for i in range(n):
+            v[perm[i]] = z[i]
+        cols.append(v)
+    if not cols:
+        return [[] for _ in range(n)]
+    return [[cols[c][r] for c in range(len(cols))] for r in range(n)]
+
+
+def compute_sdp_problem_sha256(problem_dict: dict) -> str:
+    canonical = json.dumps(
+        {
+            "m": problem_dict["m"],
+            "block_orders": problem_dict["block_orders"],
+            "A_blocks": problem_dict["A_blocks"],
+            "b": problem_dict["b"],
+            "C_blocks": problem_dict["C_blocks"],
+        },
+        separators=(",", ":"),
+        sort_keys=True,
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def _serialize_ldl(ldl: dict) -> dict:
+    return {
+        "perm": [int(p) for p in ldl["perm"]],
+        "L": _mat_q_to_str(ldl["L"]),
+        "D": [_q_to_str(v) for v in ldl["D"]],
+        "rank": int(ldl["rank"]),
+    }
+
+
+def build_sdp_certificate_dict(
+    A_blocks,
+    b,
+    C_blocks,
+    status: str,
+    y=None,
+    S_blocks=None,
+    S_ldl=None,
+    X_blocks=None,
+    X_ldl=None,
+    fr_ys=None,
+    fr_steps_ldl=None,
+    reduced_X=None,
+    reduced_X_ldl=None,
+    reduced_y=None,
+    reduced_S_ldl=None,
+    reduced_farkas_y=None,
+    reduced_farkas_ldl=None,
+    V_final=None,
+    model_name: str = "unnamed_sdp",
+) -> dict:
+    m = len(b)
+    k = len(C_blocks)
+    block_orders = [len(C_blocks[j]) for j in range(k)]
+    prob = {
+        "name": model_name,
+        "m": int(m),
+        "block_orders": block_orders,
+        "A_blocks": [[_mat_q_to_str(A_blocks[i][j]) for j in range(k)] for i in range(m)],
+        "b": [_q_to_str(v) for v in b],
+        "C_blocks": [_mat_q_to_str(C_blocks[j]) for j in range(k)],
+    }
+    witness = {}
+    if status in ("EXACT_OPTIMAL", "CERTIFIED_DUAL_BOUND"):
+        dual_obj = sum((bi * yi for bi, yi in zip(b, y)), Fraction(0))
+        witness = {
+            "y": [_q_to_str(v) for v in y],
+            "S_ldl": [_serialize_ldl(d) for d in S_ldl],
+            "dual_bound": _q_to_str(dual_obj),
+        }
+        if X_blocks is not None and X_ldl is not None:
+            p_obj = sum((_sym_inner_q(C_blocks[j], X_blocks[j]) for j in range(k)), Fraction(0))
+            witness["X_blocks"] = [_mat_q_to_str(X_blocks[j]) for j in range(k)]
+            witness["X_ldl"] = [_serialize_ldl(d) for d in X_ldl]
+            witness["primal_objective"] = _q_to_str(p_obj)
+            witness["duality_gap"] = _q_to_str(p_obj - dual_obj)
+    elif status == "EXACT_FR_OPTIMALITY":
+        witness = {
+            "fr_steps": [
+                {
+                    "y": [_q_to_str(v) for v in st["y"]],
+                    "ldl": _serialize_ldl(st),
+                }
+                for st in fr_steps_ldl
+            ],
+            "reduced_X": _mat_q_to_str(reduced_X),
+            "reduced_X_ldl": _serialize_ldl(reduced_X_ldl) if reduced_X_ldl is not None else None,
+            "reduced_y": [_q_to_str(v) for v in reduced_y],
+            "reduced_S_ldl": _serialize_ldl(reduced_S_ldl) if reduced_S_ldl is not None else None,
+        }
+    elif status == "EXACT_FR_INFEASIBILITY":
+        witness = {
+            "fr_steps": [
+                {
+                    "y": [_q_to_str(v) for v in st["y"]],
+                    "ldl": _serialize_ldl(st),
+                }
+                for st in fr_steps_ldl
+            ],
+            "reduced_farkas_y": [_q_to_str(v) for v in reduced_farkas_y],
+            "reduced_farkas_ldl": _serialize_ldl(reduced_farkas_ldl) if reduced_farkas_ldl is not None else None,
+        }
+    else:
+        raise ValueError(f"Unsupported SDP certificate status: {status}")
+
+    return {
+        "format": "FacetEx-SDP-Cert-v1",
+        "status": status,
+        "problem_sha256": compute_sdp_problem_sha256(prob),
+        "problem": prob,
+        "witness": witness,
+    }
+
+
+def verify_sdp_certificate_dict(cert: dict) -> tuple:
+    """
+    Zero-trust independent verifier for `FacetEx-SDP-Cert-v1` using ONLY exact
+    Fraction arithmetic and zero-square-root LDL^T factor checks.
+    """
+    if cert.get("format") != "FacetEx-SDP-Cert-v1":
+        return False, f"Unknown SDP certificate format: {cert.get('format')}"
+    prob = cert["problem"]
+    expected_sha = compute_sdp_problem_sha256(prob)
+    if cert.get("problem_sha256") != expected_sha:
+        return False, "SHA-256 integrity mismatch (SDP problem payload altered)"
+
+    m = int(prob["m"])
+    orders = [int(n) for n in prob["block_orders"]]
+    k = len(orders)
+    A_blocks = [[_str_to_mat_q(prob["A_blocks"][i][j]) for j in range(k)] for i in range(m)]
+    b = [_str_to_q(v) for v in prob["b"]]
+    C_blocks = [_str_to_mat_q(prob["C_blocks"][j]) for j in range(k)]
+    status = cert["status"]
+    w = cert["witness"]
+
+    if status in ("EXACT_OPTIMAL", "CERTIFIED_DUAL_BOUND"):
+        y = [_str_to_q(v) for v in w["y"]]
+        S_ldl = w["S_ldl"]
+        if len(y) != m or len(S_ldl) != k:
+            return False, "SDP dual witness dimension mismatch"
+        for j in range(k):
+            nj = orders[j]
+            Sj = [[C_blocks[j][r][c] for c in range(nj)] for r in range(nj)]
+            for i in range(m):
+                yi = y[i]
+                if yi != 0:
+                    for r in range(nj):
+                        for c in range(nj):
+                            Sj[r][c] -= yi * A_blocks[i][j][r][c]
+            ok, msg = _check_ldl_psd_exact(Sj, S_ldl[j], f"dual S[{j}]")
+            if not ok:
+                return False, msg
+        dual_bound = sum((bi * yi for bi, yi in zip(b, y)), Fraction(0))
+        if _str_to_q(w["dual_bound"]) != dual_bound:
+            return False, "Claimed dual_bound does not match exact b^T y"
+
+        if "X_blocks" in w and w["X_blocks"] is not None:
+            X_blocks = [_str_to_mat_q(w["X_blocks"][j]) for j in range(k)]
+            X_ldl = w["X_ldl"]
+            for j in range(k):
+                ok, msg = _check_ldl_psd_exact(X_blocks[j], X_ldl[j], f"primal X[{j}]")
+                if not ok:
+                    return False, msg
+            for i in range(m):
+                lhs = sum((_sym_inner_q(A_blocks[i][j], X_blocks[j]) for j in range(k)), Fraction(0))
+                if lhs != b[i]:
+                    return False, f"Primal equality A(X)=b failed at row {i}"
+            p_obj = sum((_sym_inner_q(C_blocks[j], X_blocks[j]) for j in range(k)), Fraction(0))
+            gap = p_obj - dual_bound
+            if gap < 0:
+                return False, f"Impossible negative SDP gap: {gap}"
+            if status == "EXACT_OPTIMAL" and gap != 0:
+                return False, f"EXACT_OPTIMAL requires gap == 0, got {gap}"
+            return (
+                True,
+                f"VERIFIED SDP {status} (dual_bound={_q_approx_str(dual_bound, '.12g')}, "
+                f"primal={_q_approx_str(p_obj, '.12g')}, gap={_q_approx_str(gap)}, sha256={expected_sha[:12]})",
+            )
+        if status == "EXACT_OPTIMAL":
+            return False, "EXACT_OPTIMAL requires primal X_blocks witness"
+        return (
+            True,
+            f"VERIFIED SDP CERTIFIED_DUAL_BOUND (p* >= {_q_approx_str(dual_bound, '.12g')} = {w['dual_bound']}, "
+            f"blocks={orders}, sha256={expected_sha[:12]})",
+        )
+
+    if status in ("EXACT_FR_OPTIMALITY", "EXACT_FR_INFEASIBILITY"):
+        if k != 1:
+            return False, "FR chain certificate currently expects single-block SDP"
+        n = orders[0]
+        A_mats = [A_blocks[i][0] for i in range(m)]
+        C = C_blocks[0]
+        V = [[Fraction(1 if r == c else 0) for c in range(n)] for r in range(n)]
+        r_dim = n
+        for step_idx, st in enumerate(w["fr_steps"]):
+            yst = [_str_to_q(v) for v in st["y"]]
+            if sum((bi * yi for bi, yi in zip(b, yst)), Fraction(0)) != 0:
+                return False, f"FR step {step_idx+1}: b^T y != 0"
+            Ay = [[Fraction(0)] * n for _ in range(n)]
+            for yi, Ai in zip(yst, A_mats):
+                if yi != 0:
+                    for r in range(n):
+                        for c in range(n):
+                            Ay[r][c] += yi * Ai[r][c]
+            W = _mat_mul_q(_mat_mul_q(_mat_T_q(V), Ay), V)
+            ok, msg = _check_ldl_psd_exact(W, st["ldl"], f"FR step {step_idx+1} W")
+            if not ok:
+                return False, msg
+            if sum(1 for v in st["ldl"]["D"] if _str_to_q(v) > 0) == 0:
+                return False, f"FR step {step_idx+1}: W is zero matrix"
+            K = _ldl_kernel_matrix_q(st["ldl"])
+            r_new = len(K[0]) if K else 0
+            if r_new >= r_dim:
+                return False, f"FR step {step_idx+1}: face did not shrink"
+            V = _mat_mul_q(V, K) if r_new > 0 else [[] for _ in range(n)]
+            r_dim = r_new
+
+        if status == "EXACT_FR_INFEASIBILITY":
+            yf = [_str_to_q(v) for v in w["reduced_farkas_y"]]
+            byf = sum((bi * yi for bi, yi in zip(b, yf)), Fraction(0))
+            if byf >= 0:
+                return False, f"Reduced Farkas b^T y = {byf} >= 0"
+            if r_dim > 0:
+                Ayf = [[Fraction(0)] * n for _ in range(n)]
+                for yi, Ai in zip(yf, A_mats):
+                    if yi != 0:
+                        for r in range(n):
+                            for c in range(n):
+                                Ayf[r][c] += yi * Ai[r][c]
+                Wf = _mat_mul_q(_mat_mul_q(_mat_T_q(V), Ayf), V)
+                ok, msg = _check_ldl_psd_exact(Wf, w["reduced_farkas_ldl"], "reduced Farkas W")
+                if not ok:
+                    return False, msg
+            return True, f"VERIFIED SDP EXACT_FR_INFEASIBILITY (d_sing={len(w['fr_steps'])}, b^Ty={byf} < 0, sha256={expected_sha[:12]})"
+
+        Xr = _str_to_mat_q(w["reduced_X"])
+        yr = [_str_to_q(v) for v in w["reduced_y"]]
+        if r_dim > 0:
+            ok, msg = _check_ldl_psd_exact(Xr, w["reduced_X_ldl"], "reduced_X")
+            if not ok:
+                return False, msg
+            X_full = _mat_mul_q(_mat_mul_q(V, Xr), _mat_T_q(V))
+        else:
+            X_full = [[Fraction(0)] * n for _ in range(n)]
+        for i, Ai in enumerate(A_mats):
+            if _sym_inner_q(Ai, X_full) != b[i]:
+                return False, f"FR primal equality failed at row {i}"
+        S_full = [[C[r][c] for c in range(n)] for r in range(n)]
+        for yi, Ai in zip(yr, A_mats):
+            if yi != 0:
+                for r in range(n):
+                    for c in range(n):
+                        S_full[r][c] -= yi * Ai[r][c]
+        if r_dim > 0:
+            S_red = _mat_mul_q(_mat_mul_q(_mat_T_q(V), S_full), V)
+            ok, msg = _check_ldl_psd_exact(S_red, w["reduced_S_ldl"], "reduced S")
+            if not ok:
+                return False, msg
+        p_val = _sym_inner_q(C, X_full)
+        d_val = sum((bi * yi for bi, yi in zip(b, yr)), Fraction(0))
+        if p_val != d_val:
+            return False, f"Reduced duality gap nonzero: {p_val} != {d_val}"
+        return True, f"VERIFIED SDP EXACT_FR_OPTIMALITY (d_sing={len(w['fr_steps'])}, p*={p_val}, sha256={expected_sha[:12]})"
+
+    return False, f"Unknown SDP status: {status}"
+
+
+def compute_sos_problem_sha256(problem_dict: dict) -> str:
+    canonical = json.dumps(
+        {
+            "var_names": problem_dict["var_names"],
+            "terms": problem_dict["terms"],
+        },
+        separators=(",", ":"),
+        sort_keys=True,
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def build_sos_certificate_dict(
+    poly_q: dict,
+    var_names: list,
+    lower_bound: Fraction,
+    weights: list,
+    factors: list,
+    model_name: str = "unnamed_sos",
+) -> dict:
+    terms = [[list(mon), _q_to_str(val)] for mon, val in sorted(poly_q.items()) if val != 0]
+    prob = {
+        "name": model_name,
+        "var_names": list(var_names),
+        "terms": terms,
+    }
+    sos_terms = []
+    for dk, qk in zip(weights, factors):
+        sos_terms.append({
+            "weight": _q_to_str(dk),
+            "poly": [[list(mon), _q_to_str(val)] for mon, val in sorted(qk.items()) if val != 0],
+        })
+    return {
+        "format": "FacetEx-SOS-Cert-v1",
+        "status": "CERTIFIED_SOS_LOWER_BOUND",
+        "problem_sha256": compute_sos_problem_sha256(prob),
+        "problem": prob,
+        "witness": {
+            "lower_bound": _q_to_str(lower_bound),
+            "sos_terms": sos_terms,
+        },
+    }
+
+
+def verify_sos_certificate_dict(cert: dict) -> tuple:
+    """
+    Zero-trust independent verifier for `FacetEx-SOS-Cert-v1`:
+    Checks SHA-256, checks every weight d_k > 0 in Q, and expands
+      lower_bound + sum_k d_k * (q_k(x))^2 == p(x)
+    identically term-by-term in exact Fraction arithmetic!
+    """
+    if cert.get("format") != "FacetEx-SOS-Cert-v1":
+        return False, f"Unknown SOS certificate format: {cert.get('format')}"
+    prob = cert["problem"]
+    expected_sha = compute_sos_problem_sha256(prob)
+    if cert.get("problem_sha256") != expected_sha:
+        return False, "SHA-256 integrity mismatch (SOS polynomial payload altered)"
+
+    d = len(prob["var_names"])
+    zero_mon = tuple([0] * d)
+    target = {}
+    for mon, val_s in prob["terms"]:
+        mt = tuple(int(e) for e in mon)
+        fv = _str_to_q(val_s)
+        if fv != 0:
+            target[mt] = target.get(mt, Fraction(0)) + fv
+
+    w = cert["witness"]
+    gamma = _str_to_q(w["lower_bound"])
+    acc = {}
+    if gamma != 0:
+        acc[zero_mon] = gamma
+    for idx, term in enumerate(w["sos_terms"]):
+        dk = _str_to_q(term["weight"])
+        if dk <= 0:
+            return False, f"SOS term {idx} has non-positive weight {dk}"
+        q_items = [(tuple(int(e) for e in mon), _str_to_q(val_s)) for mon, val_s in term["poly"]]
+        for a, (ma, ca) in enumerate(q_items):
+            p_aa = tuple(x + y for x, y in zip(ma, ma))
+            acc[p_aa] = acc.get(p_aa, Fraction(0)) + dk * ca * ca
+            for b_i in range(a + 1, len(q_items)):
+                mb, cb = q_items[b_i]
+                p_ab = tuple(x + y for x, y in zip(ma, mb))
+                acc[p_ab] = acc.get(p_ab, Fraction(0)) + Fraction(2) * dk * ca * cb
+    acc = {k: v for k, v in acc.items() if v != 0}
+    if acc != target:
+        return False, "Exact polynomial identity gamma + sum d_k q_k(x)^2 == p(x) FAILED"
+    return (
+        True,
+        f"VERIFIED EXACT SOS (p(x) >= {w['lower_bound']} = {_q_approx_str(gamma, '.12g')}, "
+        f"terms={len(w['sos_terms'])}, sha256={expected_sha[:12]})",
+    )
 
 
 def verify_certificate_file(path: str) -> tuple:

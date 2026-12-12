@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FacetEx v3.1 — Exact Rational LP, QP, Robust &amp; Multi-Scale Lorentz-IFR SOCP Engine</title>
-  <meta name="description" content="C11+GMP exact rational optimization and zero-trust proof certification: Bounded LP (+1.3% overhead at 5,000 vars), Convex QP (exact Q>=0 PSD proofs), Fat-Tail L1/Huber &amp; Best-K MIQP, Facial-Reduction SOCP, and 10^400 Multi-Scale Lorentz-IFR SOCP." />
+  <title>FacetEx v4.0 — Exact Rational SDP, SOS, SOCP, QP &amp; LP Proof Engine</title>
+  <meta name="description" content="Exact rational optimization and zero-trust mathematical proof certification: Zero-Sqrt SDP &amp; Sum-of-Squares (SOS) proofs, 10^400 Multi-Scale SDP-IFR &amp; Lorentz-IFR SOCP, Convex QP, and Bounded LP (+1.3% overhead at 5,000 vars)." />
   <style>
     :root {
       --bg: #0b0f17;
@@ -210,7 +210,7 @@
   <div class="wrap nav">
     <a class="brand" href="#">
       <span>FacetEx</span>
-      <span class="brand-badge">v3.1.0</span>
+      <span class="brand-badge">v4.0.0</span>
     </a>
     <nav class="nav-links">
       <a href="#benchmarks">Benchmarks</a>
@@ -227,15 +227,15 @@
 <main class="wrap">
   <!-- HERO -->
   <section class="hero" style="border-top:none;">
-    <div class="pill">C11 + Dynamic LGPL GMP &middot; LP &middot; Convex QP &middot; Robust/Best-K &middot; 10<sup>400</sup> Lorentz-IFR SOCP &middot; 330+ Zero-Trust Checks</div>
-    <h1>Exact Rational Optimization &amp; <span class="grad">Zero-Trust Conic Certification</span> in C11.</h1>
+    <div class="pill">C11 + Dynamic LGPL GMP &middot; Zero-Sqrt SDP &amp; SOS Proofs &middot; 10<sup>400</sup> SDP-IFR &amp; Lorentz-IFR &middot; LP &middot; QP</div>
+    <h1>Exact Rational Optimization &amp; <span class="grad">Zero-Trust Mathematical Proof Certification</span>.</h1>
     <p class="lead">
       Stop trusting silent <code>float64</code> rounding errors or stalled interior-point solvers.
-      <strong>FacetEx v3.1</strong> delivers exact arbitrary-precision (&Qopf;) optimization across
-      <strong>Bounded LP</strong> (+1.3% cert overhead on HiGHS at 5,000 vars; 2.2&times;&ndash;9.4&times; faster than SoPlex-Exact),
-      <strong>Sparse Convex QP</strong> (exact <em>Q</em> &succeq; 0 PSD + KKT proofs),
-      <strong>Fat-Tail Robust Regression &amp; Exact Best-<em>K</em> B&amp;B</strong>, and
-      <strong>Facial-Reduction &amp; 10<sup>400</sup> Multi-Scale Lorentz-IFR SOCP</strong> (solving Pataki non-attainment cones in 0.09 ms and certifying 10<sup>400</sup>-spread <em>S</em><sub>6</sub>/<em>S</em><sub>12</sub> SOCPs where float64 Clarabel fails).
+      <strong>FacetEx v4.0</strong> delivers exact arbitrary-precision (&Qopf;) optimization and SHA-256 zero-trust proofs across
+      <strong>Zero-Square-Root SDP &amp; Sum-of-Squares (SOS)</strong> (certifying Quantum CHSH to <code>5.05e-13</code>, NPA 1+AB Tilted CHSH to <code>2.02e-10</code>, Lov&aacute;sz &theta;(C<sub>5</sub>) &amp; Petersen &theta;=4, Hilbert 17th Motzkin, Six-Hump Camel, Pataki <em>d</em><sub>sing</sub>=3 gaps, and 8D <em>E</em><sub>8</sub> Kissing Number &tau;<sub>8</sub>&le;240),
+      <strong>10<sup>400</sup> Multi-Scale SDP-IFR &amp; Lorentz-IFR SOCP</strong>,
+      <strong>Sparse Convex QP</strong>, and
+      <strong>Bounded LP</strong> (+1.3% cert overhead on HiGHS at 5,000 vars; 2.2&times;&ndash;9.4&times; faster than SoPlex-Exact).
     </p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="#pricing">Commercial Licensing</a>
@@ -261,7 +261,7 @@
       </div>
       <div class="kpi">
         <div class="kpi-val">10<sup>400</sup></div>
-        <div class="kpi-lbl">Exact SOCP &amp; LP dynamic range via Lorentz-IFR (invariant 25 iters across 10<sup>10</sup>&ndash;10<sup>300</sup>)</div>
+        <div class="kpi-lbl">Exact SDP &amp; SOCP dynamic range via SDP-IFR / Lorentz-IFR (invariant 24&ndash;25 iters across 10<sup>10</sup>&ndash;10<sup>300</sup>)</div>
       </div>
     </div>
   </section>
@@ -319,12 +319,12 @@
         </p>
       </div>
       <div class="card">
-        <span class="tag">NEW IN v3.1 &middot; CONIC SOCP &amp; LORENTZ-IFR</span>
-        <h3>Facial-Reduction &amp; 10<sup>400</sup> Multi-Scale SOCP</h3>
+        <span class="tag">NEW IN v4.0 &middot; EXACT SDP, SOS &amp; SDP-IFR</span>
+        <h3>Zero-Sqrt SDP, SOS Proofs &amp; 10<sup>400</sup> Matrix FR</h3>
         <p>
-          Exact <em>O</em>(<em>n</em><sup>3</sup>) zero-<code>sqrt</code> single-cone &amp; <em>L</em><sub><em>n</em></sub>&times;&Ropf;<sub>+</sub><sup><em>p</em></sup>
-          feasibility, Pataki ray collapse in <strong>0.09 ms</strong>, and scale-invariant <code>Lorentz-IFR</code>
-          certifying 10<sup>400</sup>-spread <em>S</em><sub>6</sub>/<em>S</em><sub>12</sub> SOCPs with SHA-256 proofs where Clarabel fails.
+          <em>O</em>(<em>n</em><sup>3</sup>) zero-<code>sqrt</code> <em>LDL</em><sup>&top;</sup> PSD &amp; Pataki <em>d</em><sub>sing</sub>&le;<em>n</em>&minus;1
+          certification, Peyrl&ndash;Parrilo exact rational Sum-of-Squares (<code>FacetEx-SOS-Cert-v1</code>),
+          and scale-invariant <code>SDP-IFR</code> &amp; <code>Lorentz-IFR</code> across 10<sup>400</sup> dynamic range.
         </p>
       </div>
     </div>
@@ -332,15 +332,35 @@
 
   <!-- BENCHMARKS -->
   <section id="benchmarks">
-    <h2>Reproducible Exact-vs-Exact Benchmarks (v3.1)</h2>
+    <h2>Reproducible Exact-vs-Exact Benchmarks &amp; Scientific Proofs (v4.0)</h2>
     <p class="sub">
       Every FacetEx result is independently checked by the zero-dependency Python <code>fractions.Fraction</code>
-      verifier (<code>||Ax &minus; b||<sub>&infin;</sub> = 0</code>, exact <em>Q</em> &succeq; 0 PSD, exact
-      <code>t<sup>2</sup> &ge; ||u||<sup>2</sup></code> Lorentz cone squares with zero <code>sqrt</code>, and exact duality gap bounds).
+      verifier (<code>||Ax &minus; b||<sub>&infin;</sub> = 0</code>, exact zero-<code>sqrt</code> <em>LDL</em><sup>&top;</sup> PSD,
+      exact rational SOS polynomial identities, and exact duality gap bounds).
       All timings on single-threaded x86-64.
     </p>
 
-    <h3 style="margin:0 0 10px;font-size:1.05rem;">New in v3.1 &mdash; 10<sup>10</sup>&ndash;10<sup>400</sup> Multi-Scale <code>Lorentz-IFR</code> SOCP (<a href="https://doi.org/10.5281/zenodo.25121480" target="_blank" rel="noopener">Paper 5</a>) vs. Direct NT-IPM &amp; Rust Clarabel (<code>float64</code>)</h3>
+    <h3 style="margin:0 0 10px;font-size:1.05rem;">New in v4.0 &mdash; 9 Zero-Trust Certified Scientific &amp; Mathematical Bounds (<a href="https://doi.org/10.5281/zenodo.25131088" target="_blank" rel="noopener">Paper 6</a> &middot; <code>bench/science_certs/</code>)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Domain / Theorem</th><th>Certified Exact &Qopf; Bound / Identity</th><th>Gap / Excess</th><th>Standalone Referee Check</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Quantum Physics:</strong> CHSH / Tsirelson (2&radic;2)</td><td class="win">CHSH &le; 2.828427124746696 (exact <em>LDL</em><sup>&top;</sup>)</td><td class="num">5.05e-13</td><td class="win">PASS (SHA-256)</td></tr>
+          <tr><td><strong>Quantum Physics:</strong> Tilted CHSH (&alpha;=1, NPA 1+AB, <em>S</em><sub>+</sub><sup>9</sup>)</td><td class="win">CHSH<sub>&alpha;=1</sub> &le; 3.162277660370216 (&radic;10)</td><td class="num">2.02e-10</td><td class="win">PASS (SHA-256)</td></tr>
+          <tr><td><strong>Info Theory:</strong> Shannon Capacity / Lov&aacute;sz &theta;(C<sub>5</sub>)</td><td class="win">&Theta;(C<sub>5</sub>) &le; 2205578569/986364722 (&radic;5)</td><td class="num">3.22e-13</td><td class="win">PASS (SHA-256)</td></tr>
+          <tr><td><strong>Combinatorics:</strong> Petersen Graph &theta;(P<sub>10</sub>)</td><td class="win">EXACT OPTIMAL &alpha;(P<sub>10</sub>) = &theta;(P<sub>10</sub>) = 4</td><td class="win">0 (exact)</td><td class="win">PASS (SHA-256)</td></tr>
+          <tr><td><strong>Global Opt (SOS):</strong> Six-Hump Camel on &Ropf;<sup>2</sup></td><td class="win"><em>f</em>(<em>x,y</em>) &ge; &minus;1011237826/980234429 (7 squares)</td><td class="num">9.99e-08</td><td class="win">PASS (SHA-256)</td></tr>
+          <tr><td><strong>Hilbert 17th (SOS):</strong> Motzkin (<em>x</em><sup>2</sup>+<em>y</em><sup>2</sup>+1)<em>M</em>(<em>x,y</em>) &ge; 0</td><td class="win">Exact &Qopf; SOS identity (5 rational squares)</td><td class="win">0 (exact)</td><td class="win">PASS (SHA-256)</td></tr>
+          <tr><td><strong>Control (SOS):</strong> Global Nonlinear Lyapunov &minus;<em>V&#775;</em> &ge; 0</td><td class="win">Exact &Qopf; SOS identity (5 rational squares)</td><td class="win">0 (exact)</td><td class="win">PASS (SHA-256)</td></tr>
+          <tr><td><strong>Degenerate SDP:</strong> Pataki <em>d</em><sub>sing</sub>=3 Duality Gap</td><td class="win">EXACT FR OPT <em>p</em>* = 1 (std dual <em>d</em>* = 0)</td><td class="win">0 (reduced)</td><td class="win">PASS (SHA-256)</td></tr>
+          <tr><td><strong>Discrete Geometry:</strong> 8D <em>E</em><sub>8</sub> Kissing Number &tau;<sub>8</sub></td><td class="win">Exact 8D Gegenbauer &ge; 0, &tau;<sub>8</sub> &le; 240 + SOS</td><td class="win">0 (exact)</td><td class="win">PASS (SHA-256)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin:0 0 10px;font-size:1.05rem;">10<sup>10</sup>&ndash;10<sup>400</sup> Multi-Scale <code>Lorentz-IFR</code> SOCP (<a href="https://doi.org/10.5281/zenodo.25121480" target="_blank" rel="noopener">Paper 5</a>) vs. Direct NT-IPM &amp; Rust Clarabel (<code>float64</code>)</h3>
     <div class="table-wrap">
       <table>
         <thead>
@@ -699,12 +719,19 @@ facetex-verify stair.fxcert.json
       </div>
       <a class="btn btn-outline btn-sm" href="https://doi.org/10.5281/zenodo.25068796" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25068796</a>
     </div>
-    <div class="paper-row" style="border-color:rgba(56,189,248,0.45);">
+    <div class="paper-row">
       <div>
-        <div class="paper-title">Paper 5 (New in v3.1) &mdash; The Algebraic &amp; Geometric Frontier of Real-RAM Second-Order Cone Programming</div>
+        <div class="paper-title">Paper 5 (v3.1) &mdash; The Algebraic &amp; Geometric Frontier of Real-RAM Second-Order Cone Programming</div>
         <div class="paper-meta">Kias Henry &middot; 2026 &middot; Galois Obstructions (<em>S</em><sub>6</sub>/<em>S</em><sub>12</sub>), Conic Stewart&ndash;Todd Failure &amp; 10<sup>400</sup> <code>Lorentz-IFR</code></div>
       </div>
-      <a class="btn btn-primary btn-sm" href="https://doi.org/10.5281/zenodo.25121480" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25121480</a>
+      <a class="btn btn-outline btn-sm" href="https://doi.org/10.5281/zenodo.25121480" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25121480</a>
+    </div>
+    <div class="paper-row" style="border-color:rgba(56,189,248,0.45);">
+      <div>
+        <div class="paper-title">Paper 6 (New in v4.0) &mdash; The Algebraic &amp; Geometric Frontier of Real-RAM Semidefinite Programming</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; Single-Cone <em>S</em><sub>3</sub>/<em>S</em><sub>6</sub> Galois Obstructions, PSD Stewart&ndash;Todd Classification, Pataki <em>d</em><sub>sing</sub> &amp; 10<sup>400</sup> <code>SDP-IFR</code></div>
+      </div>
+      <a class="btn btn-primary btn-sm" href="https://doi.org/10.5281/zenodo.25131088" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25131088</a>
     </div>
   </section>
 

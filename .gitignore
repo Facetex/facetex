@@ -29,5 +29,6 @@ bench/baselines/*.zip
 bench/datasets/realworld_unseen/
 docs_samples.json
 *.fxcert.json
+!bench/science_certs/*.fxcert.json
 .DS_Store
 Thumbs.db

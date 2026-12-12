@@ -60,6 +60,12 @@ from .verify import (
     compute_socp_problem_sha256,
     build_socp_certificate_dict,
     verify_socp_certificate_dict,
+    compute_sdp_problem_sha256,
+    build_sdp_certificate_dict,
+    verify_sdp_certificate_dict,
+    compute_sos_problem_sha256,
+    build_sos_certificate_dict,
+    verify_sos_certificate_dict,
 )
 from .socp import (
     SocpResult,
@@ -74,6 +80,18 @@ from .socp_exact import (
     solve_single_cone_socp,
     certify_single_cone_lp_feasibility,
     solve_socp_multiscale,
+)
+from .sdp_exact import (
+    PsdCertResult,
+    SdpCertResult,
+    SosCertResult,
+    MultiScaleSdpResult,
+    certify_psd_ldl,
+    nt_ipm_sdp_f64,
+    certify_sdp_dual_bound,
+    certify_sdp_fr_chain,
+    certify_sos_polynomial,
+    solve_sdp_multiscale,
 )
 from .adapters import (
     certify_highs_bounded,
@@ -91,7 +109,7 @@ from .robust import (
     select_best_k_portfolio,
 )
 
-__version__ = "3.1.0"
+__version__ = "4.0.0"
 
 
 @dataclass
@@ -620,4 +638,20 @@ __all__ = [
     "compute_socp_problem_sha256",
     "build_socp_certificate_dict",
     "verify_socp_certificate_dict",
+    "compute_sdp_problem_sha256",
+    "build_sdp_certificate_dict",
+    "verify_sdp_certificate_dict",
+    "compute_sos_problem_sha256",
+    "build_sos_certificate_dict",
+    "verify_sos_certificate_dict",
+    "PsdCertResult",
+    "SdpCertResult",
+    "SosCertResult",
+    "MultiScaleSdpResult",
+    "certify_psd_ldl",
+    "nt_ipm_sdp_f64",
+    "certify_sdp_dual_bound",
+    "certify_sdp_fr_chain",
+    "certify_sos_polynomial",
+    "solve_sdp_multiscale",
 ]
