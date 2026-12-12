@@ -617,6 +617,33 @@ def _check_socp_cone_exact(n_lin: int, cone_dims: list, vec: list, label: str) -
     return True, "ok"
 
 
+def _q_approx_str(q: Fraction, fmt: str = ".3e") -> str:
+    """Overflow- and underflow-safe scientific string for arbitrary-precision Fractions (even 10^(+/-400)+)."""
+    try:
+        fv = float(q)
+        if q != 0 and fv == 0.0:
+            raise OverflowError("float64 underflow")
+        return format(fv, fmt)
+    except OverflowError:
+        if q == 0:
+            return "0.000e+00"
+        sign = "-" if q < 0 else ""
+        qa = abs(q)
+        # Estimate base-10 exponent from bit_length
+        exp10 = int((qa.numerator.bit_length() - qa.denominator.bit_length()) * 0.3010299956639812)
+        if exp10 >= 0:
+            mant = float(qa / (10 ** exp10))
+        else:
+            mant = float(qa * (10 ** (-exp10)))
+        while mant >= 10.0:
+            mant /= 10.0
+            exp10 += 1
+        while mant < 1.0 and mant > 0.0:
+            mant *= 10.0
+            exp10 -= 1
+        return f"{sign}{mant:.3f}e{exp10:+d}"
+
+
 def verify_socp_certificate_dict(cert: dict) -> tuple:
     """
     Independently verify a `FacetEx-SOCP-Cert-v1` exact rational SOCP certificate
@@ -685,10 +712,10 @@ def verify_socp_certificate_dict(cert: dict) -> tuple:
             return False, f"Impossible negative duality gap: {gap}"
         scale = Fraction(1) + abs(pobj)
         if gap > tol * scale:
-            return False, f"Certified relative gap {float(gap / scale):.3e} exceeds tol {float(tol):.3e}"
+            return False, f"Certified relative gap {_q_approx_str(gap / scale)} exceeds tol {_q_approx_str(tol)}"
         return (
             True,
-            f"VERIFIED SOCP OPTIMAL (exact Q gap={float(gap):.3e}, rel={float(gap / scale):.3e}, "
+            f"VERIFIED SOCP OPTIMAL (exact Q gap={_q_approx_str(gap)}, rel={_q_approx_str(gap / scale)}, "
             f"cones={len(cone_dims)}, sha256={expected_sha[:12]})",
         )
 
@@ -710,7 +737,7 @@ def verify_socp_certificate_dict(cert: dict) -> tuple:
         by = sum(b[i] * y[i] for i in range(m) if b[i] != 0 and y[i] != 0)
         if by <= 0:
             return False, f"SOCP Farkas violation: b^T y = {by} <= 0"
-        return True, f"VERIFIED SOCP INFEASIBLE (conic Farkas b^Ty={float(by):.4g} > 0, sha256={expected_sha[:12]})"
+        return True, f"VERIFIED SOCP INFEASIBLE (conic Farkas b^Ty={_q_approx_str(by, '.4g')} > 0, sha256={expected_sha[:12]})"
 
     return False, f"Unknown SOCP status: {status}"
 

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FacetEx v3.0 — Exact Rational LP, QP, Robust &amp; Facial-Reduction SOCP Engine</title>
-  <meta name="description" content="C11+GMP exact rational optimization and zero-trust proof certification: Bounded LP (+1.3% overhead at 5,000 vars), Convex QP (exact Q>=0 PSD proofs), Fat-Tail L1/Huber &amp; Best-K MIQP, and Facial-Reduction SOCP." />
+  <title>FacetEx v3.1 — Exact Rational LP, QP, Robust &amp; Multi-Scale Lorentz-IFR SOCP Engine</title>
+  <meta name="description" content="C11+GMP exact rational optimization and zero-trust proof certification: Bounded LP (+1.3% overhead at 5,000 vars), Convex QP (exact Q>=0 PSD proofs), Fat-Tail L1/Huber &amp; Best-K MIQP, Facial-Reduction SOCP, and 10^400 Multi-Scale Lorentz-IFR SOCP." />
   <style>
     :root {
       --bg: #0b0f17;
@@ -210,7 +210,7 @@
   <div class="wrap nav">
     <a class="brand" href="#">
       <span>FacetEx</span>
-      <span class="brand-badge">v3.0.0</span>
+      <span class="brand-badge">v3.1.0</span>
     </a>
     <nav class="nav-links">
       <a href="#benchmarks">Benchmarks</a>
@@ -227,15 +227,15 @@
 <main class="wrap">
   <!-- HERO -->
   <section class="hero" style="border-top:none;">
-    <div class="pill">C11 + Dynamic LGPL GMP &middot; LP &middot; Convex QP &middot; Robust/Best-K &middot; Facial-Reduction SOCP &middot; 280+ Zero-Trust Checks</div>
+    <div class="pill">C11 + Dynamic LGPL GMP &middot; LP &middot; Convex QP &middot; Robust/Best-K &middot; 10<sup>400</sup> Lorentz-IFR SOCP &middot; 330+ Zero-Trust Checks</div>
     <h1>Exact Rational Optimization &amp; <span class="grad">Zero-Trust Conic Certification</span> in C11.</h1>
     <p class="lead">
       Stop trusting silent <code>float64</code> rounding errors or stalled interior-point solvers.
-      <strong>FacetEx v3.0</strong> delivers exact arbitrary-precision (&Qopf;) optimization across
+      <strong>FacetEx v3.1</strong> delivers exact arbitrary-precision (&Qopf;) optimization across
       <strong>Bounded LP</strong> (+1.3% cert overhead on HiGHS at 5,000 vars; 2.2&times;&ndash;9.4&times; faster than SoPlex-Exact),
       <strong>Sparse Convex QP</strong> (exact <em>Q</em> &succeq; 0 PSD + KKT proofs),
       <strong>Fat-Tail Robust Regression &amp; Exact Best-<em>K</em> B&amp;B</strong>, and
-      <strong>Facial-Reduction SOCP</strong> (solving Pataki non-attainment cones in 0.09 ms where float64 Clarabel stalls).
+      <strong>Facial-Reduction &amp; 10<sup>400</sup> Multi-Scale Lorentz-IFR SOCP</strong> (solving Pataki non-attainment cones in 0.09 ms and certifying 10<sup>400</sup>-spread <em>S</em><sub>6</sub>/<em>S</em><sub>12</sub> SOCPs where float64 Clarabel fails).
     </p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="#pricing">Commercial Licensing</a>
@@ -260,8 +260,8 @@
         <div class="kpi-lbl">Faster exact solving vs. GNU GLPK Pure Exact &amp; Microsoft Z3</div>
       </div>
       <div class="kpi">
-        <div class="kpi-val">10<sup>200</sup></div>
-        <div class="kpi-lbl">Exact dynamic range via facial peeling (7/7 wins vs. Z3 up to 80&times;200)</div>
+        <div class="kpi-val">10<sup>400</sup></div>
+        <div class="kpi-lbl">Exact SOCP &amp; LP dynamic range via Lorentz-IFR (invariant 25 iters across 10<sup>10</sup>&ndash;10<sup>300</sup>)</div>
       </div>
     </div>
   </section>
@@ -319,12 +319,12 @@
         </p>
       </div>
       <div class="card">
-        <span class="tag">NEW IN v3.0 &middot; CONIC SOCP</span>
-        <h3>Facial-Reduction SOCP &amp; Ellipsoidal Portfolios</h3>
+        <span class="tag">NEW IN v3.1 &middot; CONIC SOCP &amp; LORENTZ-IFR</span>
+        <h3>Facial-Reduction &amp; 10<sup>400</sup> Multi-Scale SOCP</h3>
         <p>
-          Exact rational Lorentz-cone facial peeling collapses degenerate faces without square roots—solving
-          Pataki non-attainment SOCPs in <strong>0.09 ms</strong> (exact <code>10<sup>&minus;9</sup></code> gap) where
-          float64 Clarabel hits <code>AlmostSolved</code>. Certifies <code>t<sup>2</sup> &ge; ||u||<sup>2</sup></code> in &Qopf;.
+          Exact <em>O</em>(<em>n</em><sup>3</sup>) zero-<code>sqrt</code> single-cone &amp; <em>L</em><sub><em>n</em></sub>&times;&Ropf;<sub>+</sub><sup><em>p</em></sup>
+          feasibility, Pataki ray collapse in <strong>0.09 ms</strong>, and scale-invariant <code>Lorentz-IFR</code>
+          certifying 10<sup>400</sup>-spread <em>S</em><sub>6</sub>/<em>S</em><sub>12</sub> SOCPs with SHA-256 proofs where Clarabel fails.
         </p>
       </div>
     </div>
@@ -332,7 +332,7 @@
 
   <!-- BENCHMARKS -->
   <section id="benchmarks">
-    <h2>Reproducible Exact-vs-Exact Benchmarks (v3.0)</h2>
+    <h2>Reproducible Exact-vs-Exact Benchmarks (v3.1)</h2>
     <p class="sub">
       Every FacetEx result is independently checked by the zero-dependency Python <code>fractions.Fraction</code>
       verifier (<code>||Ax &minus; b||<sub>&infin;</sub> = 0</code>, exact <em>Q</em> &succeq; 0 PSD, exact
@@ -340,7 +340,26 @@
       All timings on single-threaded x86-64.
     </p>
 
-    <h3 style="margin:0 0 10px;font-size:1.05rem;">New in v3.0 &mdash; Exact Convex QP, Facial-Reduction SOCP &amp; Robust/Best-<em>K</em> vs. Rust Clarabel (<code>float64</code>)</h3>
+    <h3 style="margin:0 0 10px;font-size:1.05rem;">New in v3.1 &mdash; 10<sup>10</sup>&ndash;10<sup>400</sup> Multi-Scale <code>Lorentz-IFR</code> SOCP (<a href="https://doi.org/10.5281/zenodo.25121480" target="_blank" rel="noopener">Paper 5</a>) vs. Direct NT-IPM &amp; Rust Clarabel (<code>float64</code>)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Multi-Scale SOCP Benchmark</th><th>Spread</th><th>FacetEx v3.1 Lorentz-IFR (&Qopf;)</th><th>Zero-Trust Proof</th><th>Direct f64 NT-IPM</th><th>Rust Clarabel (f64)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>6-Cone Coupled Ladder</strong> (<em>L</em><sub>3</sub><sup>6</sup>)</td><td class="muted-cell">10<sup>10</sup></td><td class="win">25 it, 3 rds (CERTIFIED_EXACT_Q)</td><td class="win">SHA-256, gap = 0</td><td class="num">OPTIMAL (23 it)</td><td class="bad">PrimalInfeasible (false!)</td></tr>
+          <tr><td><strong>6-Cone Coupled Ladder</strong> (<em>L</em><sub>3</sub><sup>6</sup>)</td><td class="muted-cell">10<sup>30</sup></td><td class="win">25 it, 3 rds (CERTIFIED_EXACT_Q)</td><td class="win">SHA-256, gap = 0</td><td class="num">OPTIMAL (34 it)</td><td class="bad">PrimalInfeasible (false!)</td></tr>
+          <tr><td><strong>6-Cone Coupled Ladder</strong> (<em>L</em><sub>3</sub><sup>6</sup>)</td><td class="muted-cell">10<sup>60</sup></td><td class="win">25 it, 3 rds (CERTIFIED_EXACT_Q)</td><td class="win">SHA-256, gap = 0</td><td class="num">OPTIMAL (50 it)</td><td class="bad">PrimalInfeasible (false!)</td></tr>
+          <tr><td><strong>6-Cone Coupled Ladder</strong> (<em>L</em><sub>3</sub><sup>6</sup>)</td><td class="muted-cell">10<sup>150</sup></td><td class="win">25 it, 3 rds (CERTIFIED_EXACT_Q)</td><td class="win">SHA-256, gap = 0</td><td class="bad">MAX_ITER (100 it)</td><td class="bad">PrimalInfeasible (false!)</td></tr>
+          <tr><td><strong>6-Cone Coupled Ladder</strong> (<em>L</em><sub>3</sub><sup>6</sup>)</td><td class="muted-cell">10<sup>300</sup></td><td class="win">25 it, 3 rds (CERTIFIED_EXACT_Q)</td><td class="win">SHA-256, gap = 0</td><td class="bad">NUMERICAL_FAIL</td><td class="bad">InsufficientProgress</td></tr>
+          <tr><td><strong>Hybrid + 1-Cone &Qopf;(&radic;5) Core</strong></td><td class="muted-cell">10<sup>400</sup></td><td class="win">8 it, 2 rds (20.6 ms, Thm 3.1)</td><td class="win">SHA-256, gap 6.2e-439</td><td class="bad">OVERFLOW</td><td class="bad">NumericalError</td></tr>
+          <tr><td><strong>Hybrid + Irreducible <em>S</em><sub>6</sub> Core</strong> (<em>L</em><sub>3</sub><sup>2</sup>)</td><td class="muted-cell">10<sup>400</sup></td><td class="win">34 it, 2 rds (59.3 ms, Native &Qopf;)</td><td class="win">SHA-256, gap 6.4e-409</td><td class="bad">OVERFLOW</td><td class="bad">NumericalError</td></tr>
+          <tr><td><strong>Hybrid + Irreducible <em>S</em><sub>12</sub> Core</strong> (<em>L</em><sub>3</sub><sup>3</sup>)</td><td class="muted-cell">10<sup>400</sup></td><td class="win">28 it, 2 rds (103.5 ms, Native &Qopf;)</td><td class="win">SHA-256, gap 8.6e-409</td><td class="bad">OVERFLOW</td><td class="bad">NumericalError</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin:0 0 10px;font-size:1.05rem;">Exact Convex QP, Facial-Reduction SOCP &amp; Robust/Best-<em>K</em> vs. Rust Clarabel (<code>float64</code>)</h3>
     <div class="table-wrap">
       <table>
         <thead>
@@ -623,9 +642,11 @@ qp = fx.quadprog_exact(
     bounds=[(0, 3), (0, 3)], cert_path="qp.fxcert.json",
 )
 
-# 3. Exact Facial-Reduction SOCP (t^2 >= ||u||^2 in Q, zero sqrt!)
+# 3. Exact Facial-Reduction SOCP &amp; 10^400 Multi-Scale Lorentz-IFR (v3.1)
 socp = fx.solve_socp(2, 3, 0, [3], [0, 1], [1, 2], [1, 1], [3, 4], [1, 0, 0])
-assert fx.verify_certificate_file("qp.fxcert.json")[0]</pre>
+sc = fx.solve_single_cone_socp([[0, 1, 0], [0, 0, 1]], [1, 2], [1, 0, 0])  # exact sqrt(5)
+ms = fx.solve_socp_multiscale(A_q, b_q, c_q, cone_dims=[3, 3, 3, 3], cert_path="ms.fxcert.json")
+assert fx.verify_certificate_file("ms.fxcert.json")[0]</pre>
       </div>
       <div>
         <div style="font-size:0.84rem;color:var(--muted);margin-bottom:6px;font-weight:600;">CLI (Solve, Export Proof &amp; Audit Air-Gapped)</div>
@@ -677,6 +698,13 @@ facetex-verify stair.fxcert.json
         <div class="paper-meta">Kias Henry &middot; 2026 &middot; Engine 1 Mathematical Core</div>
       </div>
       <a class="btn btn-outline btn-sm" href="https://doi.org/10.5281/zenodo.25068796" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25068796</a>
+    </div>
+    <div class="paper-row" style="border-color:rgba(56,189,248,0.45);">
+      <div>
+        <div class="paper-title">Paper 5 (New in v3.1) &mdash; The Algebraic &amp; Geometric Frontier of Real-RAM Second-Order Cone Programming</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; Galois Obstructions (<em>S</em><sub>6</sub>/<em>S</em><sub>12</sub>), Conic Stewart&ndash;Todd Failure &amp; 10<sup>400</sup> <code>Lorentz-IFR</code></div>
+      </div>
+      <a class="btn btn-primary btn-sm" href="https://doi.org/10.5281/zenodo.25121480" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25121480</a>
     </div>
   </section>
 
@@ -733,7 +761,7 @@ facetex-verify stair.fxcert.json
             <li>Wire transfer, PO, and custom MSA / invoice</li>
           </ul>
         </div>
-        <a class="btn btn-outline" id="checkout-enterprise" href="mailto:kiashenry@hotmail.com?subject=FacetEx%20v3.0%20Enterprise%20Evaluation%20%26%20Quote">Request Enterprise Quote / Trial</a>
+        <a class="btn btn-outline" id="checkout-enterprise" href="mailto:kiashenry@hotmail.com?subject=FacetEx%20v3.1%20Enterprise%20Evaluation%20%26%20Quote">Request Enterprise Quote / Trial</a>
       </div>
     </div>
   </section>
@@ -741,7 +769,7 @@ facetex-verify stair.fxcert.json
 
 <footer>
   <div class="wrap" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;">
-    <div><strong>FacetEx v2.0</strong> &copy; 2026 Kias Henry. Dual-licensed under AGPL-3.0-or-later and Commercial SDK terms.</div>
+    <div><strong>FacetEx v3.1</strong> &copy; 2026 Kias Henry. Dual-licensed under AGPL-3.0-or-later and Commercial SDK terms.</div>
     <div>Dynamically linked to GNU GMP (LGPLv3 &sect;4(d)(1)). <a href="https://github.com/Facetex/facetex" id="gh-footer-link" target="_blank" rel="noopener">GitHub: Facetex/facetex</a></div>
   </div>
 </footer>

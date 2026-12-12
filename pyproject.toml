@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "facetex"
-version = "3.0.0"
-description = "Commercial C11+GMP Exact Rational Optimization & Certification Engine (Bounded LP, Convex QP, Robust/Best-K MIQP, Facial-Reduction SOCP, P-LCP, Delta-Modular ILP)"
+version = "3.1.0"
+description = "Commercial C11+GMP Exact Rational Optimization & Certification Engine (Bounded LP, Convex QP, Robust/Best-K MIQP, Facial-Reduction & Multi-Scale Lorentz-IFR SOCP, P-LCP, Delta-Modular ILP)"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
 authors = [{ name = "Kias Henry" }]

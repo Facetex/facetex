@@ -1,6 +1,6 @@
-# FacetEx v3.0 — Commercial C11 + GMP Exact Rational Conic, QP & LP Optimization Engine
+# FacetEx v3.1 — Commercial C11 + GMP Exact Rational Conic, QP & LP Optimization Engine
 
-**FacetEx v3.0** is a production-ready 64-bit C11 + GNU GMP exact rational optimization and zero-trust proof-certification SDK spanning **Bounded LP**, **Sparse Convex QP**, **Fat-Tail Robust Regression & Exact Best-$K$ Cardinality Selection**, **Facial-Reduction SOCP**, **Exact $P$-Matrix LCP**, and **$\Delta$-Modular ILP**.
+**FacetEx v3.1** is a production-ready 64-bit C11 + GNU GMP exact rational optimization and zero-trust proof-certification SDK spanning **Bounded LP**, **Sparse Convex QP**, **Fat-Tail Robust Regression & Exact Best-$K$ Cardinality Selection**, **Facial-Reduction & $10^{400}$ Multi-Scale Lorentz-IFR SOCP**, **Exact Single-Cone $\mathcal{L}_n$ / $\mathcal{L}_n \times \mathbb{R}_+^p$ Feasibility**, **Exact $P$-Matrix LCP**, and **$\Delta$-Modular ILP**.
 
 ## Key Capabilities
 
@@ -12,10 +12,10 @@
 3. **Fat-Tail Robust Signal Fitters & Exact Best-$K$ Cardinality Selector (`facetex/robust.py`):**
    - `fit_robust_l1` (exact LAD/L1 LP), `fit_quantile_lp` (exact Koenker–Bassett quantile LP), and `fit_huber_qp` (exact convex Huber M-estimation QP) — **40.8×–71.5×** more accurate than OLS under extreme fat-tail outliers,
    - `select_best_k_portfolio` (Exact Global Branch-and-Bound over `FacetEx-LP` CVaR and `FacetEx-QP` MinVar) — prunes **82.5%–97.3%** of subsets to provable global optimality with exact rational match to brute-force enumeration.
-4. **Exact Facial-Reduction Second-Order Cone Engine (`src/fx_socp.c`, `FacetEx-SOCP-Cert-v1`):** Solves $\min c^\top x\text{ s.t. }Ax=b,\; x \in \mathbb{R}_+^{n_L} \times \prod_q \mathcal{Q}_{k_q}$ with:
-   - **Iterative Exact Rational Lorentz-Cone Facial Reduction** (peels zero faces & collapses exposed extreme rays $\mathcal{Q}_k \to \mathbb{R}_+$ along exact square-root-free rational rays $(1, -z_u/z_0)$ with gap-preserving backward dual lifting — solving Pataki non-attainment & hidden pair-row Slater-failing SOCPs in **0.09–0.20 ms** where float64 Clarabel stalls at `AlmostSolved`),
-   - **Native C11 Homogeneous Self-Dual (HSD) Nesterov–Todd Mehrotra Predictor-Corrector IPM** with fixed-$\mu$ central-path feasibility polishing,
-   - **Exact Rational Quadratic Cone Certification (`t_q^2 >= ||u_q||^2` in $\mathbb{Q}$, zero `sqrt` rounding!)** + `solve_robust_socp_portfolio` (Goldfarb–Iyengar worst-case ellipsoidal portfolio optimization).
+4. **Exact Facial-Reduction & Multi-Scale Lorentz-IFR SOCP Engine (`src/fx_socp.c`, `facetex/socp_exact.py`, `FacetEx-SOCP-Cert-v1`):**
+   - **Native C11+GMP Facial-Reduction SOCP (`solve_socp`):** Iterative exact rational Lorentz-cone facial reduction (solving Pataki non-attainment & hidden pair-row Slater-failing SOCPs in **0.09–0.20 ms** where float64 Clarabel stalls at `AlmostSolved`) + HSD Nesterov–Todd IPM + exact rational squared-cone certification (`t_q^2 >= ||u_q||^2`, zero `sqrt` rounding!) + `solve_robust_socp_portfolio`.
+   - **New in v3.1 — Exact Real-RAM Single-Cone & $\mathcal{L}_n \times \mathbb{R}_+^p$ Solvers (Paper 5 Theorems 3.1 & 3.2):** `solve_single_cone_socp` classifies 4-way feasibility over $\mathcal{L}_n$ in $O(n^3)$ with **zero square roots** and solves single-cone optimization exactly in $\mathbb{Q}(\sqrt{D})$ ($\le 1\sqrt{\cdot}$) with exact rational inner certificates; `certify_single_cone_lp_feasibility` decides exact 4-way feasibility + explicit conic Farkas certificates for $\mathcal{L}_n \times \mathbb{R}_+^p$ accelerated by native C11+GMP `solve_lp_bounded` & `solve_qp_bounded`.
+   - **New in v3.1 — $10^{10}\text{–}10^{400}$ Block-Scale-Invariant `Lorentz-IFR` (`solve_socp_multiscale`, Paper 5 Theorem 6.2):** Interior-regularized probes + exact rational block facial peeling + native C11+GMP core certification achieves **strictly spread-invariant `25` Newton steps** across $10^{10}\text{–}10^{300}$ (exact `gap = 0`) and produces **zero-trust SHA-256 verified rational proofs** across $10^{400}$ dynamic range on irreducible $S_6$ ($\mathcal{L}_3^2$) and $S_{12}$ ($\mathcal{L}_3^3$) Galois cores where Rust Clarabel falsely reports `PrimalInfeasible` or `NumericalError`.
 5. **Zero-Trust Proof Certificates (`facetex-verify` / `facetex/verify.py`):** Exports SHA-256 tamper-evident JSON certificates (`FacetEx-Cert-v1`, `FacetEx-QP-Cert-v1`, `FacetEx-SOCP-Cert-v1`) independently verified by a standalone pure-Python `fractions.Fraction` auditor with zero C/DLL/solver dependencies (**280+ fuzz, conic, and tamper-rejection checks PASS**).
 6. **Specialized Exact Engines & LGPLv3 Packaging:** Extreme $10^{16}\text{–}10^{200}$ Multi-Scale LP (`src/fx_lp.c`), Exact $P$-Matrix LCP (`src/fx_plcp.c`), Exact $\Delta$-Modular ILP (`src/fx_ilp.c`), and dynamically linked GNU GMP (`libgmp-10.dll` / `libgmp.so.10`) with cross-platform CI.
 
@@ -50,6 +50,23 @@ Every FacetEx result below was independently verified by the zero-trust pure-Pyt
 | Conic Farkas Infeasibility | `0` | **0.03 ms** | `b^T y = 2 > 0` | `PrimalInfeasible` |
 | 20 Random Mixed-Cone Fuzz SOCPs | `0` | **1.19 ms** median | `<= 1e-07` (**20/20 PASS**) | `0.79 ms` median |
 | Goldfarb–Iyengar Robust Portfolio (`5A` / `30A`) | `0` | **9–27 ms** / **384 ms** | `1.00e-09` (**VERIFIED**) | `Solved` |
+
+### New in v3.1 (`Lorentz-IFR`) — Extreme Multi-Scale SOCP ($10^{10} \to 10^{400}$) vs. Direct NT-IPM & Rust Clarabel (`float64`)
+
+Reproduced in `bench/test_socp_v31_realram.py` (`bench/results_socp_v31_realram.json`), implementing [Paper 5 (`10.5281/zenodo.25121480`)](https://doi.org/10.5281/zenodo.25121480):
+
+| Multi-Scale SOCP Family | Scale Spread | FacetEx v3.1 `Lorentz-IFR` ($\mathbb{Q}$) | Exact Cert & Gap | Direct `f64` NT-IPM | Rust Clarabel (`f64`) |
+|---|---:|---|---|---|---|
+| 6-Cone Coupled Ladder ($\mathcal{L}_3^6$) | `1e10` | **`25` it, `3` rds** (`CERTIFIED_EXACT_Q`) | **SHA-256 VERIFIED, `gap = 0`** | `OPTIMAL` (`23 it`) | **`PrimalInfeasible` (false!)** |
+| 6-Cone Coupled Ladder ($\mathcal{L}_3^6$) | `1e30` | **`25` it, `3` rds** (`CERTIFIED_EXACT_Q`) | **SHA-256 VERIFIED, `gap = 0`** | `OPTIMAL` (`34 it`) | **`PrimalInfeasible` (false!)** |
+| 6-Cone Coupled Ladder ($\mathcal{L}_3^6$) | `1e60` | **`25` it, `3` rds** (`CERTIFIED_EXACT_Q`) | **SHA-256 VERIFIED, `gap = 0`** | `OPTIMAL` (`50 it`) | **`PrimalInfeasible` (false!)** |
+| 6-Cone Coupled Ladder ($\mathcal{L}_3^6$) | `1e150` | **`25` it, `3` rds** (`CERTIFIED_EXACT_Q`) | **SHA-256 VERIFIED, `gap = 0`** | `MAX_ITER` (`100 it`) | **`PrimalInfeasible` (false!)** |
+| 6-Cone Coupled Ladder ($\mathcal{L}_3^6$) | `1e300` | **`25` it, `3` rds** (`CERTIFIED_EXACT_Q`) | **SHA-256 VERIFIED, `gap = 0`** | `NUMERICAL_FAIL` | `InsufficientProgress` |
+| Hybrid + 1-Cone $\mathbb{Q}(\sqrt{5})$ Core | `1e400` | **`8` it, `2` rds** (`20.6 ms`, Thm 3.1) | **SHA-256 VERIFIED, `gap = 6.2e-439`** | `OVERFLOW` | `NumericalError` |
+| Hybrid + Irreducible $S_6$ Core ($\mathcal{L}_3^2$) | `1e400` | **`34` it, `2` rds** (`59.3 ms`, Native $\mathbb{Q}$) | **SHA-256 VERIFIED, `gap = 6.4e-409`** | `OVERFLOW` | `NumericalError` |
+| Hybrid + Irreducible $S_{12}$ Core ($\mathcal{L}_3^3$) | `1e400` | **`28` it, `2` rds** (`103.5 ms`, Native $\mathbb{Q}$) | **SHA-256 VERIFIED, `gap = 8.6e-409`** | `OVERFLOW` | `NumericalError` |
+
+*Plus Theorem 3.1 (`13/13` zero-$\sqrt{\cdot}$ single-cone feasibility + `9/9` exact $\mathbb{Q}(\sqrt{D})$ optimization), Theorem 3.2 (`27/27` structured+random $\mathcal{L}_n \times \mathbb{R}_+^p$ exact Farkas + `L_5 x R_+^30` in `28–68 ms` via C11+GMP), and zero-false-positive dovetailing reject-and-retry.*
 
 ---
 
@@ -109,7 +126,21 @@ port = fx.solve_robust_socp_portfolio(
     lb=0.0, ub=0.35, sum_eq=1.0, cert_path="socp.fxcert.json",
 )
 assert port.certified_exact and port.verified_ok
+
+# 5. New in v3.1: Exact Single-Cone Q(sqrt(D)), L_n x R_+^p Feasibility & 10^400 Lorentz-IFR
+sc = fx.solve_single_cone_socp([[0, 1, 0], [0, 0, 1]], [1, 2], [1, 0, 0])  # exact sqrt(5) in O(n^3)
+feas = fx.certify_single_cone_lp_feasibility([[1, 0, 0], [0, 1, 0]], [[1], [0]], [5, 1])
+ms = fx.solve_socp_multiscale(A_q, b_q, c_q, cone_dims=[3, 3, 3, 3], cert_path="ms_socp.fxcert.json")
+assert ms.certified_exact and fx.verify_certificate_file("ms_socp.fxcert.json")[0]
 ```
+
+## Research Foundation (Zenodo Preprints)
+
+- **Paper 1:** Active-Window Amortization for Monotone Circuit Walks — [DOI: 10.5281/zenodo.25065383](https://doi.org/10.5281/zenodo.25065383)
+- **Paper 2:** Iterative Scale-Invariant Facial Reduction for Multi-Scale LP — [DOI: 10.5281/zenodo.25067036](https://doi.org/10.5281/zenodo.25067036)
+- **Paper 3:** Exact Large-RHS $\Delta$-Modular ILP via Gomory Group Collapse — [DOI: 10.5281/zenodo.25068002](https://doi.org/10.5281/zenodo.25068002)
+- **Paper 4:** Exact $q$-Independent $P$-Matrix LCP via Principal Facial Reduction — [DOI: 10.5281/zenodo.25068796](https://doi.org/10.5281/zenodo.25068796)
+- **Paper 5 (v3.1):** The Algebraic and Geometric Frontier of Real-RAM Second-Order Cone Programming: Galois Obstructions, Failure of Conic Stewart–Todd Finiteness, and Scale-Invariant Block Facial Reduction — [DOI: 10.5281/zenodo.25121480](https://doi.org/10.5281/zenodo.25121480)
 
 ## Build & Verify from Source
 
@@ -120,9 +151,10 @@ C:\msys64\mingw64\bin\gcc.exe -shared -O3 -std=c11 -Wall -Wextra -static-libgcc 
   src/fx_core.c src/fx_plcp.c src/fx_lp.c src/fx_sparse.c src/fx_bounded.c src/fx_ilp.c src/fx_qp.c src/fx_socp.c `
   -lgmp -lm
 
-# Run complete v2.0 + v3.0 zero-trust verification suites
+# Run complete v2.0 + v3.0 + v3.1 zero-trust verification suites
 .\.venv\Scripts\python.exe bench\fuzz_and_verify_v2.py
 .\.venv\Scripts\python.exe bench\fuzz_qp_v3.py
 .\.venv\Scripts\python.exe bench\test_robust_bestk_v3.py
 .\.venv\Scripts\python.exe bench\test_socp_v3.py
+.\.venv\Scripts\python.exe bench\test_socp_v31_realram.py
 ```

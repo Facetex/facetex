@@ -67,6 +67,14 @@ from .socp import (
     solve_socp,
     solve_robust_socp_portfolio,
 )
+from .socp_exact import (
+    SingleConeSocpResult,
+    SingleConeLpFeasResult,
+    MultiScaleSocpResult,
+    solve_single_cone_socp,
+    certify_single_cone_lp_feasibility,
+    solve_socp_multiscale,
+)
 from .adapters import (
     certify_highs_bounded,
     certify_file,
@@ -83,7 +91,7 @@ from .robust import (
     select_best_k_portfolio,
 )
 
-__version__ = "3.0.0"
+__version__ = "3.1.0"
 
 
 @dataclass
@@ -550,6 +558,9 @@ __all__ = [
     "QpResult",
     "SocpResult",
     "RobustSocpPortfolioResult",
+    "SingleConeSocpResult",
+    "SingleConeLpFeasResult",
+    "MultiScaleSocpResult",
     "RobustFitResult",
     "BestKResult",
     "ParsedModel",
@@ -572,6 +583,9 @@ __all__ = [
     "solve_qp_bounded",
     "solve_socp",
     "solve_robust_socp_portfolio",
+    "solve_single_cone_socp",
+    "certify_single_cone_lp_feasibility",
+    "solve_socp_multiscale",
     "baseline_plcp_direct_ipm",
     "baseline_plcp_murty",
     "baseline_plcp_lemke",

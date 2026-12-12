@@ -27,6 +27,7 @@ jobs:
           ASAN_OPTIONS=detect_leaks=0 LD_PRELOAD=$(gcc -print-file-name=libasan.so) python bench/fuzz_qp_v3.py
           ASAN_OPTIONS=detect_leaks=0 LD_PRELOAD=$(gcc -print-file-name=libasan.so) python bench/test_robust_bestk_v3.py
           ASAN_OPTIONS=detect_leaks=0 LD_PRELOAD=$(gcc -print-file-name=libasan.so) python bench/test_socp_v3.py
+          ASAN_OPTIONS=detect_leaks=0 LD_PRELOAD=$(gcc -print-file-name=libasan.so) python bench/test_socp_v31_realram.py
 
   build-wheels:
     needs: linux-asan-and-verify

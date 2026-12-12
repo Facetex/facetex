@@ -1,0 +1,106 @@
+{
+  "facetex_version": "3.1.0",
+  "paper5_doi": "10.5281/zenodo.25121480",
+  "total_suite_ms": 4467.43,
+  "theorem_3_2": {
+    "large_p30_ms": 68.434
+  },
+  "theorem_6_2": {
+    "ladder": [
+      {
+        "spread": "1e10",
+        "ifr_status": "CERTIFIED_EXACT_Q",
+        "ifr_iters": 25,
+        "ifr_rounds": 3,
+        "ifr_ms": 161.7,
+        "zero_trust_ok": true,
+        "direct_nt_ipm": "OPTIMAL (23 it)",
+        "clarabel": "PrimalInfeasible",
+        "clarabel_iters": 1
+      },
+      {
+        "spread": "1e30",
+        "ifr_status": "CERTIFIED_EXACT_Q",
+        "ifr_iters": 25,
+        "ifr_rounds": 3,
+        "ifr_ms": 165.12,
+        "zero_trust_ok": true,
+        "direct_nt_ipm": "OPTIMAL (34 it)",
+        "clarabel": "PrimalInfeasible",
+        "clarabel_iters": 1
+      },
+      {
+        "spread": "1e60",
+        "ifr_status": "CERTIFIED_EXACT_Q",
+        "ifr_iters": 25,
+        "ifr_rounds": 3,
+        "ifr_ms": 163.26,
+        "zero_trust_ok": true,
+        "direct_nt_ipm": "OPTIMAL (50 it)",
+        "clarabel": "PrimalInfeasible",
+        "clarabel_iters": 1
+      },
+      {
+        "spread": "1e150",
+        "ifr_status": "CERTIFIED_EXACT_Q",
+        "ifr_iters": 25,
+        "ifr_rounds": 3,
+        "ifr_ms": 162.5,
+        "zero_trust_ok": true,
+        "direct_nt_ipm": "MAX_ITER (100 it)",
+        "clarabel": "PrimalInfeasible",
+        "clarabel_iters": 1
+      },
+      {
+        "spread": "1e300",
+        "ifr_status": "CERTIFIED_EXACT_Q",
+        "ifr_iters": 25,
+        "ifr_rounds": 3,
+        "ifr_ms": 124.48,
+        "zero_trust_ok": true,
+        "direct_nt_ipm": "NUMERICAL_FAIL (0 it)",
+        "clarabel": "InsufficientProgress",
+        "clarabel_iters": 1
+      }
+    ],
+    "hybrids_1e400": [
+      {
+        "core": "single_sqrt5",
+        "spread": "1e400",
+        "status": "CERTIFIED_EXACT_SINGLE_CONE",
+        "surviving_cones": 1,
+        "iters": 8,
+        "rounds": 2,
+        "ms": 20.57,
+        "rel_gap": 0.0,
+        "zero_trust_ok": true,
+        "clarabel": "NumericalError"
+      },
+      {
+        "core": "S6",
+        "spread": "1e400",
+        "status": "CERTIFIED_NATIVE_Q",
+        "surviving_cones": 2,
+        "iters": 34,
+        "rounds": 2,
+        "ms": 59.25,
+        "rel_gap": 0.0,
+        "zero_trust_ok": true,
+        "clarabel": "NumericalError"
+      },
+      {
+        "core": "S12",
+        "spread": "1e400",
+        "status": "CERTIFIED_NATIVE_Q",
+        "surviving_cones": 3,
+        "iters": 28,
+        "rounds": 2,
+        "ms": 103.51,
+        "rel_gap": 0.0,
+        "zero_trust_ok": true,
+        "clarabel": "NumericalError"
+      }
+    ],
+    "dovetail_attempts": 2
+  }
+}
