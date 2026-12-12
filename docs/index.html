@@ -332,12 +332,33 @@
 
   <!-- BENCHMARKS -->
   <section id="benchmarks">
-    <h2>Reproducible Exact-vs-Exact Benchmarks (v2.0)</h2>
+    <h2>Reproducible Exact-vs-Exact Benchmarks (v3.0)</h2>
     <p class="sub">
       Every FacetEx result is independently checked by the zero-dependency Python <code>fractions.Fraction</code>
-      verifier (<code>||Ax &minus; b||<sub>&infin;</sub> = 0</code>, exact zero duality gap). GNU GLPK 5.0 (GMP)
-      ran in-process via <code>libglpk_exact.dll</code> with zero spawn overhead; all timings on single-threaded x86-64.
+      verifier (<code>||Ax &minus; b||<sub>&infin;</sub> = 0</code>, exact <em>Q</em> &succeq; 0 PSD, exact
+      <code>t<sup>2</sup> &ge; ||u||<sup>2</sup></code> Lorentz cone squares with zero <code>sqrt</code>, and exact duality gap bounds).
+      All timings on single-threaded x86-64.
     </p>
+
+    <h3 style="margin:0 0 10px;font-size:1.05rem;">New in v3.0 &mdash; Exact Convex QP, Facial-Reduction SOCP &amp; Robust/Best-<em>K</em> vs. Rust Clarabel (<code>float64</code>)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Engine / Benchmark</th><th>Dimensions</th><th>FacetEx v3.0 (&Qopf;)</th><th>Exact Certificate</th><th>Clarabel (f64)</th><th>Key Advantage</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>QP</strong> Sparse Banded Control</td><td class="muted-cell">10&times;50 / 100&times;1,000</td><td class="win">1.08 ms / 43.87 ms</td><td class="win">gap = 0, Q &succeq; 0</td><td class="num">1.81 ms / 15.18 ms</td><td class="win">1.7&times; faster @50v, exact &Qopf;</td></tr>
+          <tr><td><strong>QP</strong> Factor Portfolio (30A / 200A)</td><td class="muted-cell">30A,5F / 200A,10F</td><td class="win">1.35 ms / 9.48 ms</td><td class="win">gap = 0, Q &succeq; 0</td><td class="num">1.85 ms / 8.96 ms</td><td class="win">Matches f64 speed in exact &Qopf;</td></tr>
+          <tr><td><strong>QP</strong> L1+L2 Orderbook Netter (60A / 120A)</td><td class="muted-cell">61&times;180 / 121&times;360</td><td class="win">8.21 ms / 12.99 ms</td><td class="win">gap = 0, SHA-256</td><td class="num">4.99 ms / 9.88 ms</td><td class="win">-85.7% L2 book-walk slippage</td></tr>
+          <tr><td><strong>QP</strong> Ill-Conditioned (&kappa; = 10<sup>24</sup>)</td><td class="muted-cell">5&times;20</td><td class="win">1.41 ms</td><td class="win">gap = 0 (201b den)</td><td class="bad">f64 drift</td><td class="win">Zero condition collapse</td></tr>
+          <tr><td><strong>SOCP</strong> Pataki Non-Attainment (<em>Q</em><sub>3</sub> &rarr; &Ropf;<sub>+</sub>)</td><td class="muted-cell">2&times;3, FR=1</td><td class="win">0.09 ms</td><td class="win">exact gap 1.0e-9</td><td class="bad">AlmostSolved (29it)</td><td class="win">Exact facial ray collapse</td></tr>
+          <tr><td><strong>SOCP</strong> Hidden Pair-Row FR (zero-free RHS)</td><td class="muted-cell">5&times;7, FR=1</td><td class="win">0.20 ms</td><td class="win">exact gap 1.0e-9</td><td class="bad">AlmostSolved (29it)</td><td class="win">Auto-restores Slater interior</td></tr>
+          <tr><td><strong>SOCP</strong> 20 Random Mixed-Cone Fuzz</td><td class="muted-cell">R<sub>+</sub> &times; &prod; Q<sub>k</sub></td><td class="win">1.19 ms median</td><td class="win">20/20 VERIFIED</td><td class="num">0.79 ms median</td><td class="win">t<sup>2</sup> &ge; ||u||<sup>2</sup> exact (no sqrt)</td></tr>
+          <tr><td><strong>Robust</strong> Fat-Tail L1 / Huber-QP (&plusmn;30&sigma;)</td><td class="muted-cell">200&times;8</td><td class="win">42.7 ms (Huber-QP)</td><td class="win">gap = 0, SHA-256</td><td class="muted-cell">&mdash;</td><td class="win">40.8&times;&ndash;71.5&times; lower error vs. OLS</td></tr>
+          <tr><td><strong>Best-<em>K</em></strong> Exact Cardinality B&amp;B (CVaR / MinVar)</td><td class="muted-cell">C(10,3) / C(14,4)</td><td class="win">87 ms / 381 ms</td><td class="win">Provably global opt</td><td class="muted-cell">&mdash;</td><td class="win">82.5%&ndash;97.3% subsets pruned</td></tr>
+        </tbody>
+      </table>
+    </div>
 
     <div class="chart-box">
       <div style="font-weight:600;margin-bottom:10px;">1,200 &times; 5,000 Sparse LP (16,784 NNZ) &mdash; Exact &Qopf; vs. Float64 Wall-Clock Time</div>
@@ -438,25 +459,6 @@
           <tr><td><code>40&times;100</code> (10<sup>100</sup>)</td><td class="win">194.93 ms</td><td class="num">254.73 ms</td><td class="bad">FAIL_f64</td><td class="bad">ERR(1e9)</td><td class="win">1.3&times; faster</td></tr>
           <tr><td><code>60&times;150</code> (10<sup>200</sup>)</td><td class="win">318.38 ms</td><td class="num">350.42 ms</td><td class="bad">OVFL_f64</td><td class="bad">OVFL_f64</td><td class="win">1.1&times; faster</td></tr>
           <tr><td><code>80&times;200</code> (10<sup>200</sup>)</td><td class="win">1,096.09 ms</td><td class="num">1,198.04 ms</td><td class="bad">OVFL_f64</td><td class="bad">OVFL_f64</td><td class="win">1.1&times; faster</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h3 style="margin:0 0 10px;font-size:1.05rem;">Track D (v3.0) &mdash; Exact Convex QP &amp; Facial-Reduction SOCP vs. Rust Clarabel (<code>float64</code>)</h3>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Engine / Benchmark</th><th>Dimensions</th><th>FacetEx v3.0 (&Qopf;)</th><th>Exact Certificate</th><th>Clarabel (f64)</th><th>Key Advantage</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><strong>QP</strong> Sparse Banded Control</td><td class="muted-cell">10&times;50 / 100&times;1,000</td><td class="win">1.08 ms / 43.87 ms</td><td class="win">gap = 0, Q &succeq; 0</td><td class="num">1.81 ms / 15.18 ms</td><td class="win">1.7&times; faster @50v, exact &Qopf;</td></tr>
-          <tr><td><strong>QP</strong> Factor Portfolio (30A / 200A)</td><td class="muted-cell">30A,5F / 200A,10F</td><td class="win">1.35 ms / 9.48 ms</td><td class="win">gap = 0, Q &succeq; 0</td><td class="num">1.85 ms / 8.96 ms</td><td class="win">Matches f64 speed in exact &Qopf;</td></tr>
-          <tr><td><strong>QP</strong> L1+L2 Orderbook Netter (60A / 120A)</td><td class="muted-cell">61&times;180 / 121&times;360</td><td class="win">8.21 ms / 12.99 ms</td><td class="win">gap = 0, SHA-256</td><td class="num">4.99 ms / 9.88 ms</td><td class="win">-85.7% L2 book-walk slippage</td></tr>
-          <tr><td><strong>QP</strong> Ill-Conditioned (&kappa; = 10<sup>24</sup>)</td><td class="muted-cell">5&times;20</td><td class="win">1.41 ms</td><td class="win">gap = 0 (201b den)</td><td class="bad">f64 drift</td><td class="win">Zero condition collapse</td></tr>
-          <tr><td><strong>SOCP</strong> Pataki Non-Attainment (<em>Q</em><sub>3</sub> &rarr; &Ropf;<sub>+</sub>)</td><td class="muted-cell">2&times;3, FR=1</td><td class="win">0.09 ms</td><td class="win">exact gap 1.0e-9</td><td class="bad">AlmostSolved (29it)</td><td class="win">Exact facial ray collapse</td></tr>
-          <tr><td><strong>SOCP</strong> Hidden Pair-Row FR (zero-free RHS)</td><td class="muted-cell">5&times;7, FR=1</td><td class="win">0.20 ms</td><td class="win">exact gap 1.0e-9</td><td class="bad">AlmostSolved (29it)</td><td class="win">Auto-restores Slater interior</td></tr>
-          <tr><td><strong>SOCP</strong> 20 Random Mixed-Cone Fuzz</td><td class="muted-cell">R<sub>+</sub> &times; &prod; Q<sub>k</sub></td><td class="win">1.19 ms median</td><td class="win">20/20 VERIFIED</td><td class="num">0.79 ms median</td><td class="win">t<sup>2</sup> &ge; ||u||<sup>2</sup> exact (no sqrt)</td></tr>
-          <tr><td><strong>Robust</strong> Fat-Tail L1 / Huber-QP (&plusmn;30&sigma;)</td><td class="muted-cell">200&times;8</td><td class="win">42.7 ms (Huber-QP)</td><td class="win">gap = 0, SHA-256</td><td class="muted-cell">&mdash;</td><td class="win">40.8&times;&ndash;71.5&times; lower error vs. OLS</td></tr>
         </tbody>
       </table>
     </div>
@@ -606,23 +608,24 @@
     </p>
     <div class="grid-3" style="grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));">
       <div>
-        <div style="font-size:0.84rem;color:var(--muted);margin-bottom:6px;font-weight:600;">Python (Drop-In SciPy &amp; HiGHS Certifier)</div>
+        <div style="font-size:0.84rem;color:var(--muted);margin-bottom:6px;font-weight:600;">Python (Exact LP, Convex QP, Huber-QP &amp; Robust SOCP)</div>
 <pre>import facetex as fx
 
-# Drop-in exact rational equivalent of scipy.optimize.linprog
-res = fx.linprog_exact(
-    c=[-3, -2],
-    A_ub=[[2, 1], [1, 2]],
-    b_ub=[10, 10],
-    bounds=[(0, None), (0, None)],
-    method="hybrid",
-    cert_path="proof.fxcert.json",
+# 1. Drop-in exact rational LP + zero-trust certificate
+lp = fx.linprog_exact(
+    c=[-3, -2], A_ub=[[2, 1], [1, 2]], b_ub=[10, 10],
+    bounds=[(0, None), (0, None)], method="hybrid", cert_path="lp.fxcert.json",
 )
-print(res.status_name, res.objective, res.named_x)
 
-# Independent zero-trust audit (zero C/DLL imports)
-ok, msg = fx.verify_certificate_file("proof.fxcert.json")
-assert ok, msg</pre>
+# 2. Exact Convex QP (with exact Q >= 0 PSD + KKT certificate)
+qp = fx.quadprog_exact(
+    Q=[[2, 0], [0, 4]], c=[-2, -8], A_eq=[[1, 1]], b_eq=[3],
+    bounds=[(0, 3), (0, 3)], cert_path="qp.fxcert.json",
+)
+
+# 3. Exact Facial-Reduction SOCP (t^2 >= ||u||^2 in Q, zero sqrt!)
+socp = fx.solve_socp(2, 3, 0, [3], [0, 1], [1, 2], [1, 1], [3, 4], [1, 0, 0])
+assert fx.verify_certificate_file("qp.fxcert.json")[0]</pre>
       </div>
       <div>
         <div style="font-size:0.84rem;color:var(--muted);margin-bottom:6px;font-weight:600;">CLI (Solve, Export Proof &amp; Audit Air-Gapped)</div>
@@ -692,9 +695,9 @@ facetex-verify stair.fxcert.json
           <div class="price-num">$0 <span class="price-per">/ forever</span></div>
           <ul class="price-list">
             <li>Full C11 + Python source under AGPL-3.0-or-later</li>
-            <li>Native Bounded LP, Farkas &amp; Unboundedness proofs</li>
-            <li>Zero-trust <code>facetex-verify</code> auditor</li>
-            <li>Multi-scale LP, exact <em>P</em>-LCP &amp; &Delta;-ILP engines</li>
+            <li>Native Bounded LP, Convex QP &amp; Facial-Reduction SOCP</li>
+            <li>Zero-trust <code>facetex-verify</code> auditor (LP, QP &amp; SOCP certs)</li>
+            <li>Fat-tail L1/Huber, Best-<em>K</em> B&amp;B, Multi-scale LP, <em>P</em>-LCP &amp; &Delta;-ILP</li>
             <li>Unlimited academic &amp; internal evaluation</li>
           </ul>
         </div>
@@ -730,7 +733,7 @@ facetex-verify stair.fxcert.json
             <li>Wire transfer, PO, and custom MSA / invoice</li>
           </ul>
         </div>
-        <a class="btn btn-outline" id="checkout-enterprise" href="mailto:kiashenry@hotmail.com?subject=FacetEx%20v2.0%20Enterprise%20Evaluation%20%26%20Quote">Request Enterprise Quote / Trial</a>
+        <a class="btn btn-outline" id="checkout-enterprise" href="mailto:kiashenry@hotmail.com?subject=FacetEx%20v3.0%20Enterprise%20Evaluation%20%26%20Quote">Request Enterprise Quote / Trial</a>
       </div>
     </div>
   </section>
