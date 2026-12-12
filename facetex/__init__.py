@@ -120,6 +120,10 @@ from .qpsolvers_adapter import (
     facetex_solve_problem,
     facetex_solve_qp,
 )
+from .cvxpy_adapter import (
+    get_cvxpy_solvers,
+    register_cvxpy_solver,
+)
 from .robust import (
     RobustFitResult,
     BestKResult,
@@ -129,7 +133,7 @@ from .robust import (
     select_best_k_portfolio,
 )
 
-__version__ = "4.1.0"
+__version__ = "4.1.1"
 
 
 @dataclass
@@ -895,6 +899,8 @@ __all__ = [
     "quadprog_exact",
     "facetex_solve_problem",
     "facetex_solve_qp",
+    "get_cvxpy_solvers",
+    "register_cvxpy_solver",
     "fit_robust_l1",
     "fit_quantile_lp",
     "fit_huber_qp",

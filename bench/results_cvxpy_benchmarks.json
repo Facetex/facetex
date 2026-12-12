@@ -1,0 +1,553 @@
+[
+  {
+    "name": "lp/basis_pursuit_large",
+    "tags": [
+      "lp",
+      "large"
+    ],
+    "description": "Basis pursuit via LP (m=200, n=1000)",
+    "CLARABEL": {
+      "status": "optimal",
+      "value": 67.40417415189043,
+      "solve_ms": 9558.18,
+      "total_ms": 10321.74,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "SCS": {
+      "status": "optimal",
+      "value": 67.40455016798089,
+      "solve_ms": 3754.12,
+      "total_ms": 5166.59,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "FACETEX": {
+      "status": "TIMEOUT(>90s)",
+      "value": null,
+      "solve_ms": 90000.0,
+      "total_ms": 90000.0,
+      "certified_exact": false
+    },
+    "HIGHS": {
+      "status": "optimal",
+      "value": 67.40417395126786,
+      "solve_ms": 20944.71,
+      "total_ms": 22346.86,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "OSQP": {
+      "status": "optimal",
+      "value": 67.42718846002948,
+      "solve_ms": 9166.37,
+      "total_ms": 9623.56,
+      "certified_exact": false,
+      "extra": {}
+    }
+  },
+  {
+    "name": "lp/diet_small",
+    "tags": [
+      "lp",
+      "small"
+    ],
+    "description": "Small diet problem (20 foods, 10 nutrients)",
+    "CLARABEL": {
+      "status": "optimal",
+      "value": 5.749046828759081,
+      "solve_ms": 4.74,
+      "total_ms": 73.19,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "SCS": {
+      "status": "optimal",
+      "value": 5.749046855999147,
+      "solve_ms": 1.3,
+      "total_ms": 37.72,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "FACETEX": {
+      "status": "optimal",
+      "value": 5.749046828448183,
+      "solve_ms": 46.42,
+      "total_ms": 114.34,
+      "certified_exact": true,
+      "extra": {
+        "certified_exact": true,
+        "exact_q_gap": 0.0
+      }
+    },
+    "HIGHS": {
+      "status": "optimal",
+      "value": 5.749046828448182,
+      "solve_ms": 3.86,
+      "total_ms": 37.82,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "OSQP": {
+      "status": "user_limit",
+      "value": 5.988586527513327,
+      "solve_ms": 42.78,
+      "total_ms": 74.63,
+      "certified_exact": false,
+      "extra": {}
+    }
+  },
+  {
+    "name": "lp/transportation_medium",
+    "tags": [
+      "lp",
+      "medium"
+    ],
+    "description": "Transportation problem (50 sources, 100 sinks)",
+    "CLARABEL": {
+      "status": "optimal",
+      "value": 2372.5087475480204,
+      "solve_ms": 130.37,
+      "total_ms": 176.41,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "SCS": {
+      "status": "optimal",
+      "value": 2372.5086401656417,
+      "solve_ms": 437.42,
+      "total_ms": 492.32,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "FACETEX": {
+      "status": "optimal",
+      "value": 2372.508624090152,
+      "solve_ms": 608.59,
+      "total_ms": 667.8,
+      "certified_exact": true,
+      "extra": {
+        "certified_exact": true,
+        "exact_q_gap": 0.0
+      }
+    },
+    "HIGHS": {
+      "status": "optimal",
+      "value": 2372.5086240901524,
+      "solve_ms": 23.76,
+      "total_ms": 52.0,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "OSQP": {
+      "status": "optimal_inaccurate",
+      "value": 2373.0493585430854,
+      "solve_ms": 2525.1,
+      "total_ms": 2574.46,
+      "certified_exact": false,
+      "extra": {}
+    }
+  },
+  {
+    "name": "qp/lasso_medium",
+    "tags": [
+      "qp",
+      "medium"
+    ],
+    "description": "Lasso regression (m=200, n=500)",
+    "CLARABEL": {
+      "status": "optimal",
+      "value": 1.0703480102755998,
+      "solve_ms": 1332.78,
+      "total_ms": 1544.72,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "SCS": {
+      "status": "optimal",
+      "value": 1.070352053173935,
+      "solve_ms": 112.37,
+      "total_ms": 240.32,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "FACETEX": {
+      "status": "TIMEOUT(>90s)",
+      "value": null,
+      "solve_ms": 90000.0,
+      "total_ms": 90000.0,
+      "certified_exact": false
+    },
+    "HIGHS": {
+      "status": "optimal",
+      "value": 1.0703480101249156,
+      "solve_ms": 1377.69,
+      "total_ms": 1564.48,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "OSQP": {
+      "status": "optimal",
+      "value": 1.070590801971638,
+      "solve_ms": 4149.28,
+      "total_ms": 4283.11,
+      "certified_exact": false,
+      "extra": {}
+    }
+  },
+  {
+    "name": "qp/portfolio_medium",
+    "tags": [
+      "qp",
+      "medium"
+    ],
+    "description": "Medium portfolio optimization (500 assets)",
+    "CLARABEL": {
+      "status": "optimal",
+      "value": -0.10565744323259008,
+      "solve_ms": 48.74,
+      "total_ms": 108.85,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "SCS": {
+      "status": "optimal",
+      "value": -0.1056569990535965,
+      "solve_ms": 67.19,
+      "total_ms": 152.1,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "FACETEX": {
+      "status": "optimal",
+      "value": -0.10565744339931328,
+      "solve_ms": 1914.11,
+      "total_ms": 1962.77,
+      "certified_exact": true,
+      "extra": {
+        "certified_exact": true,
+        "exact_q_gap": 0.0,
+        "q_psd_certified": true
+      }
+    },
+    "HIGHS": {
+      "status": "optimal",
+      "value": -0.1056574433993128,
+      "solve_ms": 48.62,
+      "total_ms": 109.53,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "OSQP": {
+      "status": "optimal",
+      "value": -0.10565744339931335,
+      "solve_ms": 80.76,
+      "total_ms": 128.51,
+      "certified_exact": false,
+      "extra": {}
+    }
+  },
+  {
+    "name": "qp/portfolio_small",
+    "tags": [
+      "qp",
+      "small"
+    ],
+    "description": "Small portfolio optimization (50 assets)",
+    "CLARABEL": {
+      "status": "optimal",
+      "value": -0.07449738684203046,
+      "solve_ms": 2.19,
+      "total_ms": 38.98,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "SCS": {
+      "status": "optimal",
+      "value": -0.07449735300337207,
+      "solve_ms": 0.69,
+      "total_ms": 23.34,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "FACETEX": {
+      "status": "optimal",
+      "value": -0.07449739154746585,
+      "solve_ms": 69.19,
+      "total_ms": 99.7,
+      "certified_exact": true,
+      "extra": {
+        "certified_exact": true,
+        "exact_q_gap": 0.0,
+        "q_psd_certified": true
+      }
+    },
+    "HIGHS": {
+      "status": "optimal",
+      "value": -0.07449739154746148,
+      "solve_ms": 4.52,
+      "total_ms": 36.75,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "OSQP": {
+      "status": "optimal",
+      "value": -0.07449739154746583,
+      "solve_ms": 1.1,
+      "total_ms": 33.91,
+      "certified_exact": false,
+      "extra": {}
+    }
+  },
+  {
+    "name": "sdp/knockoff_ar_model",
+    "tags": [
+      "sdp",
+      "medium"
+    ],
+    "description": "Knockoff filter AR(1) model (n=100, rho=0.5)",
+    "CLARABEL": {
+      "status": "TIMEOUT(>60s)",
+      "value": null,
+      "solve_ms": 60000.0,
+      "total_ms": 60000.0,
+      "certified_exact": false
+    },
+    "SCS": {
+      "status": "optimal",
+      "value": 32.657861848210786,
+      "solve_ms": 21994.13,
+      "total_ms": 22068.61,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "FACETEX": {
+      "status": "optimal",
+      "value": 32.666666613604704,
+      "solve_ms": 45049.41,
+      "total_ms": 45072.86,
+      "certified_exact": true,
+      "extra": {
+        "certified_exact": true,
+        "cert_method": "exact_rational_psd_congruence",
+        "max_psd_shift": 1.30385160446167e-08
+      }
+    }
+  },
+  {
+    "name": "sdp/knockoff_equi",
+    "tags": [
+      "sdp",
+      "medium"
+    ],
+    "description": "Knockoff filter equi correlated model (n=100, rho = 0.9)",
+    "CLARABEL": {
+      "status": "optimal_inaccurate",
+      "value": 79.9999974154912,
+      "solve_ms": 25531.76,
+      "total_ms": 25588.02,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "SCS": {
+      "status": "optimal",
+      "value": 79.99999997591841,
+      "solve_ms": 364.76,
+      "total_ms": 412.28,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "FACETEX": {
+      "status": "optimal",
+      "value": 79.9999974154912,
+      "solve_ms": 22667.69,
+      "total_ms": 22706.15,
+      "certified_exact": true,
+      "extra": {
+        "certified_exact": true,
+        "cert_method": "exact_rational_psd_congruence",
+        "max_psd_shift": 1.1362135410308838e-07
+      }
+    }
+  },
+  {
+    "name": "sdp/matrix_completion",
+    "tags": [
+      "sdp",
+      "medium"
+    ],
+    "description": "Low-rank matrix completion (30x30, 50% observed)",
+    "CLARABEL": {
+      "status": "optimal",
+      "value": 82.15311799497879,
+      "solve_ms": 3295.58,
+      "total_ms": 3366.33,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "SCS": {
+      "status": "optimal",
+      "value": 82.15331315382728,
+      "solve_ms": 370.67,
+      "total_ms": 394.74,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "FACETEX": {
+      "status": "optimal",
+      "value": 82.15311712413362,
+      "solve_ms": 4191.98,
+      "total_ms": 4227.81,
+      "certified_exact": true,
+      "extra": {
+        "certified_exact": true,
+        "cert_method": "exact_rational_psd_congruence",
+        "max_psd_shift": 1.6111880540847778e-07
+      }
+    }
+  },
+  {
+    "name": "sdp/max_cut_small",
+    "tags": [
+      "sdp",
+      "small"
+    ],
+    "description": "Max-cut SDP relaxation (20 nodes)",
+    "CLARABEL": {
+      "status": "optimal",
+      "value": 59.3608205422036,
+      "solve_ms": 30.72,
+      "total_ms": 45.39,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "SCS": {
+      "status": "optimal",
+      "value": 59.3608312145882,
+      "solve_ms": 14.45,
+      "total_ms": 41.89,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "FACETEX": {
+      "status": "optimal",
+      "value": 59.360821029498595,
+      "solve_ms": 80.57,
+      "total_ms": 91.69,
+      "certified_exact": true,
+      "extra": {
+        "certified_exact": true,
+        "cert_method": "exact_rational_psd_congruence",
+        "max_psd_shift": 1.0244548320770264e-08
+      }
+    }
+  },
+  {
+    "name": "sdp/nearest_correlation_small",
+    "tags": [
+      "sdp",
+      "small"
+    ],
+    "description": "Nearest correlation matrix repair (n=30, Higham 2002)",
+    "CLARABEL": {
+      "status": "optimal",
+      "value": 2.714290767903696,
+      "solve_ms": 274.24,
+      "total_ms": 315.64,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "SCS": {
+      "status": "optimal",
+      "value": 2.714290598240641,
+      "solve_ms": 18.11,
+      "total_ms": 36.36,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "FACETEX": {
+      "status": "optimal",
+      "value": 2.71429076500686,
+      "solve_ms": 515.02,
+      "total_ms": 530.5,
+      "certified_exact": true,
+      "extra": {
+        "certified_exact": true,
+        "cert_method": "exact_rational_psd_congruence",
+        "max_psd_shift": 1.0244548320770264e-08
+      }
+    }
+  },
+  {
+    "name": "socp/antenna_array",
+    "tags": [
+      "socp",
+      "medium"
+    ],
+    "description": "Antenna array weight design (40 elements)",
+    "CLARABEL": {
+      "status": "ERROR:SolverError",
+      "error": "Solver 'CLARABEL' failed. Try another solver, or solve with verbose=True for more information.",
+      "value": null,
+      "solve_ms": 567.01,
+      "total_ms": 567.02,
+      "certified_exact": false
+    },
+    "SCS": {
+      "status": "optimal",
+      "value": 1.715320111118849,
+      "solve_ms": 186.89,
+      "total_ms": 557.82,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "FACETEX": {
+      "status": "optimal",
+      "value": 1.715363541044928,
+      "solve_ms": 3939.51,
+      "total_ms": 4283.07,
+      "certified_exact": true,
+      "extra": {
+        "certified_exact": true,
+        "exact_q_gap": 2.71536369955097e-09,
+        "fr_rounds": 0
+      }
+    }
+  },
+  {
+    "name": "socp/robust_portfolio",
+    "tags": [
+      "socp",
+      "medium"
+    ],
+    "description": "Robust portfolio with SOC uncertainty (100 assets)",
+    "CLARABEL": {
+      "status": "optimal",
+      "value": 0.09261720672389846,
+      "solve_ms": 9.41,
+      "total_ms": 41.21,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "SCS": {
+      "status": "optimal",
+      "value": 0.09261602502570924,
+      "solve_ms": 2.83,
+      "total_ms": 30.29,
+      "certified_exact": false,
+      "extra": {}
+    },
+    "FACETEX": {
+      "status": "optimal",
+      "value": 0.09261720661400218,
+      "solve_ms": 319.35,
+      "total_ms": 356.46,
+      "certified_exact": true,
+      "extra": {
+        "certified_exact": true,
+        "exact_q_gap": 1.0863306922507707e-09,
+        "fr_rounds": 0
+      }
+    }
+  }
+]

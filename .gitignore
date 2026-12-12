@@ -28,6 +28,7 @@ bench/baselines/*.zip
 # Temporary scratch & downloaded unseen real-world demo cache
 bench/datasets/realworld_unseen/
 bench/datasets/maros_meszaros/
+bench/datasets/cvxpy_solver_benchmarks/
 docs_samples.json
 *.fxcert.json
 !bench/science_certs/*.fxcert.json
