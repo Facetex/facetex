@@ -1,6 +1,6 @@
-# FacetEx v4.0 — Exact Rational Conic, SDP, Sum-of-Squares (SOS), QP & LP Proof Engine
+# FacetEx v4.1 — Exact Rational Conic, SDP, Sum-of-Squares (SOS), QP & LP Proof Engine
 
-**FacetEx v4.0** is an exact rational optimization and zero-trust mathematical proof-certification SDK spanning **Semidefinite Programming (`SDP-IFR` & Zero-Sqrt $LDL^\top$)**, **Sum-of-Squares (`SOS`) Global Polynomial Certification**, **Facial-Reduction & $10^{400}$ Multi-Scale `Lorentz-IFR` SOCP**, **Bounded LP**, **Sparse Convex QP**, **Fat-Tail Robust Regression & Exact Best-$K$ Selection**, **Exact $P$-Matrix LCP**, and **$\Delta$-Modular ILP**.
+**FacetEx v4.1** is an exact rational optimization and zero-trust mathematical proof-certification SDK spanning **Semidefinite Programming (`SDP-IFR` & Zero-Sqrt $LDL^\top$)**, **Sum-of-Squares (`SOS`) Global Polynomial Certification**, **Facial-Reduction & $10^{400}$ Multi-Scale `Lorentz-IFR` SOCP**, **Bounded LP**, **Sparse Convex QP**, **Fat-Tail Robust Regression & Exact Best-$K$ Selection**, **Exact $P$-Matrix LCP**, and **$\Delta$-Modular ILP**, with native **`.mps`, `.qps`, `.lp`, `.cbf`, SDPA `.dat-s`/`.dat` (+ `.gz`)** readers and a drop-in **`qpsolvers`** adapter.
 
 ## Key Capabilities
 
@@ -26,7 +26,27 @@
 
 ---
 
-## New in v4.0 — Certified Mathematical & Scientific Proofs (`bench/science_certs/`)
+## New in v4.1 — Official Maros–Mészáros Convex QP Benchmark (`high_accuracy` $\le 10^{-9}$), Industry Formats & `qpsolvers` Adapter
+
+Reproduced in `bench/benchmark_maros_meszaros.py` (full report in [`bench/MAROS_MESZAROS_REPORT.md`](bench/MAROS_MESZAROS_REPORT.md)) on the official [`qpsolvers/maros_meszaros_qpbenchmark`](https://github.com/qpsolvers/maros_meszaros_qpbenchmark) suite (`high_accuracy`: primal, dual, and duality gap $\le 10^{-9}$):
+
+| Solver | Arithmetic | `maros_meszaros_dense` (62) | `maros_meszaros_dense_posdef` | Exact $\mathbb{Q}$ Proof? |
+|---|---|---:|---:|---|
+| **FacetEx v4.1 (Exact $\mathbb{Q}$)** | **Exact $\mathbb{Q}$ (`gap == 0`)** | **87.1% (54/62)** *(88.5% of 61 convex)* | **100.0% (23/23)** *(19/19 official)* | **Yes (SHA-256)** |
+| **FacetEx v4.1 (`float64` cast)** | Exact $\mathbb{Q} \to$ `float64` | **77.4% (48/62)** *(6 ULP-floor cases)* | **91.3% (21/23)** | **Yes (SHA-256)** |
+| PIQP 0.4.1 *(official #1)* | `float64` | 80.6% (50/62) | 84.2% (16/19) | No |
+| ProxQP 0.6.6 *(official #2)* | `float64` | 75.8% (47/62) | 78.9% (15/19) | No |
+| Clarabel 0.11.1 *(head-to-head)* | `float64` | 74.2% (46/62) | 82.6% (19/23) | No |
+| SCS 3.2.6 | `float64` | 67.7% (42/62) | 84.2% (16/19) | No |
+| OSQP / Gurobi / HiGHS *(official)* | `float64` | 41.9% / 16.1% / 0.0% | 63.2% / 10.5% / 0.0% | No |
+
+- **Median exact certification time (`dense`):** `86.5 ms` (**47/54** in 1 KKT solve; **52/54** in $\le 2$ KKT solves); **11 wins** certified exact $\mathbb{Q}$ where Clarabel 0.11.1 fails `high_accuracy`; **15/15** showcase SHA-256 `FacetEx-QP-Cert-v1` proofs independently verified (up to 2,999-bit denominators on `QPCSTAIR`).
+- **Exact benchmark discoveries:** `VALUES.mat` in the official convex QP suite is mathematically non-convex (60 negative eigenvalues at `-1.2734e-05`, proved `NONCONVEX_Q`); and 6 certified instances (`QISRAEL`, `QPCBOEI2`, `QGROW7`, `QPCBOEI1`, `QSTAIR`, `QSCAGR25`) hit a `1–4 ULP` IEEE-754 `float64` quantization floor above `1e-9` even at the exact $\mathbb{Q}$ optimum (`gap == 0`).
+- **Industry Formats & `qpsolvers` Drop-In:** Added full exact-rational `.mps`/`.qps` (constrained QP + `N`-row RHS offset), SDPA `.dat-s`/`.dat`, CBF `.cbf` (LP, SOCP `Q`/`QR`, Primal `PSDVAR`, Dual `PSDCON`), transparent `.gz` support, upgraded `facetex-cli`, and `facetex.qpsolvers_adapter` (`facetex_solve_problem`, `facetex_solve_qp`).
+
+---
+
+## Certified Mathematical & Scientific Proofs (`bench/science_certs/`)
 
 Reproduced in `bench/certify_science_bounds.py` and independently audited (`9/9 PASS`) by the standalone zero-dependency referee script `bench/verify_fxcert_sdp_standalone.py`:
 

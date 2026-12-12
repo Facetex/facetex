@@ -1,0 +1,623 @@
+[
+  {
+    "name": "HS21",
+    "n": 2,
+    "m_cnt": 3,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 0.7980999944265932,
+      "pres": 0.0,
+      "dres": 6.342149028171207e-15,
+      "gap": 3.436341489138073e-11
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 11.418999987654388,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 0.0,
+      "dres": 0.0,
+      "gap": 0.0,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "TAME",
+    "n": 2,
+    "m_cnt": 3,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 0.34359999699518085,
+      "pres": 0.0,
+      "dres": 7.463510046264538e-12,
+      "gap": 8.109898287637087e-13
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 5.092000006698072,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 0.0,
+      "dres": 0.0,
+      "gap": 0.0,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "QPTEST",
+    "n": 2,
+    "m_cnt": 4,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 0.32789999386295676,
+      "pres": 0.0,
+      "dres": 2.0799793850174474e-13,
+      "gap": 8.475584678535597e-10
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 8.767199993599206,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 0.0,
+      "dres": 0.0,
+      "gap": 1.7763568394002505e-15,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "HS35",
+    "n": 3,
+    "m_cnt": 4,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 1.9367000204510987,
+      "pres": 0.0,
+      "dres": 1.9372874176930442e-13,
+      "gap": 1.1624556872646963e-10
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 13.181600021198392,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 0.0,
+      "dres": 9.992007221626409e-16,
+      "gap": 1.2212453270876722e-15,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "HS35MOD",
+    "n": 3,
+    "m_cnt": 4,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 0.6352000054903328,
+      "pres": 1.4876988529977098e-14,
+      "dres": 2.8312427463953213e-12,
+      "gap": 3.510143842255786e-10
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 5.788799986476079,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 0.0,
+      "dres": 0.0,
+      "gap": 0.0,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "HS76",
+    "n": 4,
+    "m_cnt": 7,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 0.3727999865077436,
+      "pres": 0.0,
+      "dres": 2.0818902157770935e-11,
+      "gap": 2.8931212980864984e-10
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 8.815300010610372,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 0.0,
+      "dres": 1.1102230246251565e-16,
+      "gap": 0.0,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "HS51",
+    "n": 5,
+    "m_cnt": 8,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 0.33370000892318785,
+      "pres": 2.220446049250313e-16,
+      "dres": 4.303892454623525e-15,
+      "gap": 6.171397151153187e-15
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 6.962700019357726,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 0.0,
+      "dres": 0.0,
+      "gap": 0.0,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "HS52",
+    "n": 5,
+    "m_cnt": 8,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 0.21670002024620771,
+      "pres": 1.3877787807814457e-16,
+      "dres": 8.881784197001252e-16,
+      "gap": 2.220446049250313e-15
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 7.137300010072067,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 1.3877787807814457e-17,
+      "dres": 2.220446049250313e-16,
+      "gap": 2.220446049250313e-16,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "HS53",
+    "n": 5,
+    "m_cnt": 8,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 0.4428999964147806,
+      "pres": 1.1102230246251565e-16,
+      "dres": 5.543793147942835e-16,
+      "gap": 3.468271044212389e-11
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 8.817499998258427,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 0.0,
+      "dres": 4.440892098500626e-16,
+      "gap": 0.0,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "HS268",
+    "n": 5,
+    "m_cnt": 10,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 0.7083000091370195,
+      "pres": 0.0,
+      "dres": 5.999224935697648e-11,
+      "gap": 5.419965742842267e-11
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 10.394800017820671,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 0.0,
+      "dres": 0.0,
+      "gap": 0.0,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "S268",
+    "n": 5,
+    "m_cnt": 10,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 2.0056000212207437,
+      "pres": 0.0,
+      "dres": 5.999224935697648e-11,
+      "gap": 5.419965742842267e-11
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 12.08700001006946,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 0.0,
+      "dres": 0.0,
+      "gap": 0.0,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "GENHS28",
+    "n": 10,
+    "m_cnt": 18,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 0.2749999985098839,
+      "pres": 1.1102230246251565e-16,
+      "dres": 3.3306690738754696e-16,
+      "gap": 0.0
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 15.802200010512024,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 0.0,
+      "dres": 2.220446049250313e-16,
+      "gap": 0.0,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "HS118",
+    "n": 15,
+    "m_cnt": 44,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 2.4145999923348427,
+      "pres": 0.0,
+      "dres": 2.7913346491637736e-12,
+      "gap": 1.191935439237568e-10
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 42.24249999970198,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 0.0,
+      "dres": 4.440892098500626e-16,
+      "gap": 8.171241461241152e-14,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "DUAL4",
+    "n": 75,
+    "m_cnt": 76,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 26.112199993804097,
+      "pres": 2.220446049250313e-16,
+      "dres": 4.6518313798150825e-12,
+      "gap": 6.202258706622388e-10
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 1157.45609998703,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 0.0,
+      "dres": 1.4432899320127035e-15,
+      "gap": 1.1102230246251565e-16,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "DUAL1",
+    "n": 85,
+    "m_cnt": 86,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 28.225299989571795,
+      "pres": 0.0,
+      "dres": 3.5696885985342375e-12,
+      "gap": 2.68802355374298e-10
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 888.9144999848213,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 2.220446049250313e-16,
+      "dres": 3.490263633665336e-15,
+      "gap": 1.8735013540549517e-16,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "DUAL2",
+    "n": 96,
+    "m_cnt": 97,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 22.68910000566393,
+      "pres": 0.0,
+      "dres": 2.240538146368185e-12,
+      "gap": 6.68676627957332e-10
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 726.8591000174638,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 3.3306690738754696e-16,
+      "dres": 1.27675647831893e-15,
+      "gap": 1.3877787807814457e-17,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "DUAL3",
+    "n": 111,
+    "m_cnt": 112,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 9.764099988387898,
+      "pres": 1.3322676295501878e-15,
+      "dres": 6.398410149150227e-12,
+      "gap": 4.421626953465818e-10
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 1064.8943000123836,
+      "kkt_solves": 2,
+      "q_psd": true,
+      "pres": 2.220446049250313e-16,
+      "dres": 1.4710455076283324e-15,
+      "gap": 1.1102230246251565e-16,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "DUALC1",
+    "n": 9,
+    "m_cnt": 224,
+    "clarabel": {
+      "found": true,
+      "ok_ha": false,
+      "status": "Solved",
+      "ms": 2.44020001264289,
+      "pres": 2.220446049250313e-16,
+      "dres": 3.0435297149044323e-09,
+      "gap": 8.417937549109432e-10
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 75.32370000262745,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 0.0,
+      "dres": 5.820766091346741e-11,
+      "gap": 0.0,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "QPCBLEND",
+    "n": 83,
+    "m_cnt": 157,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 5.163499998161569,
+      "pres": 4.087871829163684e-12,
+      "dres": 2.470165744654151e-13,
+      "gap": 2.876053590095805e-10
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 109.91040000226349,
+      "kkt_solves": 2,
+      "q_psd": true,
+      "pres": 3.469446951953614e-18,
+      "dres": 3.552713678800501e-15,
+      "gap": 6.617381096947944e-18,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "DUALC5",
+    "n": 8,
+    "m_cnt": 286,
+    "clarabel": {
+      "found": true,
+      "ok_ha": true,
+      "status": "Solved",
+      "ms": 5.556999996770173,
+      "pres": 0.0,
+      "dres": 1.1368683772161603e-11,
+      "gap": 5.070432962384075e-11
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 135.22979998379014,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 0.0,
+      "dres": 4.547473508864641e-13,
+      "gap": 1.1368683772161603e-13,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "QPCBOEI2",
+    "n": 143,
+    "m_cnt": 328,
+    "clarabel": {
+      "found": true,
+      "ok_ha": false,
+      "status": "Solved",
+      "ms": 17.97909999731928,
+      "pres": 2.2737367544323206e-13,
+      "dres": 5.960464477539063e-08,
+      "gap": 6.51925802230835e-09
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": false,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 205.53750000544824,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 1.8189894035458565e-12,
+      "dres": 2.9103830456733704e-11,
+      "gap": 1.862645149230957e-09,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "QPCBOEI1",
+    "n": 384,
+    "m_cnt": 824,
+    "clarabel": {
+      "found": true,
+      "ok_ha": false,
+      "status": "Solved",
+      "ms": 51.34039997938089,
+      "pres": 7.673861546209082e-12,
+      "dres": 1.5006662579253316e-10,
+      "gap": 1.2328655429882929e-08
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": false,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 1266.578299982939,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 1.1368683772161603e-13,
+      "dres": 4.729372449219227e-11,
+      "gap": 2.864908310584724e-09,
+      "exact_q_gap": 0.0
+    }
+  },
+  {
+    "name": "QPCSTAIR",
+    "n": 467,
+    "m_cnt": 823,
+    "clarabel": {
+      "found": true,
+      "ok_ha": false,
+      "status": "Solved",
+      "ms": 29.339000000618398,
+      "pres": 1.4210854715202004e-13,
+      "dres": 7.275957614183426e-11,
+      "gap": 1.30385160446167e-08
+    },
+    "facetex": {
+      "found": true,
+      "ok_ha": true,
+      "certified_exact": true,
+      "status": "OPTIMAL",
+      "ms": 827.3078000056557,
+      "kkt_solves": 1,
+      "q_psd": true,
+      "pres": 2.842170943040401e-14,
+      "dres": 2.9103830456733704e-11,
+      "gap": 0.0,
+      "exact_q_gap": 0.0
+    }
+  }
+]

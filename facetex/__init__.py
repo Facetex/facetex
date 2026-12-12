@@ -6,8 +6,11 @@ Public API:
   - solve_lp(A, b, c)           : Engine 2 — Exact multi-scale rational LP
   - solve_ilp_delta(A, b, c)    : Engine 3 — Exact large-RHS Delta-modular ILP
   - solve_mps_file(path, ...)   : Read & solve standard MPS/QPS file in exact Q
+  - solve_qps_file(path, ...)   : Read & solve convex QP (.qps) in exact Q
   - solve_lp_file(path, ...)    : Read & solve CPLEX .lp file in exact Q
-  - read_mps, read_qps, read_lp_file, canonicalize_to_standard_form
+  - solve_sdpa_file(path, ...)  : Read & certify SDPA (.dat-s / .dat) SDP in exact Q
+  - solve_cbf_file(path, ...)   : Read & certify CBF (.cbf) LP / SOCP / SDP in exact Q
+  - read_mps, read_qps, read_lp_file, read_sdpa, read_cbf
 """
 import ctypes
 from dataclasses import dataclass
@@ -36,16 +39,28 @@ from ._core import (
 )
 from .io_formats import (
     ParsedModel,
+    ParsedSDPA,
+    ParsedCBF,
     StandardFormLP,
     StandardFormSparseLP,
     BoundedFormSparseLP,
+    BoundedFormSparseQP,
+    StandardFormSOCP,
+    CanonicalSDP,
     read_mps,
     read_qps,
     read_lp_file,
+    read_sdpa,
+    read_cbf,
     canonicalize_to_standard_form,
     canonicalize_to_sparse_standard_form,
     canonicalize_to_bounded_form,
+    canonicalize_to_bounded_qp,
+    canonicalize_cbf_to_lp,
+    canonicalize_cbf_to_socp,
+    canonicalize_cbf_to_sdp,
     recover_original_solution,
+    recover_cbf_socp_solution,
 )
 
 from .verify import (
@@ -98,7 +113,12 @@ from .adapters import (
     certify_file,
     linprog_exact,
     certify_clarabel_qp,
+    certify_highs_qp,
     quadprog_exact,
+)
+from .qpsolvers_adapter import (
+    facetex_solve_problem,
+    facetex_solve_qp,
 )
 from .robust import (
     RobustFitResult,
@@ -109,7 +129,7 @@ from .robust import (
     select_best_k_portfolio,
 )
 
-__version__ = "4.0.0"
+__version__ = "4.1.0"
 
 
 @dataclass
@@ -521,8 +541,17 @@ def solve_ilp_delta(A, b, c) -> IlpResult:
 def solve_parsed_model(model: ParsedModel, mode: str = "auto"):
     """Solve any ParsedModel (from MPS, QPS, or LP file) in exact rational arithmetic."""
     if mode == "auto":
-        if model.quad_obj and not model.row_names:
-            mode = "plcp"
+        if model.quad_obj:
+            is_pure_nonneg_unconstrained = (
+                not model.row_names
+                and model.sense == "min"
+                and model.obj_const == 0
+                and all(
+                    model.lb.get(v, Fraction(0)) == 0 and model.ub.get(v) is None
+                    for v in model.var_names
+                )
+            )
+            mode = "plcp" if is_pure_nonneg_unconstrained else "qp"
         elif model.integrality:
             mode = "ilp"
         else:
@@ -537,6 +566,20 @@ def solve_parsed_model(model: ParsedModel, mode: str = "auto"):
             M[vidx[v1]][vidx[v2]] = val
         q = [model.obj_coeffs.get(v, Fraction(0)) for v in model.var_names]
         return solve_plcp(M, q, auto_condition=True)
+
+    if mode == "qp":
+        bp_qp = canonicalize_to_bounded_qp(model)
+        res = solve_qp_bounded(
+            bp_qp.m, bp_qp.n,
+            bp_qp.q_rows, bp_qp.q_cols, bp_qp.q_vals,
+            bp_qp.rows, bp_qp.cols, bp_qp.vals,
+            bp_qp.b, bp_qp.c, bp_qp.lb, bp_qp.ub,
+            q_is_upper=True,
+        )
+        if res.certified_exact and res.status == FX_OK:
+            res.named_x = {v: res.x[i] for i, v in enumerate(bp_qp.orig_var_names)}
+            res.objective = bp_qp.sense_sign * (res.objective + bp_qp.obj_shift)
+        return res
 
     if mode == "ilp":
         std_lp = canonicalize_to_standard_form(model)
@@ -568,6 +611,218 @@ def solve_lp_file(path: str, mode: str = "auto"):
     return solve_parsed_model(read_lp_file(path), mode=mode)
 
 
+def _bit_spread(values) -> int:
+    """Overflow-safe bit-length dynamic-range spread across arbitrary-precision Fractions."""
+    lo, hi = None, None
+    for v in values:
+        if v == 0:
+            continue
+        f = v if isinstance(v, Fraction) else Fraction(v)
+        bl = abs(f.numerator).bit_length() - f.denominator.bit_length()
+        if lo is None or bl < lo:
+            lo = bl
+        if hi is None or bl > hi:
+            hi = bl
+    return 0 if lo is None else (hi - lo)
+
+
+def solve_sdpa_file(
+    path: str,
+    mode: str = "auto",
+    *,
+    cert_path: Optional[str] = None,
+    max_denom: int = 10**8,
+    ipm_tol: float = 1e-11,
+):
+    """
+    Read and certify an SDPA sparse (`.dat-s`) or dense (`.dat`) file in exact rational arithmetic.
+    Maps SDPA primal/dual cleanly into FacetEx canonical SDP (`C = -F_0, A_i = F_i, b = c`)
+    and attaches SDPA-convention fields `sdpa_primal_obj`, `sdpa_dual_obj`, and `sdpa_x` on the result.
+    """
+    sdpa = read_sdpa(path)
+    vals = list(sdpa.b) + [
+        v for M in sdpa.C_blocks for row in M for v in row
+    ]
+    is_multiscale = (mode == "multiscale") or (_bit_spread(vals) > 40)
+
+    if is_multiscale:
+        res = solve_sdp_multiscale(
+            sdpa.A_blocks, sdpa.b, sdpa.C_blocks,
+            model_name=sdpa.name, cert_path=cert_path,
+        )
+        if not res.certified_exact and mode != "multiscale":
+            res = certify_sdp_dual_bound(
+                sdpa.A_blocks, sdpa.b, sdpa.C_blocks,
+                max_denom=max_denom, ipm_tol=ipm_tol,
+                model_name=sdpa.name, cert_path=cert_path,
+            )
+    else:
+        res = certify_sdp_dual_bound(
+            sdpa.A_blocks, sdpa.b, sdpa.C_blocks,
+            max_denom=max_denom, ipm_tol=ipm_tol,
+            model_name=sdpa.name, cert_path=cert_path,
+        )
+        if not res.certified_exact:
+            ms_res = solve_sdp_multiscale(
+                sdpa.A_blocks, sdpa.b, sdpa.C_blocks,
+                model_name=sdpa.name, cert_path=cert_path,
+            )
+            if ms_res.certified_exact:
+                res = ms_res
+
+    # Attach SDPA-convention objectives & primal vector (x_sdpa = -y_fx, obj_sdpa = -obj_fx)
+    fx_d = getattr(res, "dual_bound", None)
+    if fx_d is None:
+        fx_d = getattr(res, "d_obj", None)
+    fx_p = getattr(res, "primal_objective", None)
+    if fx_p is None:
+        fx_p = getattr(res, "p_obj", None)
+    res.sdpa_primal_obj = (-fx_d) if fx_d is not None else None
+    res.sdpa_dual_obj = (-fx_p) if fx_p is not None else None
+    res.sdpa_x = ([-yi for yi in res.y] if getattr(res, "y", None) is not None else None)
+    return res
+
+
+def solve_cbf_file(
+    path: str,
+    mode: str = "auto",
+    *,
+    cert_path: Optional[str] = None,
+    cert_gap_tol: float = 1e-7,
+    max_denom: int = 10**8,
+    ipm_tol: float = 1e-11,
+):
+    """
+    Read and solve/certify a Conic Benchmark Format (`.cbf` / `.cbf.gz`) file in exact Q.
+    Automatically dispatches:
+      - Pure LP  -> `certify_highs_bounded` / `solve_lp_bounded` (`FacetEx-Cert-v1`)
+      - SOCP     -> `solve_socp` / `solve_socp_multiscale` (`FacetEx-SOCP-Cert-v1`, incl. zero-sqrt QR)
+      - SDP      -> `certify_sdp_dual_bound` / `solve_sdp_multiscale` (`FacetEx-SDP-Cert-v1`, PSDVAR & PSDCON)
+    """
+    cbf = read_cbf(path)
+    pclass = cbf.problem_class
+    if pclass == "unsupported":
+        raise NotImplementedError(
+            f"CBF file {cbf.name} uses unsupported cone domains (only F, L+, L-, L=, Q, QR, PSDVAR, PSDCON are supported)"
+        )
+    if mode in ("lp", "socp", "sdp"):
+        pclass = mode
+
+    if pclass == "lp":
+        bp = canonicalize_cbf_to_lp(cbf)
+        if mode == "hybrid":
+            res, _ = certify_highs_bounded(bp, cert_path=cert_path, model_name=cbf.name)
+        else:
+            res = solve_lp_bounded(bp.m, bp.n, bp.rows, bp.cols, bp.vals, bp.b, bp.c, bp.lb, bp.ub)
+            if cert_path and res.certified_exact:
+                cert = build_certificate_dict(
+                    bp.m, bp.n, bp.rows, bp.cols, bp.vals, bp.b, bp.c, bp.lb, bp.ub, res,
+                    sense_sign=bp.sense_sign, obj_shift=bp.obj_shift, model_name=cbf.name,
+                )
+                export_certificate(cert, cert_path)
+        if res.certified_exact and res.status == FX_OK:
+            res.named_x = {v: res.x[i] for i, v in enumerate(bp.orig_var_names)}
+            res.objective = bp.sense_sign * (res.objective + bp.obj_shift)
+        return res
+
+    if pclass == "socp":
+        std = canonicalize_cbf_to_socp(cbf)
+        spread = _bit_spread(list(std.b) + list(std.c) + list(std.a_vals))
+        use_ms = (mode == "multiscale") or (spread > 40 and std.n_lin == 0 and len(std.cone_dims) > 0)
+
+        res = None
+        if use_ms and std.n_lin == 0 and len(std.cone_dims) > 0:
+            A_dense = [[Fraction(0)] * std.n for _ in range(std.m)]
+            for r, col, val in zip(std.a_rows, std.a_cols, std.a_vals):
+                A_dense[r][col] += val
+            res = solve_socp_multiscale(
+                A_dense, std.b, std.c, std.cone_dims,
+                core_cert_gap_tol=cert_gap_tol, cert_path=cert_path,
+            )
+        if res is None or (not res.certified_exact and mode != "multiscale"):
+            res = solve_socp(
+                std.m, std.n, std.n_lin, std.cone_dims,
+                std.a_rows, std.a_cols, std.a_vals, std.b, std.c,
+                cert_gap_tol=cert_gap_tol, cert_path=cert_path,
+            )
+            if not res.certified_exact and std.n_lin == 0 and len(std.cone_dims) > 0 and std.n <= 200:
+                A_dense = [[Fraction(0)] * std.n for _ in range(std.m)]
+                for r, col, val in zip(std.a_rows, std.a_cols, std.a_vals):
+                    A_dense[r][col] += val
+                ms_res = solve_socp_multiscale(
+                    A_dense, std.b, std.c, std.cone_dims,
+                    core_cert_gap_tol=cert_gap_tol, cert_path=cert_path,
+                )
+                if ms_res.certified_exact:
+                    res = ms_res
+
+        if res.certified_exact and getattr(res, "x", None) is not None:
+            res.cbf_x = recover_cbf_socp_solution(std, res.x)
+            if res.primal_objective is not None:
+                res.cbf_objective = std.sense_sign * (res.primal_objective + std.obj_shift)
+            if res.dual_objective is not None:
+                res.cbf_dual_objective = std.sense_sign * (res.dual_objective + std.obj_shift)
+        return res
+
+    # pclass == "sdp"
+    csdp = canonicalize_cbf_to_sdp(cbf)
+    vals = list(csdp.b) + [v for M in csdp.C_blocks for row in M for v in row]
+    use_ms = (mode == "multiscale") or (_bit_spread(vals) > 40)
+
+    if use_ms:
+        res = solve_sdp_multiscale(
+            csdp.A_blocks, csdp.b, csdp.C_blocks,
+            model_name=csdp.name, cert_path=cert_path,
+        )
+        if not res.certified_exact and mode != "multiscale":
+            res = certify_sdp_dual_bound(
+                csdp.A_blocks, csdp.b, csdp.C_blocks,
+                max_denom=max_denom, ipm_tol=ipm_tol,
+                model_name=csdp.name, cert_path=cert_path,
+            )
+    else:
+        res = certify_sdp_dual_bound(
+            csdp.A_blocks, csdp.b, csdp.C_blocks,
+            max_denom=max_denom, ipm_tol=ipm_tol,
+            model_name=csdp.name, cert_path=cert_path,
+        )
+        if not res.certified_exact:
+            ms_res = solve_sdp_multiscale(
+                csdp.A_blocks, csdp.b, csdp.C_blocks,
+                model_name=csdp.name, cert_path=cert_path,
+            )
+            if ms_res.certified_exact:
+                res = ms_res
+
+    fx_d = getattr(res, "dual_bound", None)
+    if fx_d is None:
+        fx_d = getattr(res, "d_obj", None)
+    fx_p = getattr(res, "primal_objective", None)
+    if fx_p is None:
+        fx_p = getattr(res, "p_obj", None)
+
+    if csdp.is_lmi_dual:
+        if fx_d is not None:
+            res.cbf_objective = csdp.sense_sign * (-fx_d + csdp.obj_shift)
+        if fx_p is not None:
+            res.cbf_dual_objective = csdp.sense_sign * (-fx_p + csdp.obj_shift)
+        if getattr(res, "y", None) is not None:
+            z = [-yi for yi in res.y]
+            x_cbf = list(csdp.lmi_x0)
+            for k, zk in enumerate(z):
+                if zk != 0:
+                    nk = csdp.lmi_null[k]
+                    for j in range(len(x_cbf)):
+                        x_cbf[j] += zk * nk[j]
+            res.cbf_x = x_cbf
+    else:
+        if fx_p is not None:
+            res.cbf_objective = csdp.sense_sign * (fx_p + csdp.obj_shift)
+        if fx_d is not None:
+            res.cbf_dual_objective = csdp.sense_sign * (fx_d + csdp.obj_shift)
+    return res
+
+
 __all__ = [
     "__version__",
     "PlcpResult",
@@ -582,9 +837,14 @@ __all__ = [
     "RobustFitResult",
     "BestKResult",
     "ParsedModel",
+    "ParsedSDPA",
+    "ParsedCBF",
     "StandardFormLP",
     "StandardFormSparseLP",
     "BoundedFormSparseLP",
+    "BoundedFormSparseQP",
+    "StandardFormSOCP",
+    "CanonicalSDP",
     "FX_OK",
     "FX_ERR_INFEASIBLE",
     "FX_ERR_UNBOUNDED",
@@ -610,19 +870,31 @@ __all__ = [
     "read_mps",
     "read_qps",
     "read_lp_file",
+    "read_sdpa",
+    "read_cbf",
     "canonicalize_to_standard_form",
     "canonicalize_to_sparse_standard_form",
     "canonicalize_to_bounded_form",
+    "canonicalize_to_bounded_qp",
+    "canonicalize_cbf_to_lp",
+    "canonicalize_cbf_to_socp",
+    "canonicalize_cbf_to_sdp",
     "recover_original_solution",
+    "recover_cbf_socp_solution",
     "solve_parsed_model",
     "solve_mps_file",
     "solve_qps_file",
     "solve_lp_file",
+    "solve_sdpa_file",
+    "solve_cbf_file",
     "certify_highs_bounded",
     "certify_file",
     "linprog_exact",
     "certify_clarabel_qp",
+    "certify_highs_qp",
     "quadprog_exact",
+    "facetex_solve_problem",
+    "facetex_solve_qp",
     "fit_robust_l1",
     "fit_quantile_lp",
     "fit_huber_qp",

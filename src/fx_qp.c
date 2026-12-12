@@ -266,6 +266,160 @@ static int fx_qp_check_psd_mpq(const fx_csc_mpq_t *Q, int *rank_out) {
         return 1;
     }
 
+    /* Fast 100%-exact Congruence Gershgorin PD certificate for dense/medium PD Q (20 <= n_act <= 400):
+     *   1. Float64 Cholesky L L^T = Q_act, triangular inverse W = L^{-1} (W_ii > 0).
+     *   2. Quantize W to exact lower-triangular integer matrix W_int (strictly invertible since W_ii > 0).
+     *   3. Scale Q_act by positive common denominator D_Q (if <= 256 bits) -> pure integer Q_int.
+     *   4. Compute M_int = W_int * Q_int * W_int^T in exact GMP mpz_t (ZERO GCD bit-growth!).
+     *   5. If M_int is strictly diagonally dominant (M_ii > sum_{j!=i} |M_ij|), then M_int > 0 => Q_act > 0! */
+    if (n_act >= 20 && n_act <= 400) {
+        size_t sz = (size_t)n_act * (size_t)n_act;
+        double *Lf = (double *)calloc(sz, sizeof(double));
+        int chol_ok = (Lf != NULL);
+        if (chol_ok) {
+            for (int a = 0; a < n_act; ++a) {
+                int j = act[a];
+                for (int t = Q->cptr[j]; t < Q->cptr[j + 1]; ++t) {
+                    int b = inv[Q->ridx[t]];
+                    if (b >= a) Lf[(size_t)b * n_act + a] = Q->val_f64[t];
+                }
+            }
+            for (int k = 0; k < n_act && chol_ok; ++k) {
+                double s = Lf[(size_t)k * n_act + k];
+                for (int t = 0; t < k; ++t) {
+                    double v = Lf[(size_t)k * n_act + t];
+                    s -= v * v;
+                }
+                if (!(s > 1e-13) || !isfinite(s)) { chol_ok = 0; break; }
+                double diag = sqrt(s);
+                Lf[(size_t)k * n_act + k] = diag;
+                double invd = 1.0 / diag;
+                for (int i = k + 1; i < n_act; ++i) {
+                    double si = Lf[(size_t)i * n_act + k];
+                    for (int t = 0; t < k; ++t) si -= Lf[(size_t)i * n_act + t] * Lf[(size_t)k * n_act + t];
+                    Lf[(size_t)i * n_act + k] = si * invd;
+                }
+            }
+        }
+        if (chol_ok) {
+            /* Compute lower-triangular W = L^{-1} and quantize each row to exact 24-bit int64 */
+            double *Wf = (double *)calloc(sz, sizeof(double));
+            int64_t *Wi = (int64_t *)calloc(sz, sizeof(int64_t));
+            int w_ok = (Wf != NULL && Wi != NULL);
+            if (w_ok) {
+                for (int i = 0; i < n_act && w_ok; ++i) {
+                    Wf[(size_t)i * n_act + i] = 1.0 / Lf[(size_t)i * n_act + i];
+                    double rmax = fabs(Wf[(size_t)i * n_act + i]);
+                    for (int j = i - 1; j >= 0; --j) {
+                        double s = 0.0;
+                        for (int t = j + 1; t <= i; ++t) s -= Lf[(size_t)i * n_act + t] * Wf[(size_t)t * n_act + j];
+                        double val = s / Lf[(size_t)i * n_act + i];
+                        Wf[(size_t)i * n_act + j] = val;
+                        if (fabs(val) > rmax) rmax = fabs(val);
+                    }
+                    if (!(rmax > 0.0) || !isfinite(rmax)) { w_ok = 0; break; }
+                    /* Scale row i by 2^22 / rmax so entries fit comfortably in +-4.2e6 (int64 safe!) */
+                    double sc = 4194304.0 / rmax;
+                    for (int j = 0; j <= i; ++j) {
+                        double qv = round(Wf[(size_t)i * n_act + j] * sc);
+                        if (fabs(qv) > 2e9) { w_ok = 0; break; }
+                        Wi[(size_t)i * n_act + j] = (int64_t)qv;
+                    }
+                    if (Wi[(size_t)i * n_act + i] <= 0) w_ok = 0;
+                }
+            }
+            free(Wf);
+
+            /* Compute common denominator D_Q of Q_act (abort fast path if > 256 bits) */
+            mpz_t DQ;
+            mpz_init_set_ui(DQ, 1);
+            if (w_ok) {
+                for (int a = 0; a < n_act && w_ok; ++a) {
+                    int j = act[a];
+                    for (int t = Q->cptr[j]; t < Q->cptr[j + 1]; ++t) {
+                        if (inv[Q->ridx[t]] >= 0) {
+                            mpz_lcm(DQ, DQ, mpq_denref(Q->val[t]));
+                            if (mpz_sizeinbase(DQ, 2) > 256) { w_ok = 0; break; }
+                        }
+                    }
+                }
+            }
+            if (w_ok) {
+                /* Build pure integer Q_int = DQ * Q_act (symmetric) */
+                mpz_t *Qi = (mpz_t *)malloc(sz * sizeof(mpz_t));
+                mpz_t *Ti = (mpz_t *)malloc(sz * sizeof(mpz_t));
+                for (size_t k = 0; k < sz; ++k) { mpz_init(Qi[k]); mpz_init(Ti[k]); }
+                mpz_t qtmp;
+                mpz_init(qtmp);
+                for (int a = 0; a < n_act; ++a) {
+                    int j = act[a];
+                    for (int t = Q->cptr[j]; t < Q->cptr[j + 1]; ++t) {
+                        int b = inv[Q->ridx[t]];
+                        if (b >= 0) {
+                            mpz_divexact(qtmp, DQ, mpq_denref(Q->val[t]));
+                            mpz_mul(Qi[(size_t)b * n_act + a], mpq_numref(Q->val[t]), qtmp);
+                        }
+                    }
+                }
+                /* T[i, b] = sum_{c=0..i} Wi[i, c] * Qi[c, b] (exact mpz_t!) */
+                for (int i = 0; i < n_act; ++i) {
+                    const int64_t *wir = &Wi[(size_t)i * n_act];
+                    mpz_t *tir = &Ti[(size_t)i * n_act];
+                    for (int c = 0; c <= i; ++c) {
+                        int64_t wic = wir[c];
+                        if (wic == 0) continue;
+                        const mpz_t *qcr = &Qi[(size_t)c * n_act];
+                        for (int b = 0; b < n_act; ++b) {
+                            if (mpz_sgn(qcr[b]) != 0) {
+                                if (wic > 0) mpz_addmul_ui(tir[b], qcr[b], (unsigned long)wic);
+                                else mpz_submul_ui(tir[b], qcr[b], (unsigned long)(-wic));
+                            }
+                        }
+                    }
+                }
+                /* Verify exact Gershgorin strict diagonal dominance on M = T * Wi^T! */
+                mpz_t m_ij, diag_i, off_i, abs_m;
+                mpz_init(m_ij); mpz_init(diag_i); mpz_init(off_i); mpz_init(abs_m);
+                int gersh_ok = 1;
+                for (int i = 0; i < n_act && gersh_ok; ++i) {
+                    const mpz_t *tir = &Ti[(size_t)i * n_act];
+                    mpz_set_ui(off_i, 0);
+                    mpz_set_ui(diag_i, 0);
+                    for (int j = 0; j < n_act; ++j) {
+                        const int64_t *wjr = &Wi[(size_t)j * n_act];
+                        mpz_set_ui(m_ij, 0);
+                        for (int b = 0; b <= j; ++b) {
+                            int64_t wjb = wjr[b];
+                            if (wjb == 0 || mpz_sgn(tir[b]) == 0) continue;
+                            if (wjb > 0) mpz_addmul_ui(m_ij, tir[b], (unsigned long)wjb);
+                            else mpz_submul_ui(m_ij, tir[b], (unsigned long)(-wjb));
+                        }
+                        if (j == i) {
+                            mpz_set(diag_i, m_ij);
+                        } else {
+                            mpz_abs(abs_m, m_ij);
+                            mpz_add(off_i, off_i, abs_m);
+                        }
+                    }
+                    if (mpz_cmp(diag_i, off_i) <= 0) gersh_ok = 0;
+                }
+                mpz_clear(m_ij); mpz_clear(diag_i); mpz_clear(off_i); mpz_clear(abs_m);
+                mpz_clear(qtmp);
+                for (size_t k = 0; k < sz; ++k) { mpz_clear(Qi[k]); mpz_clear(Ti[k]); }
+                free(Qi); free(Ti);
+                if (gersh_ok) {
+                    mpz_clear(DQ);
+                    free(Wi); free(Lf); free(act); free(inv);
+                    *rank_out = n_act;
+                    return 1;
+                }
+            }
+            mpz_clear(DQ);
+            free(Wi);
+        }
+        free(Lf);
+    }
+
     /* Exact complete-pivoting rational LDL^T on n_act x n_act active submatrix */
     if (n_act <= 256) {
         size_t sz = (size_t)n_act * (size_t)n_act;
@@ -909,23 +1063,154 @@ static int fx_qp_eval_face_mpq(int m, int n,
             for (int r = 0; r < nR; ++r) mpq_set(y_out[r_rows[r]], K_sol[nF + r]);
             solve_rc = 0;
         } else {
-            /* 2. Singular KKT face: exact Gaussian fallback + nullspace extraction! */
-            mpq_t *null_u = null_x_out ? fx_mpq_alloc((size_t)N) : NULL;
-            int hn = 0;
-            int grc = fx_qp_exact_singular_solve(N, K_cptr, K_ridx, K_val, K_rhs, nF, K_sol, null_u, &hn);
-            if (grc == 0) {
-                for (int k = 0; k < nF; ++k) mpq_set(x_out[f_cols[k]], K_sol[k]);
-                for (int r = 0; r < nR; ++r) mpq_set(y_out[r_rows[r]], K_sol[nF + r]);
-                solve_rc = 0;
-            } else if (grc == 1 && hn && null_x_out) {
-                for (int j = 0; j < n; ++j) mpq_set_ui(null_x_out[j], 0, 1);
-                for (int k = 0; k < nF; ++k) mpq_set(null_x_out[f_cols[k]], null_u[k]);
-                *has_null_out = 1;
-                solve_rc = 1;
-            } else {
-                solve_rc = -1;
+            /* 1b. Check if A_{R,F} has redundant equality rows: solve reduced KKT on independent
+             *     rows (setting y=0 on omitted rows) and verify ALL nR original rows in exact Q! */
+            if (nR > 1 && nR <= 1200 && nF > 0 && nF <= 1600) {
+                double *M = (double *)calloc((size_t)nR * (size_t)nF, sizeof(double));
+                int *orig_r = (int *)malloc((size_t)nR * sizeof(int));
+                for (int r = 0; r < nR; ++r) orig_r[r] = r;
+                for (int k = 0; k < nF; ++k) {
+                    int j = f_cols[k];
+                    for (int t = A->cptr[j]; t < A->cptr[j + 1]; ++t) {
+                        int rp = r_pos[A->ridx[t]];
+                        if (rp >= 0) M[(size_t)rp * nF + k] = A->val_f64[t];
+                    }
+                }
+                for (int r = 0; r < nR; ++r) {
+                    double mx = 0.0;
+                    double *rr = &M[(size_t)r * nF];
+                    for (int c_i = 0; c_i < nF; ++c_i) {
+                        double av = fabs(rr[c_i]);
+                        if (av > mx) mx = av;
+                    }
+                    if (mx > 0.0) {
+                        double invm = 1.0 / mx;
+                        for (int c_i = 0; c_i < nF; ++c_i) rr[c_i] *= invm;
+                    }
+                }
+                int rk = 0;
+                for (int col = 0; col < nF && rk < nR; ++col) {
+                    int prow = -1;
+                    double best = 1e-10;
+                    for (int r = rk; r < nR; ++r) {
+                        double v = fabs(M[(size_t)r * nF + col]);
+                        if (v > best) { best = v; prow = r; }
+                    }
+                    if (prow < 0) continue;
+                    if (prow != rk) {
+                        for (int c_i = col; c_i < nF; ++c_i) {
+                            double tmp = M[(size_t)rk * nF + c_i];
+                            M[(size_t)rk * nF + c_i] = M[(size_t)prow * nF + c_i];
+                            M[(size_t)prow * nF + c_i] = tmp;
+                        }
+                        int tr = orig_r[rk]; orig_r[rk] = orig_r[prow]; orig_r[prow] = tr;
+                    }
+                    double invp = 1.0 / M[(size_t)rk * nF + col];
+                    double *pr = &M[(size_t)rk * nF];
+                    for (int r = rk + 1; r < nR; ++r) {
+                        double *rr = &M[(size_t)r * nF];
+                        double fac = rr[col] * invp;
+                        if (fabs(fac) > 1e-15) {
+                            rr[col] = 0.0;
+                            for (int c_i = col + 1; c_i < nF; ++c_i) rr[c_i] -= fac * pr[c_i];
+                        }
+                    }
+                    rk++;
+                }
+                free(M);
+                if (rk > 0 && rk < nR) {
+                    int *r_keep = (int *)malloc((size_t)nR * sizeof(int));
+                    for (int r = 0; r < nR; ++r) r_keep[r] = -1;
+                    for (int r = 0; r < rk; ++r) r_keep[orig_r[r]] = r;
+                    int N_red = nF + rk;
+                    int *Kr_cptr = (int *)calloc((size_t)(N_red + 1), sizeof(int));
+                    int *Kr_ridx = (int *)malloc((size_t)(K_nnz > 0 ? K_nnz : 1) * sizeof(int));
+                    mpq_t *Kr_val = fx_mpq_alloc((size_t)(K_nnz > 0 ? K_nnz : 1));
+                    int krp = 0;
+                    for (int k = 0; k < nF; ++k) {
+                        Kr_cptr[k] = krp;
+                        for (int t = K_cptr[k]; t < K_cptr[k + 1]; ++t) {
+                            int ri = K_ridx[t];
+                            if (ri < nF) {
+                                Kr_ridx[krp] = ri;
+                                mpq_set(Kr_val[krp], K_val[t]);
+                                krp++;
+                            } else {
+                                int kr = r_keep[ri - nF];
+                                if (kr >= 0) {
+                                    Kr_ridx[krp] = nF + kr;
+                                    mpq_set(Kr_val[krp], K_val[t]);
+                                    krp++;
+                                }
+                            }
+                        }
+                    }
+                    for (int r = 0; r < rk; ++r) {
+                        Kr_cptr[nF + r] = krp;
+                        int old_r = orig_r[r];
+                        for (int t = AT_cptr[old_r]; t < AT_cptr[old_r + 1]; ++t) {
+                            Kr_ridx[krp] = AT_ridx[t];
+                            mpq_set(Kr_val[krp], AT_val[t]);
+                            krp++;
+                        }
+                    }
+                    Kr_cptr[N_red] = krp;
+                    mpq_t *Kr_rhs = fx_mpq_alloc((size_t)N_red);
+                    mpq_t *Kr_sol = fx_mpq_alloc((size_t)N_red);
+                    for (int k = 0; k < nF; ++k) mpq_set(Kr_rhs[k], c_rhs[k]);
+                    for (int r = 0; r < rk; ++r) mpq_set(Kr_rhs[nF + r], b_eff[r_rows[orig_r[r]]]);
+                    int drc2 = fx_mpq_solve_dixon_sparse_pair(N_red, Kr_cptr, Kr_ridx, Kr_val, Kr_rhs, NULL, Kr_sol, NULL);
+                    if (drc2 == FX_OK) {
+                        /* Verify ALL nR original rows satisfy A_{r,F} x_F == b_eff[r] in exact Q! */
+                        mpq_t *chk = fx_mpq_alloc((size_t)nR);
+                        for (int k = 0; k < nF; ++k) {
+                            if (mpq_sgn(Kr_sol[k]) == 0) continue;
+                            int j = f_cols[k];
+                            for (int t = A->cptr[j]; t < A->cptr[j + 1]; ++t) {
+                                int rp = r_pos[A->ridx[t]];
+                                if (rp >= 0) {
+                                    mpq_mul(prod, A->val[t], Kr_sol[k]);
+                                    mpq_add(chk[rp], chk[rp], prod);
+                                }
+                            }
+                        }
+                        int all_eq = 1;
+                        for (int r = 0; r < nR; ++r) {
+                            if (mpq_cmp(chk[r], b_eff[r_rows[r]]) != 0) { all_eq = 0; break; }
+                        }
+                        fx_mpq_free(chk, (size_t)nR);
+                        if (all_eq) {
+                            for (int k = 0; k < nF; ++k) mpq_set(x_out[f_cols[k]], Kr_sol[k]);
+                            for (int r = 0; r < rk; ++r) mpq_set(y_out[r_rows[orig_r[r]]], Kr_sol[nF + r]);
+                            solve_rc = 0;
+                            drc = FX_OK;
+                        }
+                    }
+                    free(r_keep);
+                    free(Kr_cptr); free(Kr_ridx); fx_mpq_free(Kr_val, (size_t)(K_nnz > 0 ? K_nnz : 1));
+                    fx_mpq_free(Kr_rhs, (size_t)N_red); fx_mpq_free(Kr_sol, (size_t)N_red);
+                }
+                free(orig_r);
             }
-            if (null_u) fx_mpq_free(null_u, (size_t)N);
+            if (drc != FX_OK) {
+                /* 2. Singular KKT face: exact Gaussian fallback + nullspace extraction! */
+                mpq_t *null_u = null_x_out ? fx_mpq_alloc((size_t)N) : NULL;
+                int hn = 0;
+                int grc = fx_qp_exact_singular_solve(N, K_cptr, K_ridx, K_val, K_rhs, nF, K_sol, null_u, &hn);
+                if (grc == 0) {
+                    for (int k = 0; k < nF; ++k) mpq_set(x_out[f_cols[k]], K_sol[k]);
+                    for (int r = 0; r < nR; ++r) mpq_set(y_out[r_rows[r]], K_sol[nF + r]);
+                    solve_rc = 0;
+                } else if (grc == 1 && hn && null_x_out) {
+                    for (int j = 0; j < n; ++j) mpq_set_ui(null_x_out[j], 0, 1);
+                    for (int k = 0; k < nF; ++k) mpq_set(null_x_out[f_cols[k]], null_u[k]);
+                    *has_null_out = 1;
+                    solve_rc = 1;
+                } else {
+                    solve_rc = -1;
+                }
+                if (null_u) fx_mpq_free(null_u, (size_t)N);
+            }
         }
 
         free(AT_cptr); free(AT_ridx); fx_mpq_free(AT_val, (size_t)(nnz_AF > 0 ? nnz_AF : 1));
@@ -1058,6 +1343,587 @@ static int fx_qp_verify_kkt_mpq(int m, int n,
     fx_mpq_free(aty, (size_t)(n > 0 ? n : 1));
 
     return (*primal_ok && *dual_ok && gap_zero) ? 1 : 0;
+}
+
+/* ============================================================================
+ * PART 3b: Degenerate Active-Set Un-locking & Primal-Dual Active-Set (PDAS)
+ *          Semismooth Newton Polish in Exact Q!
+ * ========================================================================== */
+
+/* Build CSR adjacency of A once for fast row-based unlocking of zero/dependent rows */
+typedef struct {
+    int  m;
+    int *rptr;
+    int *cidx;
+    double *val_f64;
+} fx_csr_f64_t;
+
+static void build_csr_from_csc(const fx_csc_mpq_t *A, fx_csr_f64_t *csr) {
+    int m = A->m, n = A->n;
+    csr->m = m;
+    csr->rptr = (int *)calloc((size_t)(m + 1), sizeof(int));
+    for (int t = 0; t < A->nnz; ++t) csr->rptr[A->ridx[t] + 1]++;
+    for (int i = 0; i < m; ++i) csr->rptr[i + 1] += csr->rptr[i];
+    int nnz = csr->rptr[m];
+    csr->cidx = (int *)malloc((size_t)(nnz > 0 ? nnz : 1) * sizeof(int));
+    csr->val_f64 = (double *)malloc((size_t)(nnz > 0 ? nnz : 1) * sizeof(double));
+    int *pos = (int *)malloc((size_t)(m > 0 ? m : 1) * sizeof(int));
+    for (int i = 0; i < m; ++i) pos[i] = csr->rptr[i];
+    for (int j = 0; j < n; ++j) {
+        for (int t = A->cptr[j]; t < A->cptr[j + 1]; ++t) {
+            int r = A->ridx[t];
+            int p = pos[r]++;
+            csr->cidx[p] = j;
+            csr->val_f64[p] = A->val_f64[t];
+        }
+    }
+    free(pos);
+}
+
+static void free_csr_f64(fx_csr_f64_t *csr) {
+    free(csr->rptr); free(csr->cidx); free(csr->val_f64);
+    memset(csr, 0, sizeof(*csr));
+}
+
+static uint64_t hash_vstat(const int *vstat, int n) {
+    uint64_t h = 1469598103934665603ULL;
+    for (int j = 0; j < n; ++j) {
+        h ^= (uint64_t)(unsigned int)(vstat[j] + 17);
+        h *= 1099511628211ULL;
+    }
+    return h;
+}
+
+/* Unlock 1 non-fixed variable in any equality row `i` where ALL variables are locked
+ * and `b - A_W x_W != 0` (fixes 1e-15 float noise & over-locked warm starts!).
+ * Returns number of variables unlocked. */
+static int fx_qp_unlock_infeasible_zero_rows(int m, int n,
+                                             const fx_csc_mpq_t *A, const fx_csr_f64_t *A_csr,
+                                             const mpq_t *b, const mpq_t *lb, const mpq_t *ub,
+                                             int *vstat) {
+    if (m <= 0) return 0;
+    int *r_cnt = (int *)calloc((size_t)m, sizeof(int));
+    mpq_t *b_eff = fx_mpq_alloc((size_t)m);
+    for (int i = 0; i < m; ++i) mpq_set(b_eff[i], b[i]);
+    mpq_t prod, xj;
+    mpq_init(prod); mpq_init(xj);
+
+    for (int j = 0; j < n; ++j) {
+        if (vstat[j] == FX_VSTAT_FREE || vstat[j] == FX_VSTAT_BASIC) {
+            for (int t = A->cptr[j]; t < A->cptr[j + 1]; ++t) r_cnt[A->ridx[t]]++;
+        } else {
+            if (vstat[j] == FX_VSTAT_AT_LO || vstat[j] == FX_VSTAT_FIXED) mpq_set(xj, lb[j]);
+            else mpq_set(xj, ub[j]);
+            if (mpq_sgn(xj) != 0) {
+                for (int t = A->cptr[j]; t < A->cptr[j + 1]; ++t) {
+                    mpq_mul(prod, A->val[t], xj);
+                    mpq_sub(b_eff[A->ridx[t]], b_eff[A->ridx[t]], prod);
+                }
+            }
+        }
+    }
+
+    int unlocked = 0;
+    for (int i = 0; i < m; ++i) {
+        if (r_cnt[i] == 0 && mpq_sgn(b_eff[i]) != 0) {
+            /* Pick non-fixed variable in row i with largest |A[i,j]| */
+            int best_j = -1;
+            double best_a = -1.0;
+            for (int t = A_csr->rptr[i]; t < A_csr->rptr[i + 1]; ++t) {
+                int j = A_csr->cidx[t];
+                if (vstat[j] == FX_VSTAT_AT_LO || vstat[j] == FX_VSTAT_AT_UP) {
+                    double av = fabs(A_csr->val_f64[t]);
+                    if (av > best_a) { best_a = av; best_j = j; }
+                }
+            }
+            if (best_j >= 0) {
+                vstat[best_j] = FX_VSTAT_FREE;
+                for (int t = A->cptr[best_j]; t < A->cptr[best_j + 1]; ++t) r_cnt[A->ridx[t]]++;
+                unlocked++;
+            }
+        }
+    }
+    mpq_clear(prod); mpq_clear(xj);
+    fx_mpq_free(b_eff, (size_t)m);
+    free(r_cnt);
+    return unlocked;
+}
+
+/* When KKT face is singular due to primal degeneracy (A_{R,F} row-rank deficient),
+ * identify linearly dependent active rows via float64 row-echelon and unlock 1 locked
+ * variable touching each dependent row so A_{R,F} regains full row rank!
+ * When `z_abs_hint` is provided, prefers locked variables with smallest |z[j]|! */
+static int fx_qp_unlock_dependent_rows_f64(int m, int n,
+                                           const fx_csc_mpq_t *A, const fx_csr_f64_t *A_csr,
+                                           int *vstat, const double *z_abs_hint) {
+    (void)A;
+    if (m <= 0) return 0;
+    int *f_pos = (int *)malloc((size_t)n * sizeof(int));
+    int nF = 0;
+    for (int j = 0; j < n; ++j) {
+        if (vstat[j] == FX_VSTAT_FREE || vstat[j] == FX_VSTAT_BASIC) f_pos[j] = nF++;
+        else f_pos[j] = -1;
+    }
+    int *r_rows = (int *)malloc((size_t)m * sizeof(int));
+    int nR = 0;
+    for (int i = 0; i < m; ++i) {
+        int cnt = 0;
+        for (int t = A_csr->rptr[i]; t < A_csr->rptr[i + 1]; ++t) {
+            if (f_pos[A_csr->cidx[t]] >= 0) { cnt = 1; break; }
+        }
+        if (cnt) r_rows[nR++] = i;
+    }
+    if (nR == 0 || nR > 1200 || nF > 1600) { free(f_pos); free(r_rows); return 0; }
+
+    /* Dense float64 row-echelon with partial pivoting on A_{R,F} (fast for nR <= 1200!) */
+    int cols = nF;
+    double *M = (double *)calloc((size_t)nR * (size_t)(cols > 0 ? cols : 1), sizeof(double));
+    int *orig_r = (int *)malloc((size_t)nR * sizeof(int));
+    double *row_scale = (double *)calloc((size_t)nR, sizeof(double));
+    for (int r = 0; r < nR; ++r) {
+        int oi = r_rows[r];
+        orig_r[r] = oi;
+        double mx = 0.0;
+        for (int t = A_csr->rptr[oi]; t < A_csr->rptr[oi + 1]; ++t) {
+            int fp = f_pos[A_csr->cidx[t]];
+            if (fp >= 0) {
+                double v = A_csr->val_f64[t];
+                M[(size_t)r * cols + fp] = v;
+                if (fabs(v) > mx) mx = fabs(v);
+            }
+        }
+        row_scale[r] = (mx > 0.0) ? mx : 1.0;
+        for (int c = 0; c < cols; ++c) M[(size_t)r * cols + c] /= row_scale[r];
+    }
+
+    int rk = 0;
+    for (int col = 0; col < cols && rk < nR; ++col) {
+        int prow = -1;
+        double best = 1e-10;
+        for (int r = rk; r < nR; ++r) {
+            double v = fabs(M[(size_t)r * cols + col]);
+            if (v > best) { best = v; prow = r; }
+        }
+        if (prow < 0) continue;
+        if (prow != rk) {
+            for (int c = col; c < cols; ++c) {
+                double tmp = M[(size_t)rk * cols + c];
+                M[(size_t)rk * cols + c] = M[(size_t)prow * cols + c];
+                M[(size_t)prow * cols + c] = tmp;
+            }
+            int tr = orig_r[rk]; orig_r[rk] = orig_r[prow]; orig_r[prow] = tr;
+        }
+        double invp = 1.0 / M[(size_t)rk * cols + col];
+        double *pr = &M[(size_t)rk * cols];
+        for (int r = rk + 1; r < nR; ++r) {
+            double *rr = &M[(size_t)r * cols];
+            double fac = rr[col] * invp;
+            if (fabs(fac) > 1e-15) {
+                rr[col] = 0.0;
+                for (int c = col + 1; c < cols; ++c) rr[c] -= fac * pr[c];
+            }
+        }
+        rk++;
+    }
+
+    int unlocked = 0;
+    for (int r = rk; r < nR; ++r) {
+        int oi = orig_r[r];
+        /* Unlock 1 locked non-fixed variable in dependent row oi (preferring smallest |z| then largest |A|) */
+        int best_j = -1;
+        double best_z = DBL_MAX;
+        double best_a = -1.0;
+        for (int t = A_csr->rptr[oi]; t < A_csr->rptr[oi + 1]; ++t) {
+            int j = A_csr->cidx[t];
+            if (vstat[j] == FX_VSTAT_AT_LO || vstat[j] == FX_VSTAT_AT_UP) {
+                double av = fabs(A_csr->val_f64[t]);
+                if (z_abs_hint) {
+                    double zv = z_abs_hint[j];
+                    if (best_j < 0 || zv < best_z - 1e-9 || (fabs(zv - best_z) <= 1e-9 && av > best_a)) {
+                        best_z = zv; best_a = av; best_j = j;
+                    }
+                } else if (av > best_a) {
+                    best_a = av; best_j = j;
+                }
+            }
+        }
+        if (best_j >= 0) {
+            vstat[best_j] = FX_VSTAT_FREE;
+            unlocked++;
+        }
+    }
+
+    free(M); free(orig_r); free(row_scale);
+    free(f_pos); free(r_rows);
+    return unlocked;
+}
+
+/* Goldfarb-Idnani dual-ratio-test active-set pivot on current nonsingular KKT face `vstat`.
+ * Solves K * [dx; dy] = [sgn * e_p; 0] via fast sparse float64 LU (`fx_slu_f64_factor_basis`),
+ * computes dual step `dz = Q*dx - A^T*dy`, and executes either a full primal lock or a
+ * minimum-ratio dual drop (with rank-1 basis exchange when `dx_p == 0`)!
+ * Returns 1 if `vstat` was updated, 0 otherwise. */
+static int fx_qp_gi_dual_step_f64(int m, int n,
+                                  const fx_csc_mpq_t *Q, const fx_csc_mpq_t *A,
+                                  const mpq_t *z, int *vstat,
+                                  int p_idx, int p_st, double viol_p) {
+    int *f_cols = (int *)malloc((size_t)n * sizeof(int));
+    int *f_pos  = (int *)malloc((size_t)n * sizeof(int));
+    int nF = 0;
+    for (int j = 0; j < n; ++j) {
+        if (vstat[j] == FX_VSTAT_FREE || vstat[j] == FX_VSTAT_BASIC) {
+            f_pos[j] = nF;
+            f_cols[nF++] = j;
+        } else {
+            f_pos[j] = -1;
+        }
+    }
+    int pos_p = (p_idx >= 0 && p_idx < n) ? f_pos[p_idx] : -1;
+    if (pos_p < 0 || nF == 0) { free(f_cols); free(f_pos); return 0; }
+
+    int *r_cnt = (int *)calloc((size_t)(m > 0 ? m : 1), sizeof(int));
+    for (int k = 0; k < nF; ++k) {
+        int j = f_cols[k];
+        for (int t = A->cptr[j]; t < A->cptr[j + 1]; ++t) r_cnt[A->ridx[t]]++;
+    }
+    int *r_rows = (int *)malloc((size_t)(m > 0 ? m : 1) * sizeof(int));
+    int *r_pos  = (int *)malloc((size_t)(m > 0 ? m : 1) * sizeof(int));
+    int nR = 0;
+    for (int i = 0; i < m; ++i) {
+        if (r_cnt[i] > 0) { r_pos[i] = nR; r_rows[nR++] = i; }
+        else r_pos[i] = -1;
+    }
+    free(r_cnt);
+
+    /* If A_{R,F} has dependent rows, pick maximal independent subset first! */
+    int nR_use = nR;
+    int *r_use = (int *)malloc((size_t)(nR > 0 ? nR : 1) * sizeof(int));
+    int *r_use_pos = (int *)malloc((size_t)(m > 0 ? m : 1) * sizeof(int));
+    for (int i = 0; i < m; ++i) r_use_pos[i] = r_pos[i];
+    for (int r = 0; r < nR; ++r) r_use[r] = r_rows[r];
+
+    /* Try factoring float64 K = [Q_FF, -A_RF^T; A_RF, 0] */
+    fx_slu_f64_t lu;
+    memset(&lu, 0, sizeof(lu));
+    int fact_ok = 0;
+    for (int pass = 0; pass < 2 && !fact_ok; ++pass) {
+        if (pass == 1) {
+            if (nR <= 1 || nR > 1200 || nF > 1600) break;
+            double *M = (double *)calloc((size_t)nR * (size_t)nF, sizeof(double));
+            int *orig_r = (int *)malloc((size_t)nR * sizeof(int));
+            for (int r = 0; r < nR; ++r) orig_r[r] = r_rows[r];
+            for (int k = 0; k < nF; ++k) {
+                int j = f_cols[k];
+                for (int t = A->cptr[j]; t < A->cptr[j + 1]; ++t) {
+                    int rp = r_pos[A->ridx[t]];
+                    if (rp >= 0) M[(size_t)rp * nF + k] = A->val_f64[t];
+                }
+            }
+            for (int r = 0; r < nR; ++r) {
+                double mx = 0.0;
+                double *rr = &M[(size_t)r * nF];
+                for (int ci = 0; ci < nF; ++ci) { double av = fabs(rr[ci]); if (av > mx) mx = av; }
+                if (mx > 0.0) { double im = 1.0 / mx; for (int ci = 0; ci < nF; ++ci) rr[ci] *= im; }
+            }
+            int rk = 0;
+            for (int col = 0; col < nF && rk < nR; ++col) {
+                int prow = -1; double best = 1e-10;
+                for (int r = rk; r < nR; ++r) { double v = fabs(M[(size_t)r * nF + col]); if (v > best) { best = v; prow = r; } }
+                if (prow < 0) continue;
+                if (prow != rk) {
+                    for (int ci = col; ci < nF; ++ci) { double tmp = M[(size_t)rk * nF + ci]; M[(size_t)rk * nF + ci] = M[(size_t)prow * nF + ci]; M[(size_t)prow * nF + ci] = tmp; }
+                    int tr = orig_r[rk]; orig_r[rk] = orig_r[prow]; orig_r[prow] = tr;
+                }
+                double invp = 1.0 / M[(size_t)rk * nF + col];
+                double *pr = &M[(size_t)rk * nF];
+                for (int r = rk + 1; r < nR; ++r) {
+                    double *rr = &M[(size_t)r * nF];
+                    double fac = rr[col] * invp;
+                    if (fabs(fac) > 1e-15) { rr[col] = 0.0; for (int ci = col + 1; ci < nF; ++ci) rr[ci] -= fac * pr[ci]; }
+                }
+                rk++;
+            }
+            free(M);
+            if (rk <= 0 || rk >= nR) { free(orig_r); break; }
+            nR_use = rk;
+            for (int i = 0; i < m; ++i) r_use_pos[i] = -1;
+            for (int r = 0; r < rk; ++r) { r_use[r] = orig_r[r]; r_use_pos[orig_r[r]] = r; }
+            free(orig_r);
+        }
+
+        int N = nF + nR_use;
+        int *AT_cptr = (int *)calloc((size_t)(nR_use + 1), sizeof(int));
+        for (int k = 0; k < nF; ++k) {
+            int j = f_cols[k];
+            for (int t = A->cptr[j]; t < A->cptr[j + 1]; ++t) {
+                int rp = r_use_pos[A->ridx[t]];
+                if (rp >= 0) AT_cptr[rp + 1]++;
+            }
+        }
+        for (int r = 0; r < nR_use; ++r) AT_cptr[r + 1] += AT_cptr[r];
+        int nnz_AF = AT_cptr[nR_use];
+        int *AT_ridx = (int *)malloc((size_t)(nnz_AF > 0 ? nnz_AF : 1) * sizeof(int));
+        double *AT_val = (double *)malloc((size_t)(nnz_AF > 0 ? nnz_AF : 1) * sizeof(double));
+        int *atp = (int *)malloc((size_t)(nR_use > 0 ? nR_use : 1) * sizeof(int));
+        for (int r = 0; r < nR_use; ++r) atp[r] = AT_cptr[r];
+        for (int k = 0; k < nF; ++k) {
+            int j = f_cols[k];
+            for (int t = A->cptr[j]; t < A->cptr[j + 1]; ++t) {
+                int rp = r_use_pos[A->ridx[t]];
+                if (rp >= 0) { int p = atp[rp]++; AT_ridx[p] = k; AT_val[p] = -A->val_f64[t]; }
+            }
+        }
+        free(atp);
+
+        int nnz_QFF = 0;
+        for (int k = 0; k < nF; ++k) {
+            int j = f_cols[k];
+            for (int t = Q->cptr[j]; t < Q->cptr[j + 1]; ++t) {
+                if (f_pos[Q->ridx[t]] >= 0) nnz_QFF++;
+            }
+        }
+        int K_nnz = nnz_QFF + 2 * nnz_AF;
+        int *K_cptr = (int *)calloc((size_t)(N + 1), sizeof(int));
+        int *K_ridx = (int *)malloc((size_t)(K_nnz > 0 ? K_nnz : 1) * sizeof(int));
+        double *K_val = (double *)malloc((size_t)(K_nnz > 0 ? K_nnz : 1) * sizeof(double));
+        int *B_id = (int *)malloc((size_t)N * sizeof(int));
+        for (int i = 0; i < N; ++i) B_id[i] = i;
+        int kp = 0;
+        for (int k = 0; k < nF; ++k) {
+            K_cptr[k] = kp;
+            int j = f_cols[k];
+            for (int t = Q->cptr[j]; t < Q->cptr[j + 1]; ++t) {
+                int fp = f_pos[Q->ridx[t]];
+                if (fp >= 0) { K_ridx[kp] = fp; K_val[kp] = Q->val_f64[t]; kp++; }
+            }
+            for (int t = A->cptr[j]; t < A->cptr[j + 1]; ++t) {
+                int rp = r_use_pos[A->ridx[t]];
+                if (rp >= 0) { K_ridx[kp] = nF + rp; K_val[kp] = A->val_f64[t]; kp++; }
+            }
+        }
+        for (int r = 0; r < nR_use; ++r) {
+            K_cptr[nF + r] = kp;
+            for (int t = AT_cptr[r]; t < AT_cptr[r + 1]; ++t) {
+                K_ridx[kp] = AT_ridx[t]; K_val[kp] = AT_val[t]; kp++;
+            }
+        }
+        K_cptr[N] = kp;
+        if (fx_slu_f64_factor_basis(N, K_cptr, K_ridx, K_val, B_id, &lu) == FX_OK) {
+            fact_ok = 1;
+        }
+        free(AT_cptr); free(AT_ridx); free(AT_val);
+        free(K_cptr); free(K_ridx); free(K_val); free(B_id);
+    }
+
+    int updated = 0;
+    if (fact_ok) {
+        int N = nF + nR_use;
+        double *rhs = (double *)calloc((size_t)N, sizeof(double));
+        double *sol = (double *)calloc((size_t)N, sizeof(double));
+        double *wrk = (double *)calloc((size_t)N, sizeof(double));
+        rhs[pos_p] = (p_st == FX_VSTAT_AT_LO) ? 1.0 : -1.0;
+        fx_slu_f64_solve(&lu, rhs, sol, wrk);
+
+        double dx_p = sol[pos_p];
+        double *dx_full = (double *)calloc((size_t)n, sizeof(double));
+        double *dy_full = (double *)calloc((size_t)(m > 0 ? m : 1), sizeof(double));
+        double *dz_all  = (double *)calloc((size_t)n, sizeof(double));
+        for (int k = 0; k < nF; ++k) dx_full[f_cols[k]] = sol[k];
+        for (int r = 0; r < nR_use; ++r) dy_full[r_use[r]] = sol[nF + r];
+
+        /* dz = Q * dx_full - A^T * dy_full */
+        for (int j = 0; j < n; ++j) {
+            double dxj = dx_full[j];
+            if (dxj != 0.0) {
+                for (int t = Q->cptr[j]; t < Q->cptr[j + 1]; ++t) dz_all[Q->ridx[t]] += Q->val_f64[t] * dxj;
+            }
+            for (int t = A->cptr[j]; t < A->cptr[j + 1]; ++t) {
+                dz_all[j] -= A->val_f64[t] * dy_full[A->ridx[t]];
+            }
+        }
+
+        double t_prim = (fabs(dx_p) > 1e-12) ? (viol_p / fabs(dx_p)) : DBL_MAX;
+        double t_dual = DBL_MAX;
+        int q_drop = -1;
+        for (int j = 0; j < n; ++j) {
+            if (vstat[j] == FX_VSTAT_AT_LO && dz_all[j] < -1e-11) {
+                double zj = mpq_get_d(z[j]);
+                double tj = fmax(0.0, zj / (-dz_all[j]));
+                if (tj < t_dual) { t_dual = tj; q_drop = j; }
+            } else if (vstat[j] == FX_VSTAT_AT_UP && dz_all[j] > 1e-11) {
+                double zj = mpq_get_d(z[j]);
+                double tj = fmax(0.0, (-zj) / dz_all[j]);
+                if (tj < t_dual) { t_dual = tj; q_drop = j; }
+            }
+        }
+
+        if (t_prim <= t_dual && t_prim < DBL_MAX) {
+            vstat[p_idx] = p_st;
+            updated = 1;
+        } else if (q_drop >= 0) {
+            vstat[q_drop] = FX_VSTAT_FREE;
+            if (fabs(dx_p) <= 1e-12) {
+                vstat[p_idx] = p_st;
+            }
+            updated = 1;
+        }
+
+        free(rhs); free(sol); free(wrk);
+        free(dx_full); free(dy_full); free(dz_all);
+        fx_slu_f64_free(&lu);
+    }
+
+    free(f_cols); free(f_pos); free(r_rows); free(r_pos); free(r_use); free(r_use_pos);
+    return updated;
+}
+
+/* Exact Primal-Dual Active-Set (PDAS / Semismooth Newton) + Goldfarb-Idnani Dual-Ratio-Test
+ * repair starting from a warm `vstat`. Converges in 1..8 sparse M61 Dixon solves on large
+ * Maros-Meszaros QPs, including degenerate basis exchanges (`QPCBLEND`, `QSHARE2B`, `QE226`)!
+ * Also saves the best exact primal-feasible iterate into `x_feas_out`/`vstat_feas_out`. */
+static int fx_qp_pdas_repair_mpq(int m, int n,
+                                 const fx_csc_mpq_t *Q, const fx_csc_mpq_t *A, const fx_csr_f64_t *A_csr,
+                                 const mpq_t *b, const mpq_t *c,
+                                 const mpq_t *lb, const mpq_t *ub,
+                                 const uint8_t *has_lb, const uint8_t *has_ub,
+                                 int *vstat,
+                                 mpq_t *x, mpq_t *y, mpq_t *z, mpq_t *null_x, mpq_t obj_q,
+                                 mpq_t *x_feas_out, int *vstat_feas_out, int *have_feas_out,
+                                 int max_pdas_iters, int *exact_solves_io) {
+    uint64_t seen_hashes[64];
+    int n_seen = 0;
+    double t0 = fx_now_ms();
+    int *vstat_prev = (int *)malloc((size_t)n * sizeof(int));
+    double *z_abs_hint = (double *)calloc((size_t)n, sizeof(double));
+    int have_z_hint = 0;
+    int can_fallback_gi = 0;
+    int prev_p_idx = -1, prev_p_st = FX_VSTAT_FREE, prev_d_idx = -1;
+    double prev_p_viol = 0.0;
+
+    for (int it = 0; it < max_pdas_iters; ++it) {
+        if (it > 0 && (fx_now_ms() - t0) > 10000.0) break;
+
+        /* Ensure no infeasible zero rows before solving KKT */
+        for (int u = 0; u < 4; ++u) {
+            if (fx_qp_unlock_infeasible_zero_rows(m, n, A, A_csr, b, lb, ub, vstat) == 0) break;
+        }
+
+        uint64_t hv = hash_vstat(vstat, n);
+        int dup = 0;
+        for (int k = 0; k < n_seen; ++k) if (seen_hashes[k] == hv) { dup = 1; break; }
+        if (dup) {
+            if (can_fallback_gi) {
+                memcpy(vstat, vstat_prev, (size_t)n * sizeof(int));
+                can_fallback_gi = 0;
+                int did = 0;
+                if (prev_p_idx >= 0) did = fx_qp_gi_dual_step_f64(m, n, Q, A, z, vstat, prev_p_idx, prev_p_st, prev_p_viol);
+                if (!did && prev_d_idx >= 0) { vstat[prev_d_idx] = FX_VSTAT_FREE; did = 1; }
+                if (did) continue;
+            }
+            break;
+        }
+        if (n_seen < 64) seen_hashes[n_seen++] = hv;
+
+        int hn = 0;
+        int erc = fx_qp_eval_face_mpq(m, n, Q, A, b, c, lb, ub, vstat, x, y, z, null_x, &hn);
+        (*exact_solves_io)++;
+
+        if (erc != 0) {
+            /* Degenerate/singular KKT face: unlock dependent rows of A_{R,F} (preferring smallest |z|) */
+            int unl = fx_qp_unlock_dependent_rows_f64(m, n, A, A_csr, vstat, have_z_hint ? z_abs_hint : NULL);
+            if (unl > 0) continue;
+            if (can_fallback_gi) {
+                memcpy(vstat, vstat_prev, (size_t)n * sizeof(int));
+                can_fallback_gi = 0;
+                int did = 0;
+                if (prev_p_idx >= 0) did = fx_qp_gi_dual_step_f64(m, n, Q, A, z, vstat, prev_p_idx, prev_p_st, prev_p_viol);
+                if (!did && prev_d_idx >= 0) { vstat[prev_d_idx] = FX_VSTAT_FREE; did = 1; }
+                if (did) continue;
+            }
+            break;
+        }
+
+        int pok = 0, dok = 0;
+        if (fx_qp_verify_kkt_mpq(m, n, Q, A, b, c, lb, ub, has_lb, has_ub, x, y, z, obj_q, &pok, &dok)) {
+            free(vstat_prev); free(z_abs_hint);
+            return 1; /* CERTIFIED EXACT OPTIMAL! */
+        }
+
+        if (pok && !(*have_feas_out)) {
+            for (int j = 0; j < n; ++j) mpq_set(x_feas_out[j], x[j]);
+            memcpy(vstat_feas_out, vstat, (size_t)n * sizeof(int));
+            *have_feas_out = 1;
+        }
+
+        for (int j = 0; j < n; ++j) z_abs_hint[j] = fabs(mpq_get_d(z[j]));
+        have_z_hint = 1;
+
+        /* Scan exact primal and dual violations */
+        int n_pviol = 0, n_dviol = 0;
+        int p_idx = -1, p_st = FX_VSTAT_FREE, d_idx = -1;
+        double max_pviol = -1.0, max_dviol = -1.0;
+        for (int j = 0; j < n; ++j) {
+            if (vstat[j] == FX_VSTAT_FIXED) continue;
+            if (vstat[j] == FX_VSTAT_FREE || vstat[j] == FX_VSTAT_BASIC) {
+                if (has_lb[j] && mpq_cmp(x[j], lb[j]) < 0) {
+                    n_pviol++;
+                    double dv = mpq_get_d(lb[j]) - mpq_get_d(x[j]);
+                    if (dv < 0.0) dv = 0.0;
+                    if (p_idx < 0 || dv > max_pviol) { max_pviol = dv; p_idx = j; p_st = FX_VSTAT_AT_LO; }
+                } else if (has_ub[j] && mpq_cmp(x[j], ub[j]) > 0) {
+                    n_pviol++;
+                    double dv = mpq_get_d(x[j]) - mpq_get_d(ub[j]);
+                    if (dv < 0.0) dv = 0.0;
+                    if (p_idx < 0 || dv > max_pviol) { max_pviol = dv; p_idx = j; p_st = FX_VSTAT_AT_UP; }
+                }
+            } else if (vstat[j] == FX_VSTAT_AT_LO && mpq_sgn(z[j]) < 0) {
+                n_dviol++;
+                double dv = -mpq_get_d(z[j]);
+                if (d_idx < 0 || dv > max_dviol) { max_dviol = dv; d_idx = j; }
+            } else if (vstat[j] == FX_VSTAT_AT_UP && mpq_sgn(z[j]) > 0) {
+                n_dviol++;
+                double dv = mpq_get_d(z[j]);
+                if (d_idx < 0 || dv > max_dviol) { max_dviol = dv; d_idx = j; }
+            }
+        }
+        if (n_pviol == 0 && n_dviol == 0) break;
+
+        memcpy(vstat_prev, vstat, (size_t)n * sizeof(int));
+        prev_p_idx = p_idx; prev_p_st = p_st; prev_p_viol = (max_pviol > 0.0 ? max_pviol : 1e-16);
+        prev_d_idx = d_idx;
+
+        /* Dual-feasible or near-optimal degenerate primal violation: Goldfarb-Idnani dual-ratio-test pivot! */
+        if (n_pviol > 0 && (n_dviol == 0 || max_pviol < 1e-7)) {
+            can_fallback_gi = 0;
+            if (fx_qp_gi_dual_step_f64(m, n, Q, A, z, vstat, p_idx, p_st, prev_p_viol)) {
+                continue;
+            }
+            /* Fallback if GI could not pivot: lock single most violated bound */
+            vstat[p_idx] = p_st;
+            continue;
+        }
+
+        /* Standard Semismooth Newton / Primal-Dual Active-Set simultaneous update (with GI fallback!) */
+        can_fallback_gi = 1;
+        int changed = 0;
+        for (int j = 0; j < n; ++j) {
+            if (vstat[j] == FX_VSTAT_FIXED) continue;
+            if (vstat[j] == FX_VSTAT_FREE || vstat[j] == FX_VSTAT_BASIC) {
+                if (has_lb[j] && mpq_cmp(x[j], lb[j]) < 0) {
+                    vstat[j] = FX_VSTAT_AT_LO; changed++;
+                } else if (has_ub[j] && mpq_cmp(x[j], ub[j]) > 0) {
+                    vstat[j] = FX_VSTAT_AT_UP; changed++;
+                }
+            } else if (vstat[j] == FX_VSTAT_AT_LO && mpq_sgn(z[j]) < 0) {
+                vstat[j] = FX_VSTAT_FREE; changed++;
+            } else if (vstat[j] == FX_VSTAT_AT_UP && mpq_sgn(z[j]) > 0) {
+                vstat[j] = FX_VSTAT_FREE; changed++;
+            }
+        }
+        if (changed == 0) break;
+    }
+    free(vstat_prev); free(z_abs_hint);
+    return 0;
 }
 
 /* ============================================================================
@@ -1216,19 +2082,25 @@ FX_API int fx_solve_qp_bounded_str(
     }
 
     int *vstat = (int *)malloc((size_t)n * sizeof(int));
+    int *vstat_feas = (int *)malloc((size_t)n * sizeof(int));
     mpq_t *x = fx_mpq_alloc((size_t)n);
+    mpq_t *x_feas = fx_mpq_alloc((size_t)n);
     mpq_t *y = fx_mpq_alloc((size_t)(m > 0 ? m : 1));
     mpq_t *z = fx_mpq_alloc((size_t)n);
     mpq_t *null_x = fx_mpq_alloc((size_t)n);
     mpq_t obj_q;
     mpq_init(obj_q);
 
+    fx_csr_f64_t A_csr;
+    build_csr_from_csc(&A, &A_csr);
+
     int exact_solves = 0, admm_iters = 0;
     double warm_ms = 0.0, exact_ms = 0.0;
     int final_rc = FX_ERR_NO_CONVERGE;
     int certified = 0;
+    int have_warm_feas = 0;
 
-    /* 3. Fast 1-shot certification from caller warm_vstat_opt (Clarabel / HiGHS-QP) */
+    /* 3. Fast 1-shot + Exact PDAS Semismooth Newton certification from caller warm_vstat_opt */
     if (warm_vstat_opt) {
         for (int j = 0; j < n; ++j) {
             int st = warm_vstat_opt[j];
@@ -1238,21 +2110,17 @@ FX_API int fx_solve_qp_bounded_str(
             else vstat[j] = FX_VSTAT_FREE;
         }
         double te0 = fx_now_ms();
-        int hn = 0;
-        int erc = fx_qp_eval_face_mpq(m, n, &Q, &A, b, c, lb, ub, vstat, x, y, z, null_x, &hn);
-        exact_solves++;
-        if (erc == 0) {
-            int pok = 0, dok = 0;
-            if (fx_qp_verify_kkt_mpq(m, n, &Q, &A, b, c, lb, ub, has_lb, has_ub, x, y, z, obj_q, &pok, &dok)) {
-                certified = 1;
-                final_rc = FX_OK;
-            }
+        if (fx_qp_pdas_repair_mpq(m, n, &Q, &A, &A_csr, b, c, lb, ub, has_lb, has_ub,
+                                  vstat, x, y, z, null_x, obj_q,
+                                  x_feas, vstat_feas, &have_warm_feas, 20, &exact_solves)) {
+            certified = 1;
+            final_rc = FX_OK;
         }
         exact_ms += (fx_now_ms() - te0);
     }
 
-    /* 4. Internal C11 float64 Proximal ADMM warm-start -> 1-shot M61 Dixon exact check */
-    if (!certified) {
+    /* 4. Internal C11 float64 Proximal ADMM warm-start -> Exact PDAS check */
+    if (!certified && !have_warm_feas) {
         double tw0 = fx_now_ms();
         double *xf = (double *)calloc((size_t)n, sizeof(double));
         double *yf = (double *)calloc((size_t)(m > 0 ? m : 1), sizeof(double));
@@ -1263,15 +2131,11 @@ FX_API int fx_solve_qp_bounded_str(
 
         if (arc == FX_OK) {
             double te0 = fx_now_ms();
-            int hn = 0;
-            int erc = fx_qp_eval_face_mpq(m, n, &Q, &A, b, c, lb, ub, vstat, x, y, z, null_x, &hn);
-            exact_solves++;
-            if (erc == 0) {
-                int pok = 0, dok = 0;
-                if (fx_qp_verify_kkt_mpq(m, n, &Q, &A, b, c, lb, ub, has_lb, has_ub, x, y, z, obj_q, &pok, &dok)) {
-                    certified = 1;
-                    final_rc = FX_OK;
-                }
+            if (fx_qp_pdas_repair_mpq(m, n, &Q, &A, &A_csr, b, c, lb, ub, has_lb, has_ub,
+                                      vstat, x, y, z, null_x, obj_q,
+                                      x_feas, vstat_feas, &have_warm_feas, 12, &exact_solves)) {
+                certified = 1;
+                final_rc = FX_OK;
             }
             exact_ms += (fx_now_ms() - te0);
         }
@@ -1285,8 +2149,12 @@ FX_API int fx_solve_qp_bounded_str(
         mpq_t *x_cur = fx_mpq_alloc((size_t)n);
         int have_feas = 0;
 
-        /* 5a. Check if current `x` is already exact primal feasible! */
-        {
+        /* 5a. Reuse saved exact primal-feasible warm iterate if PDAS already found one! */
+        if (have_warm_feas) {
+            for (int j = 0; j < n; ++j) mpq_set(x_cur[j], x_feas[j]);
+            memcpy(vstat, vstat_feas, (size_t)n * sizeof(int));
+            have_feas = 1;
+        } else {
             int pok = 0, dok = 0;
             if (exact_solves > 0) {
                 fx_qp_verify_kkt_mpq(m, n, &Q, &A, b, c, lb, ub, has_lb, has_ub, x, y, z, obj_q, &pok, &dok);
@@ -1353,7 +2221,8 @@ FX_API int fx_solve_qp_bounded_str(
                 else if (vstat[j] == FX_VSTAT_AT_UP && (!has_ub[j] || mpq_cmp(x_cur[j], ub[j]) != 0)) vstat[j] = FX_VSTAT_FREE;
             }
 
-            int max_as = (n <= 80) ? 200 : 120;
+            int max_as = (n <= 80) ? 350 : 250;
+            double t_as0 = fx_now_ms();
             int degen_streak = 0;
             mpq_t *pdir = fx_mpq_alloc((size_t)n);
             mpq_t alpha_q, cand_a, num_q, den_q, prod_q, cTp, best_viol;
@@ -1361,9 +2230,13 @@ FX_API int fx_solve_qp_bounded_str(
             mpq_init(prod_q); mpq_init(cTp); mpq_init(best_viol);
 
             for (int it = 0; it < max_as && !certified; ++it) {
+                if (it > 0 && (fx_now_ms() - t_as0) > 12000.0) break;
                 int hn = 0;
                 int erc = fx_qp_eval_face_mpq(m, n, &Q, &A, b, c, lb, ub, vstat, x, y, z, null_x, &hn);
                 exact_solves++;
+                if (erc == -1) {
+                    if (fx_qp_unlock_dependent_rows_f64(m, n, &A, &A_csr, vstat, NULL) > 0) continue;
+                }
 
                 if (erc == 1 && hn) {
                     /* Exact nullspace descent direction: Q*null_x = 0, A*null_x = 0.
@@ -1549,11 +2422,13 @@ FX_API int fx_solve_qp_bounded_str(
     }
 
     mpq_clear(obj_q);
+    free_csr_f64(&A_csr);
     fx_mpq_free(x, (size_t)n);
+    fx_mpq_free(x_feas, (size_t)n);
     fx_mpq_free(y, (size_t)(m > 0 ? m : 1));
     fx_mpq_free(z, (size_t)n);
     fx_mpq_free(null_x, (size_t)n);
-    free(vstat);
+    free(vstat); free(vstat_feas);
     csc_mpq_free(&Q); csc_mpq_free(&A);
     fx_mpq_free(b, (size_t)(m > 0 ? m : 1)); fx_mpq_free(c, (size_t)n);
     fx_mpq_free(lb, (size_t)n); fx_mpq_free(ub, (size_t)n);

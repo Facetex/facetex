@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "facetex"
-version = "4.0.0"
-description = "Exact Rational Optimization & Mathematical Proof Certification Engine (Bounded LP, Convex QP, SOCP/Lorentz-IFR, SDP/SDP-IFR, Sum-of-Squares SOS, P-LCP, Delta-Modular ILP)"
+version = "4.1.0"
+description = "Exact Rational Optimization & Mathematical Proof Certification Engine (Bounded LP, Convex QP, SOCP/Lorentz-IFR, SDP/SDP-IFR, Sum-of-Squares SOS, P-LCP, Delta-Modular ILP; MPS/QPS/CBF/SDPA & qpsolvers)"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
 authors = [{ name = "Kias Henry" }]
