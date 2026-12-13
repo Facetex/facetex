@@ -1,7 +1,7 @@
 # FacetEx v4.0 — Official Maros–Mészáros Convex QP Benchmark Report
 
 **Engine:** FacetEx v4.0.0 (`libfacetex.dll`, C11 + dynamic GNU GMP, 61-bit Mersenne M61 Sparse Markowitz Dixon + Exact Rational $Q \succeq 0$ Certificate + Goldfarb–Idnani Dual-Ratio-Test Active-Set + $O(1)$-SVD Optimal-Face Nullspace Crush)  
-**Benchmark Dataset:** Official [`qpsolvers/maros_meszaros_qpbenchmark`](https://github.com/qpsolvers/maros_meszaros_qpbenchmark) (138 `.mat` problems; `maros_meszaros_dense`: 62 problems with $n \le 1000, m_{\text{cnt}} \le 1000$; `maros_meszaros_dense_posdef`: 23 Cholesky-PD instances, strictly containing the official 19-problem PD subset)  
+**Benchmark Dataset:** Official [`qpsolvers/maros_meszaros_qpbenchmark`](https://github.com/qpsolvers/maros_meszaros_qpbenchmark) (138 `.mat` problems; `maros_meszaros_dense`: 62 problems with $`n \le 1000,\; m_{\mathrm{cnt}} \le 1000`$; `maros_meszaros_dense_posdef`: 23 Cholesky-PD instances, strictly containing the official 19-problem PD subset)  
 **Reproducible Runner:** [`bench/benchmark_maros_meszaros.py`](benchmark_maros_meszaros.py) | **Raw JSONs:** [`results_maros_meszaros_dense.json`](results_maros_meszaros_dense.json), [`results_maros_meszaros_dense_posdef.json`](results_maros_meszaros_dense_posdef.json)
 
 ---
@@ -42,12 +42,12 @@ Official `qpsolvers/maros_meszaros_qpbenchmark` published `high_accuracy` succes
 ## 2. Three Major Benchmark Findings Worth Publishing
 
 ### Finding 1: `VALUES.mat` in the Official "Convex QP" Benchmark Is Mathematically Non-Convex
-FacetEx's exact rational $Q \succeq 0$ verifier rejected `VALUES.mat` ($n = 202$) with `NONCONVEX_Q`. Independent spectral inspection (`numpy.linalg.eigvalsh`) confirms that **`VALUES.mat` has 60 strictly negative eigenvalues equal to `-1.2734e-05`** ($\lambda_{\max} = 10.765$). Floating-point solvers (Clarabel, PIQP, ProxQP, etc.) silently regularize or ignore the negative curvature and report `PASS` on a non-convex instance. Excluding `VALUES.mat`, FacetEx certifies **54 / 61 (88.5%)** of all genuinely convex QPs in `maros_meszaros_dense`.
+FacetEx's exact rational $Q \succeq 0$ verifier rejected `VALUES.mat` ($n = 202$) with `NONCONVEX_Q`. Independent spectral inspection (`numpy.linalg.eigvalsh`) confirms that **`VALUES.mat` has 60 strictly negative eigenvalues equal to `-1.2734e-05`** ($`\lambda_{\max} = 10.765`$). Floating-point solvers (Clarabel, PIQP, ProxQP, etc.) silently regularize or ignore the negative curvature and report `PASS` on a non-convex instance. Excluding `VALUES.mat`, FacetEx certifies **54 / 61 (88.5%)** of all genuinely convex QPs in `maros_meszaros_dense`.
 
 ### Finding 2: IEEE-754 `float64` ULP Floor Makes `qpbenchmark`'s `duality_gap <= 1e-9` Unreachable on Large-Objective Instances
-All **6** instances where FacetEx certified the exact global optimum over $\mathbb{Q}$ (`gap == 0`, exact $Q \succeq 0$, exact $Ax = b$, exact $Qx + c - A^T y = z$) yet failed `qpbenchmark`'s `float64` `high_accuracy` check (`Q_DRIFT`) are caused strictly by IEEE-754 `float64` quantization at `1–4 ULPs` of $|f^*|$:
+All **6** instances where FacetEx certified the exact global optimum over $\mathbb{Q}$ (`gap == 0`, exact $Q \succeq 0$, exact $Ax = b$, exact $Qx + c - A^T y = z$) yet failed `qpbenchmark`'s `float64` `high_accuracy` check (`Q_DRIFT`) are caused strictly by IEEE-754 `float64` quantization at `1–4 ULPs` of $`\lvert f^* \rvert`$:
 
-| Problem | Exact $\mathbb{Q}$ Gap | Optimal Objective $f^*$ | `1 ULP of f*` | `f64` Primal Res | `f64` Dual Res | `f64` Duality Gap | Ratio to `1 ULP` | Clarabel 0.11.1 HA |
+| Problem | Exact $\mathbb{Q}$ Gap | Optimal Objective $`f^*`$ | `1 ULP of f*` | `f64` Primal Res | `f64` Dual Res | `f64` Duality Gap | Ratio to `1 ULP` | Clarabel 0.11.1 HA |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `QISRAEL` | **`0`** | `+2.534784e+07` | `3.725e-09` | `9.09e-13` | `7.28e-12` | `1.49e-08` | `4.0 ULP` | Failed (`AlmostSolved`) |
 | `QPCBOEI2` | **`0`** | `+8.171962e+06` | `9.313e-10` | `1.82e-12` | `2.91e-11` | `1.86e-09` | `2.0 ULP` | Failed (`Solved`) |
@@ -56,10 +56,10 @@ All **6** instances where FacetEx certified the exact global optimum over $\math
 | `QSTAIR` | **`0`** | `+7.985453e+06` | `9.313e-10` | `2.84e-14` | `7.28e-12` | `1.86e-09` | `2.0 ULP` | Passed |
 | `QSCAGR25` | **`0`** | `+2.017379e+08` | `2.980e-08` | `3.64e-12` | `1.46e-11` | `5.96e-08` | `2.0 ULP` | Failed (`AlmostSolved`) |
 
-On `QGROW7`, `QPCBOEI1`, `QISRAEL`, and `QSCAGR25`, **even 1 ULP of $|f^*|$ exceeds `1e-9` by `1.9x–30x`**. Any solver returning an exact solution cast to IEEE-754 `float64` cannot reliably pass an *unnormalized* absolute gap tolerance of `1e-9` without accidental bit cancellation.
+On `QGROW7`, `QPCBOEI1`, `QISRAEL`, and `QSCAGR25`, **even 1 ULP of $`\lvert f^* \rvert`$ exceeds `1e-9` by `1.9x–30x`**. Any solver returning an exact solution cast to IEEE-754 `float64` cannot reliably pass an *unnormalized* absolute gap tolerance of `1e-9` without accidental bit cancellation.
 
 ### Finding 3: 15/15 Independent Zero-Trust `FacetEx-QP-Cert-v1` Proof Certificates
-Every certified solve exports a standalone JSON certificate containing exact rational $(x^*, y^*, z^*)$, an exact rational $Q \succeq 0$ proof (`diag`, `gershgorin`, or exact rational `LDL^T`), and a SHA-256 integrity hash, verified independently without touching C code:
+Every certified solve exports a standalone JSON certificate containing exact rational $`(x^*, y^*, z^*)`$, an exact rational $Q \succeq 0$ proof (`diag`, `gershgorin`, or exact rational `LDL^T`), and a SHA-256 integrity hash, verified independently without touching C code:
 
 - `QPCBLEND`: `VERIFIED QP OPTIMAL (Q>=0[diag], gap=0, max_den=412b, 72 KB)`
 - `DUALC1`: `VERIFIED QP OPTIMAL (Q>=0[ldl], gap=0, max_den=74b, 105 KB)`
