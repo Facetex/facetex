@@ -37,15 +37,29 @@ Public API:
 """
 
 from __future__ import annotations
+import ctypes
 from dataclasses import dataclass, field
 from fractions import Fraction
 import math
 import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from ._core import (
+    _lib,
+    FX_OK,
+    FX_SDP_FAIL_NEG_DIAG,
+    FX_SDP_FAIL_OFFDIAG_ZERO_DIAG,
+    SdpLdlStats,
+    SdpPolytopeStats,
+    pack_upper_sym_matrix,
+    to_c_qstr,
+    unpack_q_array,
+)
 from .verify import (
     build_sdp_certificate_dict,
     build_sos_certificate_dict,
+    build_interval_sdp_certificate_dict,
+    build_polytope_psd_certificate_dict,
     export_certificate,
 )
 
@@ -68,6 +82,25 @@ def _to_frac(v: Any, max_denom: Optional[int] = None) -> Fraction:
         return Fraction(int(v))
     f = Fraction(float(v))
     return f.limit_denominator(max_denom if max_denom else 10**12)
+
+
+def _to_frac_exact(v: Any) -> Fraction:
+    """Lossless exact rational conversion (NO limit_denominator rounding on IEEE-754 floats!)."""
+    if isinstance(v, Fraction):
+        return v
+    if isinstance(v, bool):
+        return Fraction(int(v))
+    if isinstance(v, int):
+        return Fraction(v)
+    if isinstance(v, str):
+        return Fraction(v.strip())
+    if hasattr(v, "__index__"):
+        return Fraction(int(v))
+    return Fraction(float(v))
+
+
+def _mat_frac_exact(M: Sequence[Sequence[Any]]) -> List[List[Fraction]]:
+    return [[_to_frac_exact(x) for x in row] for row in M]
 
 
 def _mat_frac(M: Sequence[Sequence[Any]], max_denom: Optional[int] = None) -> List[List[Fraction]]:
@@ -247,18 +280,174 @@ class PsdCertResult:
     witness_v: Optional[List[Fraction]] = None
     vXv: Optional[Fraction] = None
     reason: str = "ok"
+    backend: str = "python"
+    used_bareiss: bool = False
+    max_pivot_bits: int = 0
+    elapsed_ms: float = 0.0
+    factor_ms: float = 0.0
 
 
-def certify_psd_ldl(X_in: Sequence[Sequence[Any]]) -> PsdCertResult:
+def _certify_psd_ldl_c(
+    X: List[List[Fraction]],
+    *,
+    compute_factors: bool = True,
+    verify_in_python: bool = False,
+) -> PsdCertResult:
+    """Native C11+GMP fraction-free symmetric Bareiss O(n^3) zero-sqrt LDL^T."""
+    t0 = time.perf_counter()
+    n = len(X)
+    if n == 0:
+        return PsdCertResult(
+            is_psd=True, is_pd=True, rank=0, perm=[], L=[], D=[],
+            kernel_basis=[], range_basis=[], reason="exact_ldl_psd",
+            backend="c_gmp", used_bareiss=True,
+            elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+        )
+
+    X_arr, _x_keep = pack_upper_sym_matrix(X)
+    n_lower = n * (n - 1) // 2
+    perm_out = (ctypes.c_int * n)() if compute_factors else None
+    L_ptrs = (ctypes.c_void_p * max(1, n_lower))() if (compute_factors and n_lower > 0) else None
+    D_ptrs = (ctypes.c_void_p * n)() if compute_factors else None
+    v_ptrs = (ctypes.c_void_p * n)()
+    vXv_ptr = ctypes.c_void_p()
+    st = SdpLdlStats()
+
+    rc = _lib.fx_sdp_certify_psd_ldl_str(
+        n,
+        X_arr,
+        1 if compute_factors else 0,
+        perm_out,
+        L_ptrs,
+        D_ptrs,
+        v_ptrs,
+        ctypes.byref(vXv_ptr),
+        ctypes.byref(st),
+    )
+    if rc != FX_OK:
+        raise RuntimeError(f"fx_sdp_certify_psd_ldl_str failed with rc={rc}")
+
+    if not st.is_psd:
+        witness_v = unpack_q_array(v_ptrs, n)
+        vXv = Fraction(ctypes.cast(vXv_ptr, ctypes.c_char_p).value.decode("ascii"))
+        _lib.fx_free_str(vXv_ptr)
+        reason = (
+            "negative_schur_diagonal"
+            if st.fail_reason == FX_SDP_FAIL_NEG_DIAG
+            else "nonzero_offdiag_zero_diag"
+        )
+        return PsdCertResult(
+            is_psd=False,
+            is_pd=False,
+            rank=int(st.rank),
+            witness_v=witness_v,
+            vXv=vXv,
+            reason=reason,
+            backend="c_gmp",
+            used_bareiss=bool(st.used_bareiss),
+            max_pivot_bits=int(st.max_pivot_bits),
+            elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+            factor_ms=float(st.factor_ms),
+        )
+
+    rank = int(st.rank)
+    perm = L = D = ker_cols = ran_cols = None
+    if compute_factors:
+        perm = [int(perm_out[i]) for i in range(n)]
+        D = unpack_q_array(D_ptrs, n)
+        L_low = unpack_q_array(L_ptrs, n_lower) if n_lower > 0 else []
+        L = [[Fraction(0)] * n for _ in range(n)]
+        off = 0
+        for i in range(n):
+            L[i][i] = Fraction(1)
+            for j in range(i):
+                L[i][j] = L_low[off]
+                off += 1
+
+        if verify_in_python:
+            LD = [[L[i][t] * D[t] for t in range(i + 1)] for i in range(n)]
+            for i in range(n):
+                LDi = LD[i]
+                Xpi = X[perm[i]]
+                for j in range(i, n):
+                    Lj = L[j]
+                    rhs = Fraction(0)
+                    for t in range(i + 1):
+                        a = LDi[t]
+                        if a != 0:
+                            b = Lj[t]
+                            if b != 0:
+                                rhs += a * b
+                    if Xpi[perm[j]] != rhs:
+                        raise AssertionError(f"C Bareiss LDL mismatch at ({i},{j})")
+
+        ker_cols = []
+        for t in range(rank, n):
+            z = [Fraction(0)] * n
+            z[t] = Fraction(1)
+            for i in range(n - 1, -1, -1):
+                s = z[i]
+                for j in range(i + 1, n):
+                    if L[j][i] != 0 and z[j] != 0:
+                        s -= L[j][i] * z[j]
+                z[i] = s
+            v = [Fraction(0)] * n
+            for i in range(n):
+                v[perm[i]] = z[i]
+            ker_cols.append(v)
+
+        ran_cols = []
+        for t in range(rank):
+            col = [Fraction(0)] * n
+            for i in range(n):
+                col[perm[i]] = L[i][t]
+            ran_cols.append(col)
+
+    return PsdCertResult(
+        is_psd=True,
+        is_pd=bool(st.is_pd),
+        rank=rank,
+        perm=perm,
+        L=L,
+        D=D,
+        kernel_basis=ker_cols,
+        range_basis=ran_cols,
+        reason="exact_ldl_psd",
+        backend="c_gmp",
+        used_bareiss=bool(st.used_bareiss),
+        max_pivot_bits=int(st.max_pivot_bits),
+        elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+        factor_ms=float(st.factor_ms),
+    )
+
+
+def certify_psd_ldl(
+    X_in: Sequence[Sequence[Any]],
+    *,
+    backend: str = "auto",
+    compute_factors: bool = True,
+    verify_in_python: bool = False,
+) -> PsdCertResult:
     """
     Theorem 1 (Part 1): Exact O(n^3) zero-square-root rational symmetric pivoted
     congruence P^T X P = L diag(D) L^T deciding X in S_+^n (and S_++^n).
+
+    v4.2: Uses native C11+GMP fraction-free Bareiss LDL^T (`backend="auto"|"c"`)
+    by default, with pure-Python `fractions.Fraction` fallback (`backend="python"`).
     """
-    X = _mat_frac(X_in)
+    X = _mat_frac_exact(X_in)
     n = len(X)
     if not _is_symmetric(X):
         raise ValueError("certify_psd_ldl requires a symmetric matrix")
 
+    if backend in ("auto", "c"):
+        return _certify_psd_ldl_c(
+            X, compute_factors=compute_factors, verify_in_python=verify_in_python
+        )
+    if backend != "python":
+        raise ValueError(f"Unknown backend: {backend!r} (expected 'auto', 'c', or 'python')")
+
+    t0 = time.perf_counter()
     perm = list(range(n))
     W = [row[:] for row in X]
     L = _mat_eye(n)
@@ -291,7 +480,9 @@ def certify_psd_ldl(X_in: Sequence[Sequence[Any]]) -> PsdCertResult:
                 val = quad(v)
                 assert val == W[i][i] and val < 0
                 return PsdCertResult(
-                    is_psd=False, is_pd=False, rank=k, witness_v=v, vXv=val, reason="negative_schur_diagonal"
+                    is_psd=False, is_pd=False, rank=k, witness_v=v, vXv=val,
+                    reason="negative_schur_diagonal", backend="python",
+                    elapsed_ms=(time.perf_counter() - t0) * 1000.0,
                 )
         piv_idx = None
         best = Fraction(0)
@@ -310,7 +501,9 @@ def certify_psd_ldl(X_in: Sequence[Sequence[Any]]) -> PsdCertResult:
                         val = quad(v)
                         assert val == -Fraction(2) * abs(W[i][j]) and val < 0
                         return PsdCertResult(
-                            is_psd=False, is_pd=False, rank=k, witness_v=v, vXv=val, reason="nonzero_offdiag_zero_diag"
+                            is_psd=False, is_pd=False, rank=k, witness_v=v, vXv=val,
+                            reason="nonzero_offdiag_zero_diag", backend="python",
+                            elapsed_ms=(time.perf_counter() - t0) * 1000.0,
                         )
             break
 
@@ -339,12 +532,22 @@ def certify_psd_ldl(X_in: Sequence[Sequence[Any]]) -> PsdCertResult:
             W[k][i] = Fraction(0)
             W[i][k] = Fraction(0)
 
-    # Self-verify exact identity P^T X P == L diag(D) L^T
+    # Self-verify exact identity P^T X P == L diag(D) L^T (fast lower-tri LD check)
+    LD = [[L[i][t] * D[t] for t in range(min(i + 1, rank))] for i in range(n)]
     for i in range(n):
+        LDi = LD[i]
+        m_t = len(LDi)
+        Xpi = X[perm[i]]
         for j in range(i, n):
-            lhs = X[perm[i]][perm[j]]
-            rhs = sum((L[i][t] * D[t] * L[j][t] for t in range(rank)), Fraction(0))
-            assert lhs == rhs
+            Lj = L[j]
+            rhs = Fraction(0)
+            for t in range(m_t):
+                a = LDi[t]
+                if a != 0:
+                    b = Lj[t]
+                    if b != 0:
+                        rhs += a * b
+            assert Xpi[perm[j]] == rhs
 
     ker_cols: List[List[Fraction]] = []
     for t in range(rank, n):
@@ -359,6 +562,8 @@ def certify_psd_ldl(X_in: Sequence[Sequence[Any]]) -> PsdCertResult:
             col[perm[i]] = L[i][t]
         ran_cols.append(col)
 
+    max_bits = max((max(v.numerator.bit_length(), v.denominator.bit_length()) for v in D[:rank]), default=0)
+    dt_ms = (time.perf_counter() - t0) * 1000.0
     return PsdCertResult(
         is_psd=True,
         is_pd=(rank == n),
@@ -369,6 +574,11 @@ def certify_psd_ldl(X_in: Sequence[Sequence[Any]]) -> PsdCertResult:
         kernel_basis=ker_cols,
         range_basis=ran_cols,
         reason="exact_ldl_psd",
+        backend="python",
+        used_bareiss=False,
+        max_pivot_bits=max_bits,
+        elapsed_ms=dt_ms,
+        factor_ms=dt_ms,
     )
 
 
@@ -1770,3 +1980,893 @@ def solve_sdp_multiscale(
         eps_probe = max(1e-13, eps_probe * eps_probe)
 
     return MultiScaleSdpResult(status="FAILED", certified_exact=False, attempts=attempts_log, elapsed_ms=(time.perf_counter() - t0) * 1000.0)
+
+
+# =============================================================================
+# 8. v4.2: Exact Interval-Matrix SDP, Spectral Upper Bounds & Polytope Exclusion
+# =============================================================================
+
+try:
+    import numpy as _np
+except Exception:
+    _np = None
+
+
+def _snap_dyadic_floor(q: Fraction, bits: int) -> Fraction:
+    """Exact floor(2^bits * q) / 2^bits with zero floating-point arithmetic."""
+    return Fraction((q.numerator << bits) // q.denominator, 1 << bits)
+
+
+def _snap_dyadic_ceil(q: Fraction, bits: int) -> Fraction:
+    """Exact ceil(2^bits * q) / 2^bits with zero floating-point arithmetic."""
+    num = q.numerator << bits
+    den = q.denominator
+    return Fraction(-((-num) // den), 1 << bits)
+
+
+def _snap_dyadic_nearest(q: Fraction, bits: int) -> Fraction:
+    """Exact nearest multiple of 2^(-bits) with zero floating-point arithmetic."""
+    num2 = (q.numerator << (bits + 1)) + q.denominator
+    den2 = q.denominator << 1
+    return Fraction(num2 // den2, 1 << bits)
+
+
+def _exact_ceil_sqrt_dyadic(q_sq: Fraction, bits: int) -> Fraction:
+    """Exact ceil(sqrt(q_sq) * 2^bits) / 2^bits via math.isqrt (overflow-proof, zero floats)."""
+    if q_sq <= 0:
+        return Fraction(0)
+    p = q_sq.numerator << (2 * bits)
+    q = q_sq.denominator
+    n_ceil = (p + q - 1) // q
+    k = math.isqrt(n_ceil)
+    if k * k < n_ceil:
+        k += 1
+    out = Fraction(k, 1 << bits)
+    assert out * out >= q_sq
+    return out
+
+
+def _quantize_positive_dyadic(x: float, sig_bits: int = 8) -> Fraction:
+    """Quantize a positive float to a compact positive dyadic rational (handles wide dynamic range)."""
+    if not math.isfinite(x) or x <= 0.0:
+        return Fraction(1)
+    m, e = math.frexp(x)  # x = m * 2^e, 0.5 <= m < 1.0
+    scale = 1 << sig_bits
+    k = max(1, int(round(m * scale)))
+    shift = e - sig_bits
+    if shift >= 0:
+        return Fraction(k << shift, 1)
+    return Fraction(k, 1 << (-shift))
+
+
+def _f64_chol_margin(H_f: List[List[float]]) -> Tuple[bool, float]:
+    """Fast heuristic float64 Cholesky check (never trusted for certification; screening only)."""
+    n = len(H_f)
+    if n == 0:
+        return True, 1.0
+    if _np is not None:
+        arr = _np.asarray(H_f, dtype=_np.float64)
+        try:
+            L = _np.linalg.cholesky(arr)
+            dmin = float(_np.min(_np.diag(L)))
+            return (dmin > 0.0 and math.isfinite(dmin)), dmin * dmin
+        except _np.linalg.LinAlgError:
+            return False, -1.0
+    # Pure-Python fallback
+    L = [[0.0] * n for _ in range(n)]
+    min_d = float("inf")
+    for i in range(n):
+        for j in range(i):
+            s = H_f[i][j] - sum(L[i][k] * L[j][k] for k in range(j))
+            L[i][j] = s / L[j][j]
+        diag = H_f[i][i] - sum(L[i][k] * L[i][k] for k in range(i))
+        if diag <= 0.0 or not math.isfinite(diag):
+            return False, -1.0
+        if diag < min_d:
+            min_d = diag
+        L[i][i] = math.sqrt(diag)
+    return True, min_d
+
+
+def _compute_pf_scaling(
+    E_f: List[List[float]],
+    diag_lo_f: List[float],
+    *,
+    relative: bool = False,
+) -> List[Fraction]:
+    """
+    Approximate Perron-Frobenius scaling vector d in Q_{>0}^n minimizing
+    max_i (1/d_i) sum_{j!=i} E_ij d_j (or relative to diagonal margin diag_lo_f[i]).
+    """
+    n = len(E_f)
+    if n <= 1:
+        return [Fraction(1)] * n
+    max_e = max((E_f[i][j] for i in range(n) for j in range(i + 1, n)), default=0.0)
+    if max_e <= 0.0:
+        return [Fraction(1)] * n
+
+    if relative:
+        dmax = max((max(v, 0.0) for v in diag_lo_f), default=1.0)
+        floor_d = max(1e-12 * max(dmax, 1.0), 1e-30)
+        s = [math.sqrt(max(diag_lo_f[i], floor_d)) for i in range(n)]
+    else:
+        s = [1.0] * n
+
+    eps = 1e-12 * max_e
+    if _np is not None:
+        E_arr = _np.asarray(E_f, dtype=_np.float64)
+        s_arr = _np.asarray(s, dtype=_np.float64)
+        inv_s = 1.0 / s_arr
+        M = (E_arr * inv_s[:, None]) * inv_s[None, :]
+        _np.fill_diagonal(M, 0.0)
+        m_max = float(_np.max(M))
+        if m_max <= 0.0 or not math.isfinite(m_max):
+            return [Fraction(1)] * n
+        M = M + (1e-12 * m_max)
+        u = _np.ones(n, dtype=_np.float64) / math.sqrt(n)
+        for _ in range(32):
+            u_next = M @ u
+            nrm = float(_np.linalg.norm(u_next))
+            if nrm <= 0.0 or not math.isfinite(nrm):
+                return [Fraction(1)] * n
+            u = u_next / nrm
+        d_raw = u * inv_s
+        med = float(_np.median(d_raw))
+        if med > 0.0 and math.isfinite(med):
+            d_raw = d_raw / med
+        return [_quantize_positive_dyadic(float(v), sig_bits=8) for v in d_raw]
+
+    u = [1.0 / math.sqrt(n)] * n
+    for _ in range(28):
+        u_next = [0.0] * n
+        for i in range(n):
+            si = s[i]
+            acc = 0.0
+            for j in range(n):
+                if j != i:
+                    acc += (E_f[i][j] + eps) / (si * s[j]) * u[j]
+            u_next[i] = acc
+        nrm = math.sqrt(sum(v * v for v in u_next))
+        if nrm <= 0.0 or not math.isfinite(nrm):
+            return [Fraction(1)] * n
+        u = [v / nrm for v in u_next]
+    d_raw = [u[i] / s[i] for i in range(n)]
+    d_sorted = sorted(d_raw)
+    med = d_sorted[n // 2]
+    if med > 0.0:
+        d_raw = [v / med for v in d_raw]
+    return [_quantize_positive_dyadic(v, sig_bits=8) for v in d_raw]
+
+
+def _build_interval_reduced_matrix(
+    M_lo: List[List[Fraction]],
+    M_hi: List[List[Fraction]],
+    *,
+    snap_bits: Optional[int],
+    pad_mode: str,
+    scaling_d: Optional[List[Fraction]] = None,
+) -> Tuple[List[List[Fraction]], List[List[Fraction]], Optional[List[Fraction]], Optional[Fraction]]:
+    """
+    Construct exact rational M_snap and reduced matrix H = M_snap - R such that
+    for EVERY symmetric M in [M_lo, M_hi], M - H >= 0 identically (zero floats!).
+    """
+    n = len(M_lo)
+    M_snap = [[Fraction(0)] * n for _ in range(n)]
+    e_off: List[Tuple[int, int, Fraction]] = []
+
+    for i in range(n):
+        if snap_bits is None:
+            M_snap[i][i] = M_lo[i][i]
+        else:
+            M_snap[i][i] = _snap_dyadic_floor(M_lo[i][i], snap_bits)
+        for j in range(i + 1, n):
+            mid = (M_lo[i][j] + M_hi[i][j]) / 2
+            ms = mid if snap_bits is None else _snap_dyadic_nearest(mid, snap_bits)
+            M_snap[i][j] = M_snap[j][i] = ms
+            e1 = M_hi[i][j] - ms
+            e2 = ms - M_lo[i][j]
+            eij = e1 if e1 >= e2 else e2
+            if eij > 0:
+                e_off.append((i, j, eij))
+
+    H = [row[:] for row in M_snap]
+    if pad_mode == "d_scaled_gershgorin":
+        d_vec = scaling_d if scaling_d is not None else [Fraction(1)] * n
+        row_acc = [Fraction(0)] * n
+        for i, j, eij in e_off:
+            row_acc[i] += eij * d_vec[j]
+            row_acc[j] += eij * d_vec[i]
+        diag_pad: List[Fraction] = []
+        for i in range(n):
+            ri = row_acc[i] / d_vec[i]
+            if snap_bits is not None and ri > 0:
+                ri = _snap_dyadic_ceil(ri, snap_bits)
+            diag_pad.append(ri)
+            H[i][i] -= ri
+        return M_snap, H, diag_pad, None
+
+    if pad_mode == "frobenius":
+        err_sq = Fraction(0)
+        for _, _, eij in e_off:
+            err_sq += Fraction(2) * eij * eij
+        den_bits = snap_bits if snap_bits is not None else 48
+        delta_f = _exact_ceil_sqrt_dyadic(err_sq, den_bits)
+        for i in range(n):
+            H[i][i] -= delta_f
+        return M_snap, H, None, delta_f
+
+    raise ValueError(f"Unsupported pad_mode: {pad_mode!r}")
+
+
+@dataclass
+class IntervalPsdCertResult:
+    certified_psd: bool
+    certified_pd: bool
+    n: int
+    rank: int
+    pad_mode: str
+    snap_bits: Optional[int]
+    M_snap: Optional[List[List[Fraction]]] = None
+    scaling_d: Optional[List[Fraction]] = None
+    diag_pad: Optional[List[Fraction]] = None
+    frobenius_delta: Optional[Fraction] = None
+    H_cert: Optional[PsdCertResult] = None
+    max_pivot_bits: int = 0
+    elapsed_ms: float = 0.0
+    ldl_ms: float = 0.0
+    certificate: Optional[dict] = None
+    reason: str = "ok"
+
+
+def certify_interval_psd(
+    M_lo_in: Sequence[Sequence[Any]],
+    M_hi_in: Sequence[Sequence[Any]],
+    *,
+    strict_pd: bool = True,
+    pad_mode: str = "auto",
+    snap_bits: Any = "auto",
+    scaling_d: Optional[Sequence[Any]] = None,
+    backend: str = "auto",
+    compute_factors: bool = True,
+    model_name: str = "unnamed_interval_psd",
+    cert_path: Optional[str] = None,
+) -> IntervalPsdCertResult:
+    """
+    v4.2 Exact Interval-Matrix PSD/PD Certifier (`FacetEx-IntervalSDP-Cert-v1`).
+
+    Proves in 100% rigorous exact rational arithmetic (ZERO floats, ZERO square roots!)
+    that EVERY symmetric matrix M satisfying M_lo <= M <= M_hi entrywise is positive
+    definite (M > 0, if `strict_pd=True`) or positive semidefinite (M >= 0).
+
+    Uses:
+      1. Exact asymmetric diagonal floor (M_snap[i][i] <= M_lo[i][i]; upper diagonal
+         bounds never waste margin).
+      2. Margin-aware adaptive dyadic snapping (cuts Bareiss pivot bit-lengths and
+         certificate sizes dramatically while keeping all errors strictly accounted for).
+      3. Perron-Frobenius / relative-diagonal D-scaled Rump/SOS diagonal padding
+         (r_i * d_i >= sum_{j!=i} e_ij * d_j) and exact squared-Frobenius padding
+         (delta_F^2 >= 2 * sum_{i<j} e_ij^2).
+      4. Native C11+GMP fraction-free Bareiss zero-sqrt LDL^T certification.
+    """
+    t0 = time.perf_counter()
+    M_lo = _mat_frac_exact(M_lo_in)
+    M_hi = _mat_frac_exact(M_hi_in)
+    n = len(M_lo)
+    if len(M_hi) != n or not _is_symmetric(M_lo) or not _is_symmetric(M_hi):
+        raise ValueError("certify_interval_psd requires symmetric M_lo and M_hi of equal order")
+    for i in range(n):
+        for j in range(i, n):
+            if M_lo[i][j] > M_hi[i][j]:
+                raise ValueError(f"Invalid interval at ({i},{j}): M_lo > M_hi")
+
+    if n == 0:
+        h_cert = certify_psd_ldl([], backend=backend, compute_factors=compute_factors)
+        return IntervalPsdCertResult(
+            certified_psd=True, certified_pd=True, n=0, rank=0,
+            pad_mode="d_scaled_gershgorin", snap_bits=None, M_snap=[],
+            scaling_d=[], diag_pad=[], H_cert=h_cert,
+            elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+        )
+
+    # Precompute float64 midpoint/radius for heuristic candidate screening ONLY
+    mid_f = [[0.0] * n for _ in range(n)]
+    rad_f = [[0.0] * n for _ in range(n)]
+    diag_lo_f = [0.0] * n
+    f64_ok = True
+    try:
+        for i in range(n):
+            diag_lo_f[i] = float(M_lo[i][i])
+            mid_f[i][i] = diag_lo_f[i]
+            for j in range(i + 1, n):
+                lo_v = float(M_lo[i][j])
+                hi_v = float(M_hi[i][j])
+                m_v = 0.5 * (lo_v + hi_v)
+                r_v = 0.5 * (hi_v - lo_v)
+                mid_f[i][j] = mid_f[j][i] = m_v
+                rad_f[i][j] = rad_f[j][i] = r_v
+                if not (math.isfinite(m_v) and math.isfinite(r_v)):
+                    f64_ok = False
+    except OverflowError:
+        f64_ok = False
+
+    # Build candidate (pad_mode, scaling_d) strategies
+    user_d = [_to_frac_exact(v) for v in scaling_d] if scaling_d is not None else None
+    if user_d is not None:
+        if len(user_d) != n or any(v <= 0 for v in user_d):
+            raise ValueError("scaling_d must have length n with strictly positive entries")
+
+    d_ones = [Fraction(1)] * n
+    candidates: List[Tuple[str, Optional[List[Fraction]]]] = []
+    if pad_mode == "d_scaled_gershgorin":
+        if user_d is not None:
+            candidates.append(("d_scaled_gershgorin", user_d))
+        else:
+            candidates.append(("d_scaled_gershgorin", d_ones))
+            if f64_ok and n >= 2:
+                candidates.append(("d_scaled_gershgorin", _compute_pf_scaling(rad_f, diag_lo_f, relative=False)))
+                candidates.append(("d_scaled_gershgorin", _compute_pf_scaling(rad_f, diag_lo_f, relative=True)))
+    elif pad_mode == "frobenius":
+        candidates.append(("frobenius", None))
+    elif pad_mode == "auto":
+        if user_d is not None:
+            candidates.append(("d_scaled_gershgorin", user_d))
+        candidates.append(("d_scaled_gershgorin", d_ones))
+        if f64_ok and n >= 2:
+            candidates.append(("d_scaled_gershgorin", _compute_pf_scaling(rad_f, diag_lo_f, relative=False)))
+            candidates.append(("d_scaled_gershgorin", _compute_pf_scaling(rad_f, diag_lo_f, relative=True)))
+        candidates.append(("frobenius", None))
+    else:
+        raise ValueError(f"Unknown pad_mode: {pad_mode!r}")
+
+    # Deduplicate scaling vectors
+    dedup_cands: List[Tuple[str, Optional[List[Fraction]]]] = []
+    seen_keys = set()
+    for pm, dv in candidates:
+        key = (pm, tuple(dv) if dv is not None else None)
+        if key not in seen_keys:
+            seen_keys.add(key)
+            dedup_cands.append((pm, dv))
+
+    if snap_bits == "auto":
+        bit_ladder: List[Optional[int]] = [10, 14, 18, 22, 26, 32, 42, None]
+    elif snap_bits is None or isinstance(snap_bits, int):
+        bit_ladder = [snap_bits]
+    else:
+        raise ValueError(f"Invalid snap_bits: {snap_bits!r}")
+
+    # Heuristic float64 screening to jump straight to the coarsest working (bits, mode)
+    ordered_trials: List[Tuple[Optional[int], str, Optional[List[Fraction]]]] = []
+    if f64_ok and len(bit_ladder) > 1:
+        # Screen each bit level via cheap float64 Cholesky before touching GMP!
+        for b_try in bit_ladder:
+            snap_err_f = 0.0 if b_try is None else (0.5 * (2.0 ** (-b_try)))
+            best_for_b = None
+            best_margin = -1.0
+            for pm, dv in dedup_cands:
+                H_f = [row[:] for row in mid_f]
+                if b_try is not None:
+                    for i in range(n):
+                        H_f[i][i] -= 2.0 * snap_err_f
+                if pm == "d_scaled_gershgorin":
+                    df = [float(x) for x in dv]
+                    for i in range(n):
+                        acc = 0.0
+                        for j in range(n):
+                            if j != i:
+                                acc += (rad_f[i][j] + snap_err_f) * df[j]
+                        ri = acc / df[i] + (2.0 * snap_err_f if b_try is not None else 0.0)
+                        H_f[i][i] -= ri
+                else:
+                    sq = 0.0
+                    for i in range(n):
+                        for j in range(i + 1, n):
+                            e = rad_f[i][j] + snap_err_f
+                            sq += 2.0 * e * e
+                    delta = math.sqrt(sq) + (2.0 * snap_err_f if b_try is not None else 0.0)
+                    for i in range(n):
+                        H_f[i][i] -= delta
+                ok_f, marg = _f64_chol_margin(H_f)
+                if ok_f and marg > best_margin:
+                    best_margin = marg
+                    best_for_b = (b_try, pm, dv)
+            if best_for_b is not None:
+                ordered_trials.append(best_for_b)
+        # Always append exact un-snapped fallback trials for boundary PSD / tight cases
+        for pm, dv in dedup_cands:
+            t = (None, pm, dv)
+            if t not in ordered_trials:
+                ordered_trials.append(t)
+    else:
+        for b_try in bit_ladder:
+            for pm, dv in dedup_cands:
+                ordered_trials.append((b_try, pm, dv))
+
+    last_h_cert = None
+    last_mode = dedup_cands[0][0]
+    last_bits = bit_ladder[-1]
+
+    for b_try, pm, dv in ordered_trials:
+        M_snap, H, diag_pad, frob_delta = _build_interval_reduced_matrix(
+            M_lo, M_hi, snap_bits=b_try, pad_mode=pm, scaling_d=dv
+        )
+        t_ldl0 = time.perf_counter()
+        h_cert = certify_psd_ldl(H, backend=backend, compute_factors=compute_factors)
+        ldl_ms = (time.perf_counter() - t_ldl0) * 1000.0
+        last_h_cert = h_cert
+        last_mode = pm
+        last_bits = b_try
+
+        ok = h_cert.is_pd if strict_pd else h_cert.is_psd
+        if ok:
+            cert_dict = None
+            if compute_factors:
+                cert_dict = build_interval_sdp_certificate_dict(
+                    M_lo,
+                    M_hi,
+                    M_snap,
+                    {"perm": h_cert.perm, "L": h_cert.L, "D": h_cert.D, "rank": h_cert.rank},
+                    pad_mode=pm,
+                    scaling_d=dv,
+                    diag_pad=diag_pad,
+                    frobenius_delta=frob_delta,
+                    strict_pd=h_cert.is_pd,
+                    model_name=model_name,
+                )
+                if cert_path:
+                    export_certificate(cert_dict, cert_path)
+            return IntervalPsdCertResult(
+                certified_psd=True,
+                certified_pd=h_cert.is_pd,
+                n=n,
+                rank=h_cert.rank,
+                pad_mode=pm,
+                snap_bits=b_try,
+                M_snap=M_snap,
+                scaling_d=dv,
+                diag_pad=diag_pad,
+                frobenius_delta=frob_delta,
+                H_cert=h_cert,
+                max_pivot_bits=h_cert.max_pivot_bits,
+                elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+                ldl_ms=ldl_ms,
+                certificate=cert_dict,
+                reason="certified_interval_pd" if h_cert.is_pd else "certified_interval_psd",
+            )
+
+    return IntervalPsdCertResult(
+        certified_psd=False,
+        certified_pd=False,
+        n=n,
+        rank=(last_h_cert.rank if last_h_cert else 0),
+        pad_mode=last_mode,
+        snap_bits=last_bits,
+        H_cert=last_h_cert,
+        max_pivot_bits=(last_h_cert.max_pivot_bits if last_h_cert else 0),
+        elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+        reason="interval_psd_not_certified",
+    )
+
+
+@dataclass
+class IntervalSpectralUbResult:
+    certified: bool
+    theta: Optional[Fraction]
+    n: int
+    interval_cert: IntervalPsdCertResult
+    elapsed_ms: float = 0.0
+
+
+def certify_interval_spectral_ub(
+    M_lo_in: Sequence[Sequence[Any]],
+    M_hi_in: Sequence[Sequence[Any]],
+    theta: Any = None,
+    *,
+    strict: bool = True,
+    pad_mode: str = "auto",
+    snap_bits: Any = "auto",
+    backend: str = "auto",
+    compute_factors: bool = True,
+    theta_quant_denom: int = 10**6,
+    model_name: str = "unnamed_interval_lmi",
+    cert_path: Optional[str] = None,
+) -> IntervalSpectralUbResult:
+    """
+    Certify lambda_max(M) < theta (or <= theta if strict=False) for ALL symmetric
+    matrices M in [M_lo, M_hi] by certifying H = theta * I - M > 0 in exact Q.
+    If `theta` is None, automatically computes a tight rational upper bound theta in Q.
+    """
+    t0 = time.perf_counter()
+    M_lo = _mat_frac_exact(M_lo_in)
+    M_hi = _mat_frac_exact(M_hi_in)
+    n = len(M_lo)
+
+    def _run_for_theta(th_q: Fraction) -> IntervalPsdCertResult:
+        H_lo = [[(th_q - M_hi[i][j]) if i == j else -M_hi[i][j] for j in range(n)] for i in range(n)]
+        H_hi = [[(th_q - M_lo[i][j]) if i == j else -M_lo[i][j] for j in range(n)] for i in range(n)]
+        return certify_interval_psd(
+            H_lo, H_hi, strict_pd=strict, pad_mode=pad_mode, snap_bits=snap_bits,
+            backend=backend, compute_factors=compute_factors,
+            model_name=model_name, cert_path=cert_path,
+        )
+
+    if theta is not None:
+        th_q = _to_frac_exact(theta)
+        res = _run_for_theta(th_q)
+        return IntervalSpectralUbResult(
+            certified=(res.certified_pd if strict else res.certified_psd),
+            theta=th_q,
+            n=n,
+            interval_cert=res,
+            elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+        )
+
+    # Auto-discover tight exact rational upper bound theta using exact diag M_hi + off-diag pad
+    m_eff_f = [
+        [float(M_hi[i][i]) if i == j else 0.5 * float(M_lo[i][j] + M_hi[i][j]) for j in range(n)]
+        for i in range(n)
+    ]
+    e_off_f = [
+        [0.0 if i == j else 0.5 * float(M_hi[i][j] - M_lo[i][j]) for j in range(n)]
+        for i in range(n)
+    ]
+    frob_off = math.sqrt(sum(2.0 * e_off_f[i][j] * e_off_f[i][j] for i in range(n) for j in range(i + 1, n)))
+    if _np is not None:
+        lmax_eff = float(_np.max(_np.linalg.eigvalsh(_np.asarray(m_eff_f, dtype=_np.float64))))
+        rad_off_spec = float(_np.max(_np.linalg.eigvalsh(_np.asarray(e_off_f, dtype=_np.float64))))
+    else:
+        eigs, _ = _jacobi_eigh_f64(m_eff_f)
+        lmax_eff = max(eigs) if eigs else 0.0
+        rad_off_spec = max(sum(e_off_f[i]) for i in range(n)) if n > 0 else 0.0
+
+    pad_est = frob_off if pad_mode == "frobenius" else min(rad_off_spec, frob_off) if pad_mode == "auto" else rad_off_spec
+    scale = max(1.0, abs(lmax_eff))
+    th_base = lmax_eff + pad_est + 2.0 / theta_quant_denom
+    res = None
+    th_q = Fraction(int(math.ceil(th_base * theta_quant_denom)), theta_quant_denom)
+    for k_try in range(12):
+        if k_try > 0:
+            step = max(2.0 / theta_quant_denom, (2.0 ** (k_try - 1)) * max(1e-5 * scale, 0.05 * pad_est))
+            th_q = Fraction(int(math.ceil((float(th_q) + step) * theta_quant_denom)), theta_quant_denom)
+        res = _run_for_theta(th_q)
+        if res.certified_pd if strict else res.certified_psd:
+            return IntervalSpectralUbResult(
+                certified=True, theta=th_q, n=n, interval_cert=res,
+                elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+            )
+
+    return IntervalSpectralUbResult(
+        certified=False, theta=th_q, n=n, interval_cert=res,
+        elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+    )
+
+
+@dataclass
+class PolytopePsdExclusionResult:
+    certified: bool
+    d: int
+    n_vertices: int
+    witness_type: str                     # "rank1" or "psd_matrix"
+    witness_w: Optional[List[Fraction]] = None
+    witness_W: Optional[List[List[Fraction]]] = None
+    W_cert: Optional[PsdCertResult] = None
+    vertex_upper_bounds: Optional[List[Fraction]] = None
+    max_upper_bound: Optional[Fraction] = None
+    elapsed_ms: float = 0.0
+    certificate: Optional[dict] = None
+    reason: str = "ok"
+
+
+def _eval_polytope_vertex_ubs_q(
+    S_lo_verts: List[List[List[Fraction]]],
+    S_hi_verts: List[List[List[Fraction]]],
+    W: List[List[Fraction]],
+) -> List[Fraction]:
+    d = len(W)
+    ubs: List[Fraction] = []
+    for Slo, Shi in zip(S_lo_verts, S_hi_verts):
+        acc = Fraction(0)
+        for i in range(d):
+            wii = W[i][i]
+            if wii != 0:
+                acc += wii * (Shi[i][i] if wii > 0 else Slo[i][i])
+            for j in range(i + 1, d):
+                wij = W[i][j]
+                if wij != 0:
+                    acc += Fraction(2) * wij * (Shi[i][j] if wij > 0 else Slo[i][j])
+        ubs.append(acc)
+    return ubs
+
+
+def _find_polytope_separating_witness_f64(
+    S_lo_verts: List[List[List[Fraction]]],
+    S_hi_verts: List[List[List[Fraction]]],
+) -> Tuple[str, Any]:
+    """
+    Heuristic witness search for conv(U_k [S_lo^(k), S_hi^(k)]) cap S_+^d == empty:
+      1. Try rank-1 min-eigenvector of average midpoint matrix (fast path).
+      2. If rank-1 cannot separate all vertices, run projected subgradient on the
+         spectraplex {W >= 0, tr(W) = 1} minimizing max_k <W, S_mid^(k)> to find a
+         general higher-rank separating PSD matrix W >= 0!
+    """
+    V = len(S_lo_verts)
+    d = len(S_lo_verts[0])
+    S_mid_f = [
+        [[0.5 * float(S_lo_verts[k][i][j] + S_hi_verts[k][i][j]) for j in range(d)] for i in range(d)]
+        for k in range(V)
+    ]
+
+    # 1. Try rank-1 witness from average midpoint min-eigenvector
+    S_avg = [[sum(S_mid_f[k][i][j] for k in range(V)) / V for j in range(d)] for i in range(d)]
+    eigs, vecs = _jacobi_eigh_f64(S_avg)
+    idx_min = min(range(d), key=lambda i: eigs[i])
+    w_cand = [vecs[r][idx_min] for r in range(d)]
+    if all(
+        sum(w_cand[i] * S_mid_f[k][i][j] * w_cand[j] for i in range(d) for j in range(d)) < -1e-12
+        for k in range(V)
+    ):
+        return "rank1", w_cand
+
+    # 2. General spectraplex {W >= 0, tr(W) = 1} subgradient minimization of max_k <W, S_mid^(k)>
+    W = [[1.0 / d if i == j else 0.0 for j in range(d)] for i in range(d)]
+    best_W = [row[:] for row in W]
+    best_val = max(_f_inner(W, S_mid_f[k]) for k in range(V))
+
+    def _proj_spectraplex(M: List[List[float]]) -> List[List[float]]:
+        ev, U = _jacobi_eigh_f64(_f_sym(M))
+        # Simplex projection of eigenvalues onto {lambda >= 0, sum lambda = 1}
+        u_s = sorted(ev, reverse=True)
+        cssv = 0.0
+        rho = 0
+        for idx, val in enumerate(u_s):
+            cssv += val
+            if val - (cssv - 1.0) / (idx + 1) > 0.0:
+                rho = idx + 1
+        theta = (sum(u_s[:rho]) - 1.0) / rho
+        ev_p = [max(v - theta, 0.0) for v in ev]
+        out = _f_zero(d, d)
+        for t in range(d):
+            if ev_p[t] > 0.0:
+                for i in range(d):
+                    ui = U[i][t] * ev_p[t]
+                    for j in range(i, d):
+                        out[i][j] += ui * U[j][t]
+        for i in range(d):
+            for j in range(i + 1, d):
+                out[j][i] = out[i][j]
+        return out
+
+    for step in range(1, 220):
+        vals = [_f_inner(W, S_mid_f[k]) for k in range(V)]
+        k_star = max(range(V), key=lambda k: vals[k])
+        if vals[k_star] < best_val:
+            best_val = vals[k_star]
+            best_W = [row[:] for row in W]
+        G = S_mid_f[k_star]
+        gn = max(_f_frob(G), 1e-12)
+        eta = 0.5 / (math.sqrt(step) * gn)
+        W = _proj_spectraplex([[W[i][j] - eta * G[i][j] for j in range(d)] for i in range(d)])
+
+    return "psd_matrix", best_W
+
+
+def certify_polytope_psd_exclusion(
+    S_lo_verts_in: Sequence[Sequence[Sequence[Any]]],
+    S_hi_verts_in: Sequence[Sequence[Sequence[Any]]],
+    *,
+    witness_w: Optional[Sequence[Any]] = None,
+    witness_W: Optional[Sequence[Sequence[Any]]] = None,
+    witness_snap_denom: int = 10**6,
+    backend: str = "auto",
+    model_name: str = "unnamed_polytope_psd",
+    cert_path: Optional[str] = None,
+) -> PolytopePsdExclusionResult:
+    """
+    v4.2 Exact Polytope / Simplex PSD-Exclusion Certifier (`FacetEx-PolytopePSD-Cert-v1`).
+
+    Proves in 100% rigorous exact Q that the entire convex hull of interval-enclosed
+    symmetric matrices conv(U_{k=0}^{V-1} [S_lo^(k), S_hi^(k)]) is strictly disjoint
+    from the PSD cone S_+^d, using either:
+      - a rank-1 separating witness w in Q^d (W = w w^T >= 0 automatically), OR
+      - a general PSD separating matrix W in S_+^d (certified W >= 0 via exact LDL^T).
+    If neither witness is supplied, automatically searches for a rank-1 or general
+    spectraplex PSD separating witness!
+    """
+    t0 = time.perf_counter()
+    V = len(S_lo_verts_in)
+    if V == 0 or len(S_hi_verts_in) != V:
+        raise ValueError("S_lo_verts and S_hi_verts must be non-empty of equal length")
+    S_lo_verts = [_mat_frac_exact(S) for S in S_lo_verts_in]
+    S_hi_verts = [_mat_frac_exact(S) for S in S_hi_verts_in]
+    d = len(S_lo_verts[0])
+    for k in range(V):
+        if len(S_lo_verts[k]) != d or len(S_hi_verts[k]) != d:
+            raise ValueError(f"Vertex {k} matrix dimension mismatch")
+        if not _is_symmetric(S_lo_verts[k]) or not _is_symmetric(S_hi_verts[k]):
+            raise ValueError(f"Vertex {k} matrix is not symmetric")
+        for i in range(d):
+            for j in range(i, d):
+                if S_lo_verts[k][i][j] > S_hi_verts[k][i][j]:
+                    raise ValueError(f"Vertex {k} interval invalid at ({i},{j}): lo > hi")
+
+    if witness_w is not None and witness_W is not None:
+        raise ValueError("Specify at most one of witness_w or witness_W")
+
+    w_q = None
+    W_q = None
+    wtype = "rank1"
+
+    if witness_w is not None:
+        wtype = "rank1"
+        w_q = [_to_frac_exact(x) for x in witness_w]
+        if len(w_q) != d:
+            raise ValueError("witness_w length mismatch")
+        W_q = [[w_q[i] * w_q[j] for j in range(d)] for i in range(d)]
+    elif witness_W is not None:
+        wtype = "psd_matrix"
+        W_q = _mat_frac_exact(witness_W)
+        if len(W_q) != d or not _is_symmetric(W_q):
+            raise ValueError("witness_W must be symmetric d x d")
+    else:
+        wtype, raw_wit = _find_polytope_separating_witness_f64(S_lo_verts, S_hi_verts)
+        if wtype == "rank1":
+            w_q = [Fraction(int(round(x * witness_snap_denom)), witness_snap_denom) for x in raw_wit]
+            W_q = [[w_q[i] * w_q[j] for j in range(d)] for i in range(d)]
+        else:
+            # Quantize W and shift diagonal slightly upward to guarantee exact W >= 0
+            W_q = [
+                [Fraction(int(round(raw_wit[i][j] * witness_snap_denom)), witness_snap_denom) for j in range(d)]
+                for i in range(d)
+            ]
+            for i in range(d):
+                for j in range(i + 1, d):
+                    W_q[j][i] = W_q[i][j]
+            # Ensure exact PSD (nudge diagonal by tiny rational eps if quantization created tiny neg eig)
+            chk = certify_psd_ldl(W_q, backend=backend, compute_factors=False)
+            if not chk.is_psd:
+                for p_exp in (6, 5, 4, 3, 2):
+                    eps_q = Fraction(1, 10**p_exp)
+                    W_try = [[W_q[i][j] + (eps_q if i == j else Fraction(0)) for j in range(d)] for i in range(d)]
+                    if certify_psd_ldl(W_try, backend=backend, compute_factors=False).is_psd:
+                        W_q = W_try
+                        break
+
+    W_cert = None
+    if wtype == "psd_matrix":
+        W_cert = certify_psd_ldl(W_q, backend=backend, compute_factors=True)
+        if not W_cert.is_psd:
+            return PolytopePsdExclusionResult(
+                certified=False, d=d, n_vertices=V, witness_type=wtype,
+                witness_W=W_q, W_cert=W_cert,
+                elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+                reason="witness_W_not_psd",
+            )
+
+    ubs = _eval_polytope_vertex_ubs_q(S_lo_verts, S_hi_verts, W_q)
+    max_ub = max(ubs)
+    if max_ub >= 0:
+        return PolytopePsdExclusionResult(
+            certified=False, d=d, n_vertices=V, witness_type=wtype,
+            witness_w=w_q, witness_W=W_q, W_cert=W_cert,
+            vertex_upper_bounds=ubs, max_upper_bound=max_ub,
+            elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+            reason="separation_bound_nonnegative",
+        )
+
+    W_ldl_dict = (
+        {"perm": W_cert.perm, "L": W_cert.L, "D": W_cert.D, "rank": W_cert.rank}
+        if W_cert is not None else None
+    )
+    cert_dict = build_polytope_psd_certificate_dict(
+        S_lo_verts,
+        S_hi_verts,
+        ubs,
+        witness_type=wtype,
+        w=w_q,
+        W=W_q,
+        W_ldl=W_ldl_dict,
+        model_name=model_name,
+    )
+    if cert_path:
+        export_certificate(cert_dict, cert_path)
+
+    return PolytopePsdExclusionResult(
+        certified=True,
+        d=d,
+        n_vertices=V,
+        witness_type=wtype,
+        witness_w=w_q,
+        witness_W=W_q,
+        W_cert=W_cert,
+        vertex_upper_bounds=ubs,
+        max_upper_bound=max_ub,
+        elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+        certificate=cert_dict,
+        reason="certified_polytope_psd_disjoint",
+    )
+
+
+@dataclass
+class PolytopeBatchResult:
+    all_certified: bool
+    n_polytopes: int
+    n_certified: int
+    passed: List[bool]
+    max_upper_bounds: List[Fraction]
+    worst_upper_bound: Fraction
+    elapsed_ms: float
+    c_elapsed_ms: float
+
+
+def certify_polytope_psd_exclusion_batch(
+    d: int,
+    verts_per_poly: int,
+    witnesses: Sequence[Any],
+    S_lo_upper_batch: Sequence[Sequence[Sequence[Any]]],
+    S_hi_upper_batch: Sequence[Sequence[Sequence[Any]]],
+    *,
+    witness_is_rank1: bool = True,
+) -> PolytopeBatchResult:
+    """
+    High-throughput native C11+GMP batch verifier for thousands of interval-matrix
+    polytopes/simplices in a single call to `fx_sdp_certify_polytope_excl_str`.
+
+    Arguments:
+      - `S_lo_upper_batch`, `S_hi_upper_batch`: shape `(B, V, U)` where `U = d*(d+1)//2`
+        holds exact rational/int/float upper-triangular entries `(i <= j)` of each vertex.
+      - `witnesses`: shape `(B, d)` if `witness_is_rank1=True` (guaranteed W = w w^T >= 0),
+        or shape `(B, U)` upper-triangular PSD witness matrices (caller must certify W >= 0).
+    """
+    t0 = time.perf_counter()
+    B = len(witnesses)
+    U = d * (d + 1) // 2
+    if B == 0 or len(S_lo_upper_batch) != B or len(S_hi_upper_batch) != B:
+        raise ValueError("Batch dimensions mismatch")
+
+    def _exact_q_bytes(v: Any) -> bytes:
+        return to_c_qstr(_to_frac_exact(v))
+
+    w_items = [_exact_q_bytes(x) for wb in witnesses for x in wb]
+    expected_w = B * (d if witness_is_rank1 else U)
+    if len(w_items) != expected_w:
+        raise ValueError(f"Expected {expected_w} witness entries, got {len(w_items)}")
+
+    lo_items = [_exact_q_bytes(x) for poly in S_lo_upper_batch for vert in poly for x in vert]
+    hi_items = [_exact_q_bytes(x) for poly in S_hi_upper_batch for vert in poly for x in vert]
+    expected_s = B * verts_per_poly * U
+    if len(lo_items) != expected_s or len(hi_items) != expected_s:
+        raise ValueError(f"Expected {expected_s} interval vertex entries")
+
+    W_arr = (ctypes.c_char_p * len(w_items))(*w_items)
+    lo_arr = (ctypes.c_char_p * len(lo_items))(*lo_items)
+    hi_arr = (ctypes.c_char_p * len(hi_items))(*hi_items)
+    passed_out = (ctypes.c_uint8 * B)()
+    max_hi_ptrs = (ctypes.c_void_p * B)()
+    st = SdpPolytopeStats()
+
+    rc = _lib.fx_sdp_certify_polytope_excl_str(
+        int(d),
+        int(B),
+        int(verts_per_poly),
+        1 if witness_is_rank1 else 0,
+        W_arr,
+        lo_arr,
+        hi_arr,
+        passed_out,
+        max_hi_ptrs,
+        ctypes.byref(st),
+    )
+    if rc != FX_OK:
+        raise RuntimeError(f"fx_sdp_certify_polytope_excl_str failed with rc={rc}")
+
+    ubs = unpack_q_array(max_hi_ptrs, B)
+    passed_list = [bool(passed_out[i]) for i in range(B)]
+    return PolytopeBatchResult(
+        all_certified=(st.n_certified == B),
+        n_polytopes=B,
+        n_certified=int(st.n_certified),
+        passed=passed_list,
+        max_upper_bounds=ubs,
+        worst_upper_bound=max(ubs),
+        elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+        c_elapsed_ms=float(st.elapsed_ms),
+    )

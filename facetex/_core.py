@@ -34,6 +34,10 @@ FX_VSTAT_AT_UP = 2
 FX_VSTAT_FIXED = 3
 FX_VSTAT_FREE = 4
 
+FX_SDP_OK_PSD = 0
+FX_SDP_FAIL_NEG_DIAG = 1
+FX_SDP_FAIL_OFFDIAG_ZERO_DIAG = 2
+
 
 class PlcpStats(ctypes.Structure):
     _fields_ = [
@@ -115,6 +119,30 @@ class SocpStats(ctypes.Structure):
         ("fr_ms", ctypes.c_double),
         ("ipm_ms", ctypes.c_double),
         ("exact_ms", ctypes.c_double),
+    ]
+
+
+class SdpLdlStats(ctypes.Structure):
+    _fields_ = [
+        ("status", ctypes.c_int),
+        ("is_psd", ctypes.c_int),
+        ("is_pd", ctypes.c_int),
+        ("rank", ctypes.c_int),
+        ("used_bareiss", ctypes.c_int),
+        ("fail_reason", ctypes.c_int),
+        ("max_pivot_bits", ctypes.c_int),
+        ("elapsed_ms", ctypes.c_double),
+        ("factor_ms", ctypes.c_double),
+        ("export_ms", ctypes.c_double),
+    ]
+
+
+class SdpPolytopeStats(ctypes.Structure):
+    _fields_ = [
+        ("status", ctypes.c_int),
+        ("n_polytopes", ctypes.c_int),
+        ("n_certified", ctypes.c_int),
+        ("elapsed_ms", ctypes.c_double),
     ]
 
 
@@ -282,6 +310,33 @@ _lib.fx_solve_socp_str.argtypes = [
 ]
 _lib.fx_solve_socp_str.restype = ctypes.c_int
 
+_lib.fx_sdp_certify_psd_ldl_str.argtypes = [
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(SdpLdlStats),
+]
+_lib.fx_sdp_certify_psd_ldl_str.restype = ctypes.c_int
+
+_lib.fx_sdp_certify_polytope_excl_str.argtypes = [
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_char_p),
+    ctypes.POINTER(ctypes.c_uint8),
+    ctypes.POINTER(ctypes.c_void_p),
+    ctypes.POINTER(SdpPolytopeStats),
+]
+_lib.fx_sdp_certify_polytope_excl_str.restype = ctypes.c_int
+
 
 def to_c_qstr(val):
     if isinstance(val, int):
@@ -300,6 +355,13 @@ def to_c_qstr(val):
 def pack_flat_matrix(M):
     items = [to_c_qstr(v) for row in M for v in row]
     arr = (ctypes.c_char_p * len(items))(*items)
+    return arr, items
+
+
+def pack_upper_sym_matrix(M):
+    n = len(M)
+    items = [to_c_qstr(M[i][j]) for i in range(n) for j in range(i, n)]
+    arr = (ctypes.c_char_p * max(1, len(items)))(*(items if items else [b"0"]))
     return arr, items
 
 

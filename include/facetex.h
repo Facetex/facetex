@@ -325,6 +325,66 @@ FX_API int fx_solve_socp_str(
     char **dobj_str_out,             /* exact rational dual objective b^T y */
     fx_socp_stats_t *stats);
 
+/* ============================================================================
+ * ENGINE 6 (v4.2): Native C11+GMP Exact Zero-Square-Root SDP / Interval-SDP /
+ *                  Polytope PSD-Exclusion Certifier
+ *
+ * Uses:
+ *   1. Fraction-Free Symmetric Bareiss O(n^3) Pivoted Congruence LDL^T over Z
+ *      (zero inner-loop GCDs, Markowitz min-degree + bitsize pivoting, automatic
+ *      mpq_t fallback for ultra-wide prime LCMs) -> P^T X P = L diag(D) L^T or
+ *      exact rational separation witness v^T X v < 0.
+ *   2. Exact Rational Interval-Matrix Polytope PSD-Exclusion batch verifier:
+ *      proves conv(U_k [S_lo^(k), S_hi^(k)]) cap S_+^d == empty via exact Q
+ *      inner-product upper bounds max_k sup <W, S_k> < 0.
+ * ========================================================================== */
+#define FX_SDP_OK_PSD                 0
+#define FX_SDP_FAIL_NEG_DIAG          1
+#define FX_SDP_FAIL_OFFDIAG_ZERO_DIAG 2
+
+typedef struct {
+    int    status;           /* FX_OK (0) on valid execution, <0 on invalid arg / alloc */
+    int    is_psd;           /* 1 iff X >= 0 in exact Q */
+    int    is_pd;            /* 1 iff X > 0 in exact Q (is_psd && rank == n) */
+    int    rank;             /* exact rank (when is_psd==1) or failure step k */
+    int    used_bareiss;     /* 1 iff fraction-free Bareiss mpz_t ran, 0 iff mpq_t fallback */
+    int    fail_reason;      /* FX_SDP_OK_PSD / NEG_DIAG / OFFDIAG_ZERO_DIAG */
+    int    max_pivot_bits;   /* max(num_bits, den_bits) among positive pivots D[0..rank-1] */
+    double elapsed_ms;
+    double factor_ms;        /* core exact elimination time (ms) */
+    double export_ms;        /* canonicalization + string export time (ms) */
+} fx_sdp_ldl_stats_t;
+
+FX_API int fx_sdp_certify_psd_ldl_str(
+    int n,
+    const char *const *X_upper_str, /* n*(n+1)/2 upper-triangular entries (i<=j, row-major) */
+    int export_factors,             /* 1: populate perm_out, L_lower_str_out, D_str_out; 0: skip */
+    int *perm_out,                  /* length n (may be NULL if !export_factors) */
+    char **L_lower_str_out,         /* length n*(n-1)/2 strict lower L[i][j] (i>j, row-major) or NULL */
+    char **D_str_out,               /* length n (D[0..n-1]) or NULL */
+    char **witness_v_str_out,       /* length n (populated iff !is_psd), may be NULL */
+    char **vXv_str_out,             /* 1 string (populated iff !is_psd), may be NULL */
+    fx_sdp_ldl_stats_t *stats);
+
+typedef struct {
+    int    status;           /* FX_OK on valid execution */
+    int    n_polytopes;      /* total polytopes checked */
+    int    n_certified;      /* count certified strictly separated (max_hi < 0) */
+    double elapsed_ms;
+} fx_sdp_polytope_stats_t;
+
+FX_API int fx_sdp_certify_polytope_excl_str(
+    int d,
+    int n_polytopes,
+    int verts_per_poly,
+    int witness_is_rank1,           /* 1: W_str has n_polytopes*d vectors w_b; 0: n_polytopes*U upper-tri W_b */
+    const char *const *W_str,
+    const char *const *S_lo_upper_str, /* n_polytopes * verts_per_poly * d*(d+1)/2 */
+    const char *const *S_hi_upper_str, /* n_polytopes * verts_per_poly * d*(d+1)/2 */
+    uint8_t *passed_out,            /* length n_polytopes: 1 iff max_hi < 0 */
+    char **max_hi_str_out,          /* length n_polytopes: exact rational upper bound (or NULL) */
+    fx_sdp_polytope_stats_t *stats);
+
 #ifdef __cplusplus
 }
 #endif

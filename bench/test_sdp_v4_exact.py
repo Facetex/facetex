@@ -23,7 +23,7 @@ from facetex import (
     verify_certificate_dict,
 )
 
-assert facetex.__version__ == "4.0.0", f"Expected 4.0.0, got {facetex.__version__}"
+assert tuple(int(x) for x in facetex.__version__.split(".")[:2]) >= (4, 0), f"Expected >= 4.0, got {facetex.__version__}"
 print(f"Testing FacetEx v{facetex.__version__} exact SDP / SOS / SDP-IFR...")
 
 # 1. Exact O(n^3) zero-sqrt LDL^T positive & negative witnesses

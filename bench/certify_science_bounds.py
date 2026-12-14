@@ -33,6 +33,8 @@ from facetex import (
     certify_sdp_dual_bound,
     certify_sdp_fr_chain,
     certify_sos_polynomial,
+    certify_interval_spectral_ub,
+    certify_polytope_psd_exclusion,
     verify_certificate_file,
 )
 
@@ -454,6 +456,157 @@ print(f"  Exact 8D Gegenbauer coeffs c_0..c_6 = {[str(c) for c in c_geg]} (ALL >
 print(f"  Exact Delsarte ratio f(1)/c_0       = {kissing_bound}  ==>  EXACT PROVEN BOUND: tau_8 <= 240!")
 print(f"  Exact SOS proof of -f(t) >= 0 on [-1, 1/2] via rational parametrization t = (-1 + u^2/2)/(1 + u^2):")
 register(p_e8)
+
+
+# =============================================================================
+# 10. Harmonic Analysis (v4.2 Interval-SDP): k=4 Gaussian "Plurality is Stablest"
+#     Continuous Slab rho in [7/50, 3/20] Region-1 Spectral LMI (DOI: 10.5281/zenodo.25164968)
+# =============================================================================
+banner("10. HARMONIC ANALYSIS (INTERVAL-SDP): k=4 Plurality Slab [7/50, 3/20] Region-1 LMI")
+# Exact conservative rational outer enclosure of the 6x6 FE_UPWARD Slab-4 Region-1 matrix
+# from Henry (2026), DOI: 10.5281/zenodo.25164968 (proving lambda_max(M(rho)) < 1 uniformly
+# over the entire continuous correlation slab rho in [7/50, 3/20]).
+_pl_diag_lo = [
+    Fraction(14094805729, 10**12),
+    Fraction(702837266158, 10**12),
+    Fraction(702837266158, 10**12),
+    Fraction(339319454686, 10**12),
+    Fraction(339319454686, 10**12),
+    Fraction(339319454686, 10**12),
+]
+_pl_diag_hi = [
+    Fraction(14094805730, 10**12),
+    Fraction(702837266159, 10**12),
+    Fraction(702837266159, 10**12),
+    Fraction(339319454689, 10**12),
+    Fraction(339319454689, 10**12),
+    Fraction(339319454689, 10**12),
+]
+_pl_off_eps = Fraction(3, 10**13)
+Mlo_pl = [
+    [_pl_diag_lo[i] if i == j else -_pl_off_eps for j in range(6)]
+    for i in range(6)
+]
+Mhi_pl = [
+    [_pl_diag_hi[i] if i == j else _pl_off_eps for j in range(6)]
+    for i in range(6)
+]
+p_pl_lmi = os.path.join(CERT_DIR, "10_plurality_k4_slab4_region1_interval_lmi.fxcert.json")
+res_pl_lmi = certify_interval_spectral_ub(
+    Mlo_pl, Mhi_pl, theta=Fraction(1),
+    strict=True, pad_mode="auto", snap_bits="auto",
+    model_name="Plurality_k4_Slab4_Region1_IntervalLMI",
+    cert_path=p_pl_lmi,
+)
+assert res_pl_lmi.certified and res_pl_lmi.interval_cert.certified_pd
+print(
+    f"  Certified EXACT Q continuous-slab LMI: I_6 - M(rho) > 0 for ALL rho in [7/50, 3/20] "
+    f"(pad={res_pl_lmi.interval_cert.pad_mode}, snap={res_pl_lmi.interval_cert.snap_bits}b, "
+    f"max_piv={res_pl_lmi.interval_cert.max_pivot_bits}b)"
+)
+register(p_pl_lmi)
+
+
+# =============================================================================
+# 11. Geometric Inequality (v4.2 Polytope-PSD): k=4 Plurality Procrustes 5-Simplex Exclusion
+# =============================================================================
+banner("11. GEOMETRIC INEQUALITY (POLYTOPE-PSD): k=4 Plurality Procrustes 5-Simplex Exclusion")
+# Primary root 5-simplex on S^5 from the k=4 Plurality global exterior proof
+# (DOI: 10.5281/zenodo.25164968), mapped to exact rational interval 3x3 symmetric
+# matrices [S_lo^(k), S_hi^(k)] (k=0..5) via exact squaring-verified 1/sqrt(2,3,6).
+def _inv_sqrt_iv(m_int: int, den: int = 10**8):
+    k = int(math.floor(den / math.sqrt(m_int)))
+    lo, hi = Fraction(k, den), Fraction(k + 1, den)
+    while m_int * lo * lo > 1:
+        k -= 1
+        lo = Fraction(k, den)
+    while m_int * hi * hi < 1:
+        hi = Fraction(hi.numerator + 1, den)
+    assert m_int * lo * lo <= 1 <= m_int * hi * hi
+    return lo, hi
+
+def _iv_mul_q(a, b):
+    ps = (a[0] * b[0], a[0] * b[1], a[1] * b[0], a[1] * b[1])
+    return min(ps), max(ps)
+
+def _iv_add_q(a, b):
+    return a[0] + b[0], a[1] + b[1]
+
+def _iv_neg_q(a):
+    return -a[1], -a[0]
+
+_is2, _is3, _is6 = _inv_sqrt_iv(2), _inv_sqrt_iv(3), _inv_sqrt_iv(6)
+# Exact squaring-verified sqrt(3)/2 = (3/2) * (1/sqrt(3))
+_s3h = (Fraction(3, 2) * _is3[0], Fraction(3, 2) * _is3[1])
+_z = (Fraction(0), Fraction(0))
+_one = (Fraction(1), Fraction(1))
+_mone = (Fraction(-1), Fraction(-1))
+_half = (Fraction(1, 2), Fraction(1, 2))
+_proc_u_verts = [
+    [_is2, _z, _is2, _z, _z, _z],
+    [_z, _z, _one, _z, _z, _z],
+    [_z, _s3h, _half, _z, _z, _z],
+    [_z, _z, _z, _mone, _z, _z],
+    [_z, _z, _z, _z, _one, _z],
+    [_z, _z, _z, _z, _z, _one],
+]
+Slo_proc, Shi_proc = [], []
+for uv in _proc_u_verts:
+    t0 = _iv_mul_q(uv[0], _is3)
+    t1 = _iv_mul_q(uv[1], _is2)
+    t2 = _iv_mul_q(uv[2], _is6)
+    two_t2 = (Fraction(2) * t2[0], Fraction(2) * t2[1])
+    s00 = _iv_add_q(_iv_add_q(t0, t1), t2)
+    s11 = _iv_add_q(_iv_add_q(t0, _iv_neg_q(t1)), t2)
+    s22 = _iv_add_q(t0, _iv_neg_q(two_t2))
+    s01 = _iv_mul_q(uv[3], _is2)
+    s02 = _iv_mul_q(uv[4], _is2)
+    s12 = _iv_mul_q(uv[5], _is2)
+    Slo_proc.append([[s00[0], s01[0], s02[0]], [s01[0], s11[0], s12[0]], [s02[0], s12[0], s22[0]]])
+    Shi_proc.append([[s00[1], s01[1], s02[1]], [s01[1], s11[1], s12[1]], [s02[1], s12[1], s22[1]]])
+
+p_proc = os.path.join(CERT_DIR, "11_plurality_k4_procrustes_simplex_exclusion.fxcert.json")
+res_proc = certify_polytope_psd_exclusion(
+    Slo_proc, Shi_proc,
+    witness_w=[Fraction(-234116, 10**6), Fraction(-322958, 10**6), Fraction(917000, 10**6)],
+    model_name="Plurality_k4_Procrustes_5Simplex_Exclusion",
+    cert_path=p_proc,
+)
+assert res_proc.certified and res_proc.max_upper_bound < 0
+print(
+    f"  Certified EXACT Q 5-simplex exclusion from S_+^3: "
+    f"max_k sup (w^T S(V_k) w) = {float(res_proc.max_upper_bound):.6f} < 0!"
+)
+register(p_proc)
+
+
+# =============================================================================
+# 12. Conic Geometry (v4.2 Polytope-PSD): Rank-2-Only Spectraplex Separation
+# =============================================================================
+banner("12. CONIC GEOMETRY (POLYTOPE-PSD): Rank-2-Only Spectraplex Exclusion (No Rank-1 Witness!)")
+# 4-vertex interval polytope in S^2 where EVERY unit vector w in R^2 gives
+# max_k w^T S_k w >= (3*sqrt(2) - 2)/4 > +0.56 (NO rank-1 separating witness exists!),
+# yet FacetEx v4.2 automatically finds & certifies a rank-2 PSD matrix W >= 0 with <W, S_k> < 0!
+_S2_base = [
+    [[Fraction(1), Fraction(0)], [Fraction(0), Fraction(-2)]],
+    [[Fraction(-2), Fraction(0)], [Fraction(0), Fraction(1)]],
+    [[Fraction(-1, 2), Fraction(3, 2)], [Fraction(3, 2), Fraction(-1, 2)]],
+    [[Fraction(-1, 2), Fraction(-3, 2)], [Fraction(-3, 2), Fraction(-1, 2)]],
+]
+_S2_lo = [[[S[i][j] - Fraction(1, 100) for j in range(2)] for i in range(2)] for S in _S2_base]
+_S2_hi = [[[S[i][j] + Fraction(1, 100) for j in range(2)] for i in range(2)] for S in _S2_base]
+p_rk2 = os.path.join(CERT_DIR, "12_polytope_rank2_spectraplex_exclusion.fxcert.json")
+res_rk2 = certify_polytope_psd_exclusion(
+    _S2_lo, _S2_hi,
+    model_name="Rank2_Only_Spectraplex_Polytope_Exclusion",
+    cert_path=p_rk2,
+)
+assert res_rk2.certified and res_rk2.witness_type == "psd_matrix" and res_rk2.max_upper_bound < 0
+print(
+    f"  Certified EXACT Q rank-2 PSD separation: W >= 0 (rank={res_rk2.W_cert.rank}), "
+    f"max_k sup <W, S_k> = {res_rk2.max_upper_bound} ({float(res_rk2.max_upper_bound):.6f}) < 0!"
+)
+register(p_rk2)
 
 
 # =============================================================================

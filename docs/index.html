@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FacetEx v4.1 — Exact Rational SDP, SOS, SOCP, QP &amp; LP Proof Engine</title>
-  <meta name="description" content="Exact rational optimization and zero-trust mathematical proof certification: #1 on Maros-Meszaros High-Accuracy QP (100% posdef, 87.1% dense), Zero-Sqrt SDP &amp; SOS proofs, 10^400 SDP-IFR &amp; Lorentz-IFR SOCP, Bounded LP, CVXPY/qpsolvers &amp; MPS/QPS/CBF/SDPA." />
+  <title>FacetEx v4.2 — Exact Rational Native C11+GMP Interval-SDP, SOS, SOCP, QP &amp; LP Proof Engine</title>
+  <meta name="description" content="Exact rational optimization and zero-trust mathematical proof certification: Native C11+GMP Bareiss Interval-SDP &amp; Polytope PSD-Exclusion (k=4 Plurality proof audited in 34.4s), #1 Maros-Meszaros High-Accuracy QP, Zero-Sqrt SDP &amp; SOS proofs, 10^400 SDP-IFR &amp; Lorentz-IFR SOCP, Bounded LP, CVXPY/qpsolvers." />
   <style>
     :root {
       --bg: #0b0f17;
@@ -210,7 +210,7 @@
   <div class="wrap nav">
     <a class="brand" href="#">
       <span>FacetEx</span>
-      <span class="brand-badge">v4.1.1</span>
+      <span class="brand-badge">v4.2.0</span>
     </a>
     <nav class="nav-links">
       <a href="#benchmarks">Benchmarks</a>
@@ -227,15 +227,16 @@
 <main class="wrap">
   <!-- HERO -->
   <section class="hero" style="border-top:none;">
-    <div class="pill">C11 + Dynamic LGPL GMP &middot; #1 Maros&ndash;M&eacute;sz&aacute;ros High-Accuracy QP &middot; CVXPY &amp; qpsolvers &middot; MPS/QPS/CBF/SDPA</div>
+    <div class="pill">C11 + Dynamic LGPL GMP &middot; Native Bareiss Interval-SDP &amp; Polytope Exclusion &middot; #1 Maros&ndash;M&eacute;sz&aacute;ros High-Accuracy QP &middot; CVXPY &amp; qpsolvers</div>
     <h1>Exact Rational Optimization &amp; <span class="grad">Zero-Trust Mathematical Proof Certification</span>.</h1>
     <p class="lead">
       Stop trusting silent <code>float64</code> rounding errors or stalled interior-point solvers.
-      <strong>FacetEx v4.1</strong> delivers exact arbitrary-precision (&Qopf;) optimization and SHA-256 zero-trust proofs across
+      <strong>FacetEx v4.2</strong> delivers exact arbitrary-precision (&Qopf;) optimization and SHA-256 zero-trust proofs across
+      <strong>Native C11+GMP Interval-SDP &amp; Polytope PSD-Exclusion</strong> (auditing all 70 continuous-slab LMIs up to 156&times;156 &amp; 8,112 Procrustes 5-simplices of the <em>k</em>=4 &ldquo;Plurality is Stablest&rdquo; proof in <strong>34.4 s</strong> &mdash; <strong>12.3&times;</strong> faster end-to-end, <strong>1.84 s</strong> core Bareiss, <strong>4.55&times;</strong> smaller pivots),
       <strong>Sparse Convex QP</strong> (<strong>100%</strong> on Maros&ndash;M&eacute;sz&aacute;ros <code>dense_posdef</code> &amp; <strong>87.1%</strong> exact &Qopf; on <code>dense</code> at &le;10<sup>&minus;9</sup>),
-      <strong>Zero-Square-Root SDP &amp; Sum-of-Squares (SOS)</strong> (certifying Quantum CHSH to <code>5.05e-13</code>, Lov&aacute;sz &theta;(C<sub>5</sub>), Hilbert 17th Motzkin, Pataki <em>d</em><sub>sing</sub>=3 gaps &amp; 8D <em>E</em><sub>8</sub> Kissing Number &tau;<sub>8</sub>&le;240),
+      <strong>Zero-Square-Root SDP &amp; Sum-of-Squares (SOS)</strong>,
       <strong>10<sup>400</sup> Multi-Scale SDP-IFR &amp; Lorentz-IFR SOCP</strong>, and
-      <strong>Bounded LP</strong> (+1.3% cert overhead on HiGHS at 5,000 vars; 2.2&times;&ndash;9.4&times; faster than SoPlex-Exact) &mdash; with native <strong>CVXPY</strong>, <strong><code>qpsolvers</code></strong>, and <code>.mps</code>/<code>.qps</code>/<code>.cbf</code>/<code>.dat-s</code> (<code>.gz</code>) support.
+      <strong>Bounded LP</strong> (+1.3% cert overhead on HiGHS at 5,000 vars; 2.2&times;&ndash;9.4&times; faster than SoPlex-Exact).
     </p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="#pricing">Commercial Licensing</a>
@@ -319,12 +320,12 @@
         </p>
       </div>
       <div class="card">
-        <span class="tag">NEW IN v4.0 &middot; EXACT SDP, SOS &amp; SDP-IFR</span>
-        <h3>Zero-Sqrt SDP, SOS Proofs &amp; 10<sup>400</sup> Matrix FR</h3>
+        <span class="tag">NEW IN v4.2 &middot; C11+GMP INTERVAL-SDP</span>
+        <h3>Bareiss <em>LDL</em><sup>&top;</sup>, Interval-SDP &amp; Polytope Exclusion</h3>
         <p>
-          <em>O</em>(<em>n</em><sup>3</sup>) zero-<code>sqrt</code> <em>LDL</em><sup>&top;</sup> PSD &amp; Pataki <em>d</em><sub>sing</sub>&le;<em>n</em>&minus;1
-          certification, Peyrl&ndash;Parrilo exact rational Sum-of-Squares (<code>FacetEx-SOS-Cert-v1</code>),
-          and scale-invariant <code>SDP-IFR</code> &amp; <code>Lorentz-IFR</code> across 10<sup>400</sup> dynamic range.
+          Native C11+GMP fraction-free symmetric Bareiss <em>LDL</em><sup>&top;</sup> (0 inner GCDs), adaptive dyadic snapping,
+          Perron&ndash;Frobenius <em>D</em>-scaled Rump/SOS padding (<code>FacetEx-IntervalSDP-Cert-v1</code>), and
+          rank-1 / spectraplex polytope PSD-exclusion (<code>FacetEx-PolytopePSD-Cert-v1</code>, 25&times; faster batch C).
         </p>
       </div>
     </div>
@@ -332,7 +333,7 @@
 
   <!-- BENCHMARKS -->
   <section id="benchmarks">
-    <h2>Reproducible Exact-vs-Exact Benchmarks &amp; Scientific Proofs (v4.1)</h2>
+    <h2>Reproducible Exact-vs-Exact Benchmarks &amp; Scientific Proofs (v4.2)</h2>
     <p class="sub">
       Every FacetEx result is independently checked by the zero-dependency Python <code>fractions.Fraction</code>
       verifier (<code>||Ax &minus; b||<sub>&infin;</sub> = 0</code>, exact zero-<code>sqrt</code> <em>LDL</em><sup>&top;</sup> PSD,
@@ -437,7 +438,23 @@
       </div>
     </div>
 
-    <h3 style="margin:0 0 10px;font-size:1.05rem;">9 Zero-Trust Certified Scientific &amp; Mathematical Bounds (<a href="https://doi.org/10.5281/zenodo.25131088" target="_blank" rel="noopener">Paper 6</a> &middot; <code>bench/science_certs/</code>)</h3>
+    <h3 style="margin:0 0 10px;font-size:1.05rem;">New in v4.2 &mdash; Native C11+GMP Dual-Engine Audit of the <em>k</em>=4 &ldquo;Plurality is Stablest&rdquo; Proof on &rho; &isin; (0, 3/20] (<a href="https://doi.org/10.5281/zenodo.25164968" target="_blank" rel="noopener">Paper 9</a>)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Audit Component (70 LMIs up to 156&times;156 &middot; 8,112 5-Simplices)</th><th>FacetEx v4.1 (Pure-Python)</th><th>FacetEx v4.2 (Native C11+GMP)</th><th>Speedup / Gain</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>All 70 Continuous-Slab LMIs</strong> (core <em>LDL</em><sup>&top;</sup> factorization)</td><td class="num">~210 s</td><td class="win">1.84 s (70/70 Bareiss)</td><td class="win">&gt;100&times; faster core</td></tr>
+          <tr><td><strong>All 70 LMIs</strong> (cert + pack + pure-Python SHA-256 verify)</td><td class="num">413.92 s</td><td class="win">24.91 s (12.67s + 11.75s)</td><td class="win">16.6&times; faster</td></tr>
+          <tr><td><strong>Peak Exact Pivot Bit-Length</strong> (156&times;156 LMI)</td><td class="num">4,194 bits</td><td class="win">921 bits (dyadic + <em>D</em>-SOS)</td><td class="win">4.55&times; smaller pivots</td></tr>
+          <tr><td><strong>8,112 Procrustes-PSD 5-Simplices</strong> (48,672 interval 3&times;3 mats)</td><td class="num">10.34 s</td><td class="win">0.413 s C batch (0 retries)</td><td class="win">25.0&times; faster</td></tr>
+          <tr><td><strong>Full End-to-End Audit</strong> (all 70 LMIs + 8,112 simplices + verify)</td><td class="num">424.26 s</td><td class="win">34.42 s (core cert: 13.97 s)</td><td class="win">12.3&times; end-to-end (30.4&times; core)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin:0 0 10px;font-size:1.05rem;">12 Zero-Trust Certified Scientific &amp; Mathematical Bounds (<a href="https://doi.org/10.5281/zenodo.25131088" target="_blank" rel="noopener">Paper 6</a> &middot; <a href="https://doi.org/10.5281/zenodo.25164968" target="_blank" rel="noopener">Paper 9</a> &middot; <code>bench/science_certs/</code>)</h3>
     <div class="table-wrap">
       <table>
         <thead>
@@ -453,6 +470,9 @@
           <tr><td><strong>Control (SOS):</strong> Global Nonlinear Lyapunov &minus;<em>V&#775;</em> &ge; 0</td><td class="win">Exact &Qopf; SOS identity (5 rational squares)</td><td class="win">0 (exact)</td><td class="win">PASS (SHA-256)</td></tr>
           <tr><td><strong>Degenerate SDP:</strong> Pataki <em>d</em><sub>sing</sub>=3 Duality Gap</td><td class="win">EXACT FR OPT <em>p</em>* = 1 (std dual <em>d</em>* = 0)</td><td class="win">0 (reduced)</td><td class="win">PASS (SHA-256)</td></tr>
           <tr><td><strong>Discrete Geometry:</strong> 8D <em>E</em><sub>8</sub> Kissing Number &tau;<sub>8</sub></td><td class="win">Exact 8D Gegenbauer &ge; 0, &tau;<sub>8</sub> &le; 240 + SOS</td><td class="win">0 (exact)</td><td class="win">PASS (SHA-256)</td></tr>
+          <tr><td><strong>Harmonic Analysis (Interval-SDP):</strong> <em>k</em>=4 Plurality Slab [7/50, 3/20] LMI</td><td class="win">Uniform <em>I</em><sub>6</sub> &minus; <em>M</em>(&rho;) &succ; 0 (10b snap, <em>D</em>-SOS)</td><td class="win">0 (exact slab)</td><td class="win">PASS (SHA-256)</td></tr>
+          <tr><td><strong>Geometric Inequality (Polytope-PSD):</strong> <em>k</em>=4 Plurality 5-Simplex Exclusion</td><td class="win">conv(&cup; [<em>S</em><sub>lo</sub>,<em>S</em><sub>hi</sub>]) &cap; <em>S</em><sub>+</sub><sup>3</sup> = &empty; (&le; &minus;0.0313)</td><td class="win">0 (exact &Qopf;)</td><td class="win">PASS (SHA-256)</td></tr>
+          <tr><td><strong>Conic Geometry (Polytope-PSD):</strong> Rank-2-Only Spectraplex Exclusion</td><td class="win">Auto <em>W</em> &succeq; 0 (rank 2, no rank-1 exists!), &le; &minus;49/100</td><td class="win">0 (exact &Qopf;)</td><td class="win">PASS (SHA-256)</td></tr>
         </tbody>
       </table>
     </div>
@@ -719,14 +739,18 @@
     <h2>Live Zero-Trust Rational Proof Verifier (Runs 100% in Your Browser)</h2>
     <p class="sub">
       Don&rsquo;t trust any solver&mdash;verify the proof witness independently. Load a genuine
-      <code>FacetEx-Cert-v1</code> certificate below, optionally tamper with a digit, and run exact
-      <code>BigInt</code> rational + SHA-256 verification directly in client-side JavaScript.
+      <code>FacetEx-Cert-v1</code>, <code>FacetEx-IntervalSDP-Cert-v1</code>, or <code>FacetEx-PolytopePSD-Cert-v1</code>
+      certificate below (including live proofs from our <em>k</em>=4 Plurality theorem!), optionally tamper with a digit,
+      and run exact <code>BigInt</code> rational + SHA-256 verification directly in client-side JavaScript.
     </p>
     <div class="verifier-grid">
       <div class="verifier-bar">
-        <button class="btn btn-outline btn-sm" onclick="loadSample('avgas_optimal')">Load Netlib avgas.mps (OPTIMAL)</button>
-        <button class="btn btn-outline btn-sm" onclick="loadSample('farkas_infeasible')">Load Farkas Ray (INFEASIBLE)</button>
-        <button class="btn btn-outline btn-sm" onclick="loadSample('recession_unbounded')">Load Recession Ray (UNBOUNDED)</button>
+        <button class="btn btn-outline btn-sm" onclick="loadSample('plurality_interval_lmi')">k=4 Plurality Slab LMI (Interval-SDP)</button>
+        <button class="btn btn-outline btn-sm" onclick="loadSample('plurality_procrustes')">k=4 Plurality 5-Simplex (Polytope-PSD)</button>
+        <button class="btn btn-outline btn-sm" onclick="loadSample('rank2_spectraplex')">Rank-2 Spectraplex (Polytope-PSD)</button>
+        <button class="btn btn-outline btn-sm" onclick="loadSample('avgas_optimal')">Netlib avgas.mps (LP OPTIMAL)</button>
+        <button class="btn btn-outline btn-sm" onclick="loadSample('farkas_infeasible')">Farkas Ray (LP INFEASIBLE)</button>
+        <button class="btn btn-outline btn-sm" onclick="loadSample('recession_unbounded')">Recession Ray (LP UNBOUNDED)</button>
         <button class="btn btn-outline btn-sm" style="border-color:rgba(248,113,113,0.5);color:#fca5a5;" onclick="tamperCert()">Tamper 1 Digit</button>
         <button class="btn btn-primary btn-sm" onclick="runBrowserVerify()">Verify Exact Rational Proof</button>
       </div>
@@ -825,12 +849,33 @@ facetex-verify stair.fxcert.json
       </div>
       <a class="btn btn-outline btn-sm" href="https://doi.org/10.5281/zenodo.25121480" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25121480</a>
     </div>
-    <div class="paper-row" style="border-color:rgba(56,189,248,0.45);">
+    <div class="paper-row">
       <div>
-        <div class="paper-title">Paper 6 (New in v4.0) &mdash; The Algebraic &amp; Geometric Frontier of Real-RAM Semidefinite Programming</div>
+        <div class="paper-title">Paper 6 (v4.0) &mdash; The Algebraic &amp; Geometric Frontier of Real-RAM Semidefinite Programming</div>
         <div class="paper-meta">Kias Henry &middot; 2026 &middot; Single-Cone <em>S</em><sub>3</sub>/<em>S</em><sub>6</sub> Galois Obstructions, PSD Stewart&ndash;Todd Classification, Pataki <em>d</em><sub>sing</sub> &amp; 10<sup>400</sup> <code>SDP-IFR</code></div>
       </div>
-      <a class="btn btn-primary btn-sm" href="https://doi.org/10.5281/zenodo.25131088" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25131088</a>
+      <a class="btn btn-outline btn-sm" href="https://doi.org/10.5281/zenodo.25131088" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25131088</a>
+    </div>
+    <div class="paper-row">
+      <div>
+        <div class="paper-title">Paper 7 (Matrix Quantum Gravity) &mdash; Zero-Trust Exact Rational Certification in Matrix Quantum Gravity</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; 75/75 Exact &Qopf; Certificates, 97.18% of 9D <em>SU</em>(2) Mass Gap &amp; Strict 3D Chiral Emergence</div>
+      </div>
+      <a class="btn btn-outline btn-sm" href="https://doi.org/10.5281/zenodo.25162276" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25162276</a>
+    </div>
+    <div class="paper-row">
+      <div>
+        <div class="paper-title">Paper 8 (MAX-4-CUT, <em>k</em>=4, &rho;=&minus;1/3) &mdash; 4-Candidate Gaussian Simplex Stability at &rho; = &minus;1/3</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; Dual-Engine FE_UPWARD + FacetEx Exact &Qopf; Proof Across All Dimensions &Ropf;<sup><em>n</em></sup></div>
+      </div>
+      <a class="btn btn-outline btn-sm" href="https://doi.org/10.5281/zenodo.25140322" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25140322</a>
+    </div>
+    <div class="paper-row" style="border-color:rgba(56,189,248,0.45);">
+      <div>
+        <div class="paper-title">Paper 9 (New in v4.2) &mdash; 4-Candidate Gaussian &ldquo;Plurality is Stablest&rdquo; for &rho; &isin; (0, 3/20] Across All &Ropf;<sup><em>n</em></sup></div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; 5 Continuous Rational Slabs, 70 LMIs (up to 156&times;156) &amp; 8,112 Procrustes 5-Simplices Audited in 34.4 s by FacetEx v4.2</div>
+      </div>
+      <a class="btn btn-primary btn-sm" href="https://doi.org/10.5281/zenodo.25164968" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25164968</a>
     </div>
   </section>
 
@@ -895,13 +940,16 @@ facetex-verify stair.fxcert.json
 
 <footer>
   <div class="wrap" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;">
-    <div><strong>FacetEx v4.1</strong> &copy; 2026 Kias Henry. Dual-licensed under AGPL-3.0-or-later and Commercial SDK terms.</div>
+    <div><strong>FacetEx v4.2</strong> &copy; 2026 Kias Henry. Dual-licensed under AGPL-3.0-or-later and Commercial SDK terms.</div>
     <div>Dynamically linked to GNU GMP (LGPLv3 &sect;4(d)(1)). <a href="https://github.com/Facetex/facetex" id="gh-footer-link" target="_blank" rel="noopener">GitHub: Facetex/facetex</a></div>
   </div>
 </footer>
 
 <script>
 const SAMPLES = {
+  plurality_interval_lmi: {"format":"FacetEx-IntervalSDP-Cert-v1","status":"CERTIFIED_INTERVAL_PD","problem_sha256":"c0f322c829f6db582d3c7fc9d63f4db14d0e5079de7c3287062bf29e7d4d8225","problem":{"name":"Plurality_k4_Slab4_Region1_IntervalLMI","n":6,"M_lo_upper":["98590519427/100000000000","-3/10000000000000","-3/10000000000000","-3/10000000000000","-3/10000000000000","-3/10000000000000","297162733841/1000000000000","-3/10000000000000","-3/10000000000000","-3/10000000000000","-3/10000000000000","297162733841/1000000000000","-3/10000000000000","-3/10000000000000","-3/10000000000000","660680545311/1000000000000","-3/10000000000000","-3/10000000000000","660680545311/1000000000000","-3/10000000000000","660680545311/1000000000000"],"M_hi_upper":["985905194271/1000000000000","3/10000000000000","3/10000000000000","3/10000000000000","3/10000000000000","3/10000000000000","148581366921/500000000000","3/10000000000000","3/10000000000000","3/10000000000000","3/10000000000000","148581366921/500000000000","3/10000000000000","3/10000000000000","3/10000000000000","330340272657/500000000000","3/10000000000000","3/10000000000000","330340272657/500000000000","3/10000000000000","330340272657/500000000000"]},"witness":{"pad_mode":"d_scaled_gershgorin","M_snap_upper":["1009/1024","0","0","0","0","0","19/64","0","0","0","0","19/64","0","0","0","169/256","0","0","169/256","0","169/256"],"H_ldl":{"perm":[1,2,3,0,4,5],"L_lower":["0","0","0","0","0","0","0","0","0","0","0","0","0","0","0"],"D":["303/1024","303/1024","675/1024","63/64","675/1024","675/1024"],"rank":6},"scaling_d":["179/256","245/128","245/128","1","1","1"],"diag_pad":["1/1024","1/1024","1/1024","1/1024","1/1024","1/1024"]}},
+  plurality_procrustes: {"format":"FacetEx-PolytopePSD-Cert-v1","status":"CERTIFIED_POLYTOPE_PSD_DISJOINT","problem_sha256":"10f562ece73d9186df2fb54be4f14dbb38d778b8995ab2233f5c0aebba6c85c5","problem":{"name":"Plurality_k4_Procrustes_5Simplex_Exclusion","d":3,"n_vertices":6,"S_lo_verts_upper":[["696923417063169/1000000000000000","0","0","696923417063169/1000000000000000","0","-211377508238939/1250000000000000"],["40824829/100000000","0","0","40824829/100000000","0","-4082483/5000000"],["4082482849605721/5000000000000000","0","0","-8164965983759999/20000000000000000","0","-4082483/10000000"],["0","-70710679/100000000","0","0","0","0"],["0","0","35355339/50000000","0","0","0"],["0","0","0","0","35355339/50000000","0"]],"S_hi_verts_upper":[["6969234410612903/10000000000000000","0","0","6969234410612903/10000000000000000","0","-1691019714394791/10000000000000000"],["4082483/10000000","0","0","4082483/10000000","0","-40824829/50000000"],["16329931883759999/20000000000000000","0","0","-2041241374605721/5000000000000000","0","-40824829/100000000"],["0","-35355339/50000000","0","0","0","0"],["0","0","70710679/100000000","0","0","0"],["0","0","0","0","70710679/100000000","0"]]},"witness":{"witness_type":"rank1","vertex_upper_bounds":["-15653492890198270096087417/500000000000000000000000000","-310812859624873037/500000000000000000","-213200081416732046825656901/625000000000000000000000000","-334150535202093549/3125000000000000000","-1897559687515527/6250000000000000","-5235285769111377/12500000000000000"],"max_upper_bound":"-15653492890198270096087417/500000000000000000000000000","w":["-58529/250000","-161479/500000","917/1000"]}},
+  rank2_spectraplex: {"format":"FacetEx-PolytopePSD-Cert-v1","status":"CERTIFIED_POLYTOPE_PSD_DISJOINT","problem_sha256":"c474e24e73d99a9858b4f1da9e7cd841098865f5fdc6ac557cc112a791e66cb3","problem":{"name":"Rank2_Only_Spectraplex_Polytope_Exclusion","d":2,"n_vertices":4,"S_lo_verts_upper":[["99/100","-1/100","-201/100"],["-201/100","-1/100","99/100"],["-51/100","149/100","-51/100"],["-51/100","-151/100","-51/100"]],"S_hi_verts_upper":[["101/100","1/100","-199/100"],["-199/100","1/100","101/100"],["-49/100","151/100","-49/100"],["-49/100","-149/100","-49/100"]]},"witness":{"witness_type":"psd_matrix","vertex_upper_bounds":["-49/100","-49/100","-49/100","-49/100"],"max_upper_bound":"-49/100","W_upper":["1/2","0","1/2"],"W_ldl":{"perm":[0,1],"L_lower":["0"],"D":["1/2","1/2"],"rank":2}}},
   avgas_optimal: {"format":"FacetEx-Cert-v1","status":"OPTIMAL","problem_sha256":"808f0ad12d6ec669392b08ca0ec897f7e924616b950dff4c90b3ef43ba9b6987","problem":{"name":"avgas.mps","m":10,"n":18,"rows":[0,0,0,1,1,1,2,2,2,3,3,3,4,4,4,4,4,5,5,5,5,5,6,6,6,6,7,7,7,7,7,8,8,8,8,8,9,9,9,9],"cols":[0,1,8,2,3,9,4,5,10,6,7,11,0,2,4,6,12,1,3,5,7,13,0,2,6,14,0,2,4,6,15,1,3,5,7,16,1,5,7,17],"vals":["-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","-1","2","1","-1","-1","5","3","-3","-1","-1","1","-1","-3","-5","-1","1","-3","-2","-1"],"b":["-1","-1","-1","-1","-2","-2","0","0","0","0"],"c":["0","-2","-1","-3","-2","-4","-3","-5","0","0","0","0","0","0","0","0","0","0"],"lb":["0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0"],"ub":["1","1","1","1","1","1","1","1",null,null,null,null,null,null,null,null,null,null],"sense_sign":1,"obj_shift":"0"},"witness":{"x":["0","1","3/4","1/4","1/2","1/4","3/4","0","0","0","1/4","1/4","0","1/2","0","0","0","1/4"],"y":["10/3","5/3","0","0","11/8","0","17/12","5/24","4/3","0"],"objective":"-31/4","original_objective":"-31/4"}},
   farkas_infeasible: {"format":"FacetEx-Cert-v1","status":"INFEASIBLE","problem_sha256":"383f88e8d3497836e7a623e4df78735a7c5b4f46318be82a8a323ff20fe3217b","problem":{"name":"infeasible_box_demo","m":2,"n":3,"rows":[0,0,1,1],"cols":[0,1,0,2],"vals":["1","1","1","1"],"b":["10","1"],"c":["1","1","1"],"lb":["0","0","0"],"ub":["2","2",null],"sense_sign":1,"obj_shift":"0"},"witness":{"y_farkas":["1","-1"]}},
   recession_unbounded: {"format":"FacetEx-Cert-v1","status":"UNBOUNDED","problem_sha256":"a17973af770aad5e08cb400ce7f59ae2bc9480f2fb2f4df92dc53ac4e2d99ab9","problem":{"name":"unbounded_ray_demo","m":1,"n":2,"rows":[0,0],"cols":[0,1],"vals":["1","-1"],"b":["1"],"c":["-1","-2"],"lb":["0","0"],"ub":[null,null],"sense_sign":1,"obj_shift":"0"},"witness":{"x0":["1","0"],"ray":["1","1"]}}
@@ -933,15 +981,60 @@ function cmpQ(a, b) { const diff = a.n * b.d - b.n * a.d; return diff < 0n ? -1 
 function sgnQ(a) { return a.n < 0n ? -1 : (a.n > 0n ? 1 : 0); }
 function fmtQ(a) { return a.d === 1n ? a.n.toString() : `${a.n.toString()}/${a.d.toString()}`; }
 
+async function sha256CanonicalObj(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  const buf = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
 async function sha256Problem(prob) {
-  const canonicalObj = {
+  return sha256CanonicalObj({
     b: prob.b, c: prob.c, cols: prob.cols, lb: prob.lb, m: prob.m, n: prob.n,
     obj_shift: prob.obj_shift ?? "0", rows: prob.rows, sense_sign: prob.sense_sign ?? 1,
     ub: prob.ub, vals: prob.vals
-  };
-  const bytes = new TextEncoder().encode(JSON.stringify(canonicalObj));
-  const buf = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  });
+}
+
+function unpackUpperQ(arr, n) {
+  if (arr.length !== n * (n + 1) / 2) throw new Error("Invalid upper-triangular length");
+  const M = Array.from({length: n}, () => Array(n));
+  let idx = 0;
+  for (let i = 0; i < n; i++) {
+    for (let j = i; j < n; j++) {
+      const v = parseQ(arr[idx++]);
+      M[i][j] = v; M[j][i] = v;
+    }
+  }
+  return M;
+}
+
+function checkLdlPsdQ(M, ldl, label) {
+  const n = M.length;
+  const perm = ldl.perm.map(Number);
+  const D = ldl.D.map(parseQ);
+  if (perm.length !== n || D.length !== n) throw new Error(`${label}: bad perm/D length`);
+  const seen = new Set(perm);
+  if (seen.size !== n || perm.some(p => p < 0 || p >= n)) throw new Error(`${label}: invalid perm`);
+  for (let i = 0; i < n; i++) if (sgnQ(D[i]) < 0) throw new Error(`${label}: negative pivot D[${i}]=${fmtQ(D[i])}`);
+  const Ltri = [];
+  let off = 0;
+  for (let i = 0; i < n; i++) {
+    const row = [];
+    for (let j = 0; j < i; j++) row.push(parseQ(ldl.L_lower[off++]));
+    row.push(Q(1n));
+    Ltri.push(row);
+  }
+  const LD = Ltri.map((row, i) => row.map((v, t) => mulQ(v, D[t])));
+  for (let i = 0; i < n; i++) {
+    for (let j = i; j < n; j++) {
+      let rhs = Q(0n);
+      for (let t = 0; t <= i; t++) {
+        if (sgnQ(LD[i][t]) !== 0 && sgnQ(Ltri[j][t]) !== 0) rhs = addQ(rhs, mulQ(LD[i][t], Ltri[j][t]));
+      }
+      if (cmpQ(M[perm[i]][perm[j]], rhs) !== 0) throw new Error(`${label}: P^T M P != L D L^T at (${i},${j})`);
+    }
+  }
+  return D.filter(d => sgnQ(d) > 0).length;
 }
 
 function loadSample(key) {
@@ -953,7 +1046,9 @@ function tamperCert() {
   const el = document.getElementById("cert-json");
   try {
     const cert = JSON.parse(el.value);
-    if (cert.status === "OPTIMAL") cert.witness.objective = "999/1";
+    if (cert.format === "FacetEx-IntervalSDP-Cert-v1") cert.witness.diag_pad ? (cert.witness.diag_pad[0] = "0") : (cert.witness.frobenius_delta = "0");
+    else if (cert.format === "FacetEx-PolytopePSD-Cert-v1") cert.witness.max_upper_bound = "0";
+    else if (cert.status === "OPTIMAL") cert.witness.objective = "999/1";
     else if (cert.status === "INFEASIBLE") cert.witness.y_farkas[0] = "0";
     else if (cert.status === "UNBOUNDED") cert.witness.ray[0] = "0";
     el.value = JSON.stringify(cert, null, 2);
@@ -965,6 +1060,92 @@ async function runBrowserVerify() {
   const out = document.getElementById("verify-result");
   try {
     const cert = JSON.parse(document.getElementById("cert-json").value);
+    if (cert.format === "FacetEx-IntervalSDP-Cert-v1") {
+      const prob = cert.problem;
+      if (window.crypto && crypto.subtle) {
+        const sha = await sha256CanonicalObj({ M_hi_upper: prob.M_hi_upper, M_lo_upper: prob.M_lo_upper, n: prob.n });
+        if (cert.problem_sha256 !== sha) throw new Error(`SHA-256 mismatch! Claimed ${cert.problem_sha256.slice(0,12)} != ${sha.slice(0,12)}`);
+      }
+      const n = prob.n, w = cert.witness;
+      const Mlo = unpackUpperQ(prob.M_lo_upper, n), Mhi = unpackUpperQ(prob.M_hi_upper, n), Msnap = unpackUpperQ(w.M_snap_upper, n);
+      for (let i = 0; i < n; i++) {
+        if (cmpQ(Mlo[i][i], Mhi[i][i]) > 0) throw new Error(`Invalid diagonal interval at ${i}`);
+        if (cmpQ(Msnap[i][i], Mlo[i][i]) > 0) throw new Error(`Unsafe M_snap > M_lo at diagonal ${i}`);
+        for (let j = i + 1; j < n; j++) if (cmpQ(Mlo[i][j], Mhi[i][j]) > 0) throw new Error(`Invalid interval at (${i},${j})`);
+      }
+      const H = Msnap.map(r => r.slice());
+      if (w.pad_mode === "d_scaled_gershgorin") {
+        const dVec = w.scaling_d.map(parseQ), rVec = w.diag_pad.map(parseQ);
+        for (let i = 0; i < n; i++) {
+          if (sgnQ(dVec[i]) <= 0) throw new Error(`scaling_d[${i}] <= 0`);
+          if (sgnQ(rVec[i]) < 0) throw new Error(`diag_pad[${i}] < 0`);
+        }
+        const acc = Array.from({length: n}, () => Q(0n));
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+          const e1 = subQ(Mhi[i][j], Msnap[i][j]), e2 = subQ(Msnap[i][j], Mlo[i][j]);
+          const eij = cmpQ(e1, e2) >= 0 ? e1 : e2;
+          if (sgnQ(eij) > 0) { acc[i] = addQ(acc[i], mulQ(eij, dVec[j])); acc[j] = addQ(acc[j], mulQ(eij, dVec[i])); }
+        }
+        for (let i = 0; i < n; i++) {
+          if (cmpQ(mulQ(rVec[i], dVec[i]), acc[i]) < 0) throw new Error(`D-scaled SOS pad insufficient at row ${i}`);
+          H[i][i] = subQ(H[i][i], rVec[i]);
+        }
+      } else if (w.pad_mode === "frobenius") {
+        const delta = parseQ(w.frobenius_delta);
+        if (sgnQ(delta) < 0) throw new Error("Negative frobenius_delta");
+        let sq = Q(0n);
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+          const e1 = subQ(Mhi[i][j], Msnap[i][j]), e2 = subQ(Msnap[i][j], Mlo[i][j]);
+          const eij = cmpQ(e1, e2) >= 0 ? e1 : e2;
+          if (sgnQ(eij) > 0) sq = addQ(sq, mulQ(Q(2n), mulQ(eij, eij)));
+        }
+        if (cmpQ(mulQ(delta, delta), sq) < 0) throw new Error("Frobenius delta^2 < 2 sum e_ij^2");
+        for (let i = 0; i < n; i++) H[i][i] = subQ(H[i][i], delta);
+      } else throw new Error("Unknown pad_mode: " + w.pad_mode);
+      const rank = checkLdlPsdQ(H, w.H_ldl, "IntervalSDP H");
+      if (cert.status === "CERTIFIED_INTERVAL_PD" && rank !== n) throw new Error(`PD requires rank ${n}, got ${rank}`);
+      out.className = "verify-out verify-pass";
+      out.textContent = `[PASS] VERIFIED INTERVAL-SDP ${cert.status} (${prob.name}) — SHA-256 OK, n=${n}, rank=${rank}, pad=${w.pad_mode}, exact BigInt P^T H P = L D L^T!`;
+      return;
+    }
+    if (cert.format === "FacetEx-PolytopePSD-Cert-v1") {
+      const prob = cert.problem;
+      if (window.crypto && crypto.subtle) {
+        const sha = await sha256CanonicalObj({ S_hi_verts_upper: prob.S_hi_verts_upper, S_lo_verts_upper: prob.S_lo_verts_upper, d: prob.d, n_vertices: prob.n_vertices });
+        if (cert.problem_sha256 !== sha) throw new Error(`SHA-256 mismatch! Claimed ${cert.problem_sha256.slice(0,12)} != ${sha.slice(0,12)}`);
+      }
+      const d = prob.d, V = prob.n_vertices, w = cert.witness;
+      let Wup = [];
+      if (w.witness_type === "rank1") {
+        const wv = w.w.map(parseQ);
+        for (let i = 0; i < d; i++) for (let j = i; j < d; j++) Wup.push(mulQ(wv[i], wv[j]));
+      } else if (w.witness_type === "psd_matrix") {
+        const Wmat = unpackUpperQ(w.W_upper, d);
+        checkLdlPsdQ(Wmat, w.W_ldl, "separating W");
+        for (let i = 0; i < d; i++) for (let j = i; j < d; j++) Wup.push(Wmat[i][j]);
+      } else throw new Error("Unknown witness_type: " + w.witness_type);
+      const claimedUbs = w.vertex_upper_bounds.map(parseQ), claimedMax = parseQ(w.max_upper_bound);
+      let maxQ = null;
+      for (let k = 0; k < V; k++) {
+        let acc = Q(0n), u = 0;
+        for (let i = 0; i < d; i++) for (let j = i; j < d; j++) {
+          const lov = parseQ(prob.S_lo_verts_upper[k][u]), hiv = parseQ(prob.S_hi_verts_upper[k][u]);
+          if (cmpQ(lov, hiv) > 0) throw new Error(`Vertex ${k} lo > hi`);
+          const wij = Wup[u++];
+          if (sgnQ(wij) !== 0) {
+            const t = mulQ(wij, sgnQ(wij) > 0 ? hiv : lov);
+            acc = addQ(acc, i === j ? t : mulQ(Q(2n), t));
+          }
+        }
+        if (cmpQ(acc, claimedUbs[k]) !== 0) throw new Error(`Vertex ${k} upper bound mismatch`);
+        if (sgnQ(acc) >= 0) throw new Error(`Vertex ${k} not separated: ${fmtQ(acc)} >= 0`);
+        if (!maxQ || cmpQ(acc, maxQ) > 0) maxQ = acc;
+      }
+      if (cmpQ(maxQ, claimedMax) !== 0 || sgnQ(maxQ) >= 0) throw new Error("max_upper_bound invalid");
+      out.className = "verify-out verify-pass";
+      out.textContent = `[PASS] VERIFIED POLYTOPE-PSD DISJOINT (${prob.name}) — SHA-256 OK, d=${d}, verts=${V}, type=${w.witness_type}, exact BigInt max <W, S_k> = ${fmtQ(maxQ)} < 0!`;
+      return;
+    }
     if (cert.format !== "FacetEx-Cert-v1") throw new Error("Unknown format: " + cert.format);
     const prob = cert.problem;
     if (window.crypto && crypto.subtle) {
@@ -1062,7 +1243,7 @@ function copyPip(btn) {
   setTimeout(() => btn.textContent = "Copy", 1500);
 }
 
-loadSample("avgas_optimal");
+loadSample("plurality_interval_lmi");
 </script>
 </body>
 </html>

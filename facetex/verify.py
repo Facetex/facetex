@@ -123,6 +123,10 @@ def verify_certificate_dict(cert: dict) -> tuple:
         return verify_sdp_certificate_dict(cert)
     if fmt == "FacetEx-SOS-Cert-v1":
         return verify_sos_certificate_dict(cert)
+    if fmt == "FacetEx-IntervalSDP-Cert-v1":
+        return verify_interval_sdp_certificate_dict(cert)
+    if fmt == "FacetEx-PolytopePSD-Cert-v1":
+        return verify_polytope_psd_certificate_dict(cert)
     if fmt != "FacetEx-Cert-v1":
         return False, f"Unknown certificate format: {fmt}"
 
@@ -797,23 +801,53 @@ def _check_ldl_psd_exact(M, ldl_dict: dict, label: str) -> tuple:
             if M[i][j] != M[j][i]:
                 return False, f"{label}: asymmetric entry at ({i},{j})"
     perm = [int(p) for p in ldl_dict["perm"]]
-    L = _str_to_mat_q(ldl_dict["L"])
     D = [_str_to_q(v) for v in ldl_dict["D"]]
-    if sorted(perm) != list(range(n)) or len(L) != n or len(D) != n:
+    if sorted(perm) != list(range(n)) or len(D) != n:
         return False, f"{label}: invalid LDL dimensions/permutation"
     for i in range(n):
         if D[i] < 0:
             return False, f"{label}: negative diagonal pivot D[{i}] = {D[i]}"
-        if L[i][i] != 1:
-            return False, f"{label}: L[{i}][{i}] != 1"
-        for j in range(i + 1, n):
-            if L[i][j] != 0:
-                return False, f"{label}: L not lower triangular at ({i},{j})"
+
+    if "L_lower" in ldl_dict:
+        L_low_raw = ldl_dict["L_lower"]
+        if len(L_low_raw) != n * (n - 1) // 2:
+            return False, f"{label}: invalid L_lower length {len(L_low_raw)}"
+        L_tri = []
+        off = 0
+        for i in range(n):
+            row_i = [_str_to_q(L_low_raw[off + j]) for j in range(i)]
+            row_i.append(Fraction(1))
+            off += i
+            L_tri.append(row_i)
+    else:
+        L = _str_to_mat_q(ldl_dict["L"])
+        if len(L) != n:
+            return False, f"{label}: invalid L dimension"
+        L_tri = []
+        for i in range(n):
+            if len(L[i]) != n or L[i][i] != 1:
+                return False, f"{label}: L[{i}][{i}] != 1"
+            for j in range(i + 1, n):
+                if L[i][j] != 0:
+                    return False, f"{label}: L not lower triangular at ({i},{j})"
+            L_tri.append(L[i][: i + 1])
+
+    # Exact triangular multiplication P^T M P == L diag(D) L^T (exploits L[i][t] == 0 for t > i)
+    LD = [[L_tri[i][t] * D[t] for t in range(i + 1)] for i in range(n)]
     for i in range(n):
+        LDi = LD[i]
+        pi = perm[i]
+        Mpi = M[pi]
         for j in range(i, n):
-            lhs = M[perm[i]][perm[j]]
-            rhs = sum((L[i][t] * D[t] * L[j][t] for t in range(n)), Fraction(0))
-            if lhs != rhs:
+            Lj = L_tri[j]
+            rhs = Fraction(0)
+            for t in range(i + 1):
+                a = LDi[t]
+                if a != 0:
+                    b = Lj[t]
+                    if b != 0:
+                        rhs += a * b
+            if Mpi[perm[j]] != rhs:
                 return False, f"{label}: P^T M P != L D L^T at ({i},{j})"
     return True, "ok"
 
@@ -1197,6 +1231,325 @@ def verify_sos_certificate_dict(cert: dict) -> tuple:
         True,
         f"VERIFIED EXACT SOS (p(x) >= {w['lower_bound']} = {_q_approx_str(gamma, '.12g')}, "
         f"terms={len(w['sos_terms'])}, sha256={expected_sha[:12]})",
+    )
+
+
+# =============================================================================
+# FacetEx-IntervalSDP-Cert-v1 & FacetEx-PolytopePSD-Cert-v1 (v4.2)
+# =============================================================================
+
+def _pack_upper_q_str(M) -> list:
+    n = len(M)
+    return [_q_to_str(M[i][j]) for i in range(n) for j in range(i, n)]
+
+
+def _unpack_upper_str_q(arr: list, n: int):
+    if len(arr) != n * (n + 1) // 2:
+        raise ValueError(f"Expected {n * (n + 1) // 2} upper-triangular entries, got {len(arr)}")
+    M = [[Fraction(0)] * n for _ in range(n)]
+    idx = 0
+    for i in range(n):
+        for j in range(i, n):
+            v = _str_to_q(arr[idx])
+            M[i][j] = M[j][i] = v
+            idx += 1
+    return M
+
+
+def _serialize_ldl_compact(ldl: dict) -> dict:
+    L = ldl["L"]
+    n = len(ldl["D"])
+    L_lower = [_q_to_str(L[i][j]) for i in range(1, n) for j in range(i)]
+    return {
+        "perm": [int(p) for p in ldl["perm"]],
+        "L_lower": L_lower,
+        "D": [_q_to_str(v) for v in ldl["D"]],
+        "rank": int(ldl["rank"]),
+    }
+
+
+def compute_interval_sdp_problem_sha256(problem_dict: dict) -> str:
+    canonical = json.dumps(
+        {
+            "n": int(problem_dict["n"]),
+            "M_lo_upper": problem_dict["M_lo_upper"],
+            "M_hi_upper": problem_dict["M_hi_upper"],
+        },
+        separators=(",", ":"),
+        sort_keys=True,
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def build_interval_sdp_certificate_dict(
+    M_lo,
+    M_hi,
+    M_snap,
+    H_ldl: dict,
+    *,
+    pad_mode: str,
+    scaling_d=None,
+    diag_pad=None,
+    frobenius_delta: Fraction = None,
+    strict_pd: bool = True,
+    model_name: str = "unnamed_interval_sdp",
+) -> dict:
+    n = len(M_lo)
+    prob = {
+        "name": model_name,
+        "n": int(n),
+        "M_lo_upper": _pack_upper_q_str(M_lo),
+        "M_hi_upper": _pack_upper_q_str(M_hi),
+    }
+    witness = {
+        "pad_mode": pad_mode,
+        "M_snap_upper": _pack_upper_q_str(M_snap),
+        "H_ldl": _serialize_ldl_compact(H_ldl),
+    }
+    if pad_mode == "d_scaled_gershgorin":
+        witness["scaling_d"] = [_q_to_str(v) for v in scaling_d]
+        witness["diag_pad"] = [_q_to_str(v) for v in diag_pad]
+    elif pad_mode == "frobenius":
+        witness["frobenius_delta"] = _q_to_str(frobenius_delta)
+    else:
+        raise ValueError(f"Unsupported interval pad_mode: {pad_mode}")
+
+    status = "CERTIFIED_INTERVAL_PD" if strict_pd else "CERTIFIED_INTERVAL_PSD"
+    return {
+        "format": "FacetEx-IntervalSDP-Cert-v1",
+        "status": status,
+        "problem_sha256": compute_interval_sdp_problem_sha256(prob),
+        "problem": prob,
+        "witness": witness,
+    }
+
+
+def verify_interval_sdp_certificate_dict(cert: dict) -> tuple:
+    """
+    Zero-trust independent verifier for `FacetEx-IntervalSDP-Cert-v1`:
+    Proves in pure exact Fraction arithmetic (ZERO floats, ZERO square roots!) that
+    EVERY symmetric matrix M with M_lo <= M <= M_hi entrywise satisfies M >= 0 (or M > 0).
+    """
+    if cert.get("format") != "FacetEx-IntervalSDP-Cert-v1":
+        return False, f"Unknown IntervalSDP certificate format: {cert.get('format')}"
+    status = cert.get("status")
+    if status not in ("CERTIFIED_INTERVAL_PD", "CERTIFIED_INTERVAL_PSD"):
+        return False, f"Unknown IntervalSDP status: {status}"
+    prob = cert["problem"]
+    expected_sha = compute_interval_sdp_problem_sha256(prob)
+    if cert.get("problem_sha256") != expected_sha:
+        return False, "SHA-256 integrity mismatch (IntervalSDP problem payload altered)"
+
+    n = int(prob["n"])
+    try:
+        M_lo = _unpack_upper_str_q(prob["M_lo_upper"], n)
+        M_hi = _unpack_upper_str_q(prob["M_hi_upper"], n)
+        w = cert["witness"]
+        M_snap = _unpack_upper_str_q(w["M_snap_upper"], n)
+    except Exception as exc:
+        return False, f"Invalid IntervalSDP upper-triangular data: {exc}"
+
+    for i in range(n):
+        if M_lo[i][i] > M_hi[i][i]:
+            return False, f"Invalid interval at diagonal ({i},{i}): lo > hi"
+        if M_snap[i][i] > M_lo[i][i]:
+            return False, f"Unsafe diagonal snap at ({i},{i}): M_snap > M_lo"
+        for j in range(i + 1, n):
+            if M_lo[i][j] > M_hi[i][j]:
+                return False, f"Invalid interval at ({i},{j}): lo > hi"
+
+    pad_mode = w.get("pad_mode")
+    H = [[M_snap[i][j] for j in range(n)] for i in range(n)]
+
+    if pad_mode == "d_scaled_gershgorin":
+        d_vec = [_str_to_q(v) for v in w["scaling_d"]]
+        r_vec = [_str_to_q(v) for v in w["diag_pad"]]
+        if len(d_vec) != n or len(r_vec) != n:
+            return False, "scaling_d / diag_pad dimension mismatch"
+        for i in range(n):
+            if d_vec[i] <= 0:
+                return False, f"Non-positive scaling weight d[{i}] = {d_vec[i]}"
+            if r_vec[i] < 0:
+                return False, f"Negative diagonal pad r[{i}] = {r_vec[i]}"
+        # Check exact SOS inequality: r_i * d_i >= sum_{j != i} e_ij * d_j
+        row_acc = [Fraction(0)] * n
+        for i in range(n):
+            for j in range(i + 1, n):
+                e1 = M_hi[i][j] - M_snap[i][j]
+                e2 = M_snap[i][j] - M_lo[i][j]
+                eij = e1 if e1 >= e2 else e2
+                if eij > 0:
+                    row_acc[i] += eij * d_vec[j]
+                    row_acc[j] += eij * d_vec[i]
+        for i in range(n):
+            if r_vec[i] * d_vec[i] < row_acc[i]:
+                return False, f"D-scaled Rump/SOS diagonal pad insufficient at row {i}"
+            H[i][i] -= r_vec[i]
+    elif pad_mode == "frobenius":
+        delta_f = _str_to_q(w["frobenius_delta"])
+        if delta_f < 0:
+            return False, f"Negative frobenius_delta = {delta_f}"
+        err_sq = Fraction(0)
+        for i in range(n):
+            for j in range(i + 1, n):
+                e1 = M_hi[i][j] - M_snap[i][j]
+                e2 = M_snap[i][j] - M_lo[i][j]
+                eij = e1 if e1 >= e2 else e2
+                if eij > 0:
+                    err_sq += Fraction(2) * eij * eij
+        if delta_f * delta_f < err_sq:
+            return False, "Frobenius pad delta^2 < 2 * sum_{i<j} e_ij^2"
+        for i in range(n):
+            H[i][i] -= delta_f
+    else:
+        return False, f"Unknown IntervalSDP pad_mode: {pad_mode}"
+
+    ok, msg = _check_ldl_psd_exact(H, w["H_ldl"], "IntervalSDP H")
+    if not ok:
+        return False, msg
+    D = [_str_to_q(v) for v in w["H_ldl"]["D"]]
+    rank = sum(1 for v in D if v > 0)
+    if status == "CERTIFIED_INTERVAL_PD" and rank != n:
+        return False, f"CERTIFIED_INTERVAL_PD requires full rank {n}, got {rank}"
+    return (
+        True,
+        f"VERIFIED INTERVAL SDP {status} (n={n}, rank={rank}, pad={pad_mode}, sha256={expected_sha[:12]})",
+    )
+
+
+def compute_polytope_psd_problem_sha256(problem_dict: dict) -> str:
+    canonical = json.dumps(
+        {
+            "d": int(problem_dict["d"]),
+            "n_vertices": int(problem_dict["n_vertices"]),
+            "S_lo_verts_upper": problem_dict["S_lo_verts_upper"],
+            "S_hi_verts_upper": problem_dict["S_hi_verts_upper"],
+        },
+        separators=(",", ":"),
+        sort_keys=True,
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def build_polytope_psd_certificate_dict(
+    S_lo_verts,
+    S_hi_verts,
+    vertex_upper_bounds: list,
+    *,
+    witness_type: str,
+    w=None,
+    W=None,
+    W_ldl: dict = None,
+    model_name: str = "unnamed_polytope_psd",
+) -> dict:
+    V = len(S_lo_verts)
+    d = len(S_lo_verts[0])
+    prob = {
+        "name": model_name,
+        "d": int(d),
+        "n_vertices": int(V),
+        "S_lo_verts_upper": [_pack_upper_q_str(S) for S in S_lo_verts],
+        "S_hi_verts_upper": [_pack_upper_q_str(S) for S in S_hi_verts],
+    }
+    witness = {
+        "witness_type": witness_type,
+        "vertex_upper_bounds": [_q_to_str(q) for q in vertex_upper_bounds],
+        "max_upper_bound": _q_to_str(max(vertex_upper_bounds)),
+    }
+    if witness_type == "rank1":
+        witness["w"] = [_q_to_str(v) for v in w]
+    elif witness_type == "psd_matrix":
+        witness["W_upper"] = _pack_upper_q_str(W)
+        witness["W_ldl"] = _serialize_ldl_compact(W_ldl)
+    else:
+        raise ValueError(f"Unsupported polytope witness_type: {witness_type}")
+
+    return {
+        "format": "FacetEx-PolytopePSD-Cert-v1",
+        "status": "CERTIFIED_POLYTOPE_PSD_DISJOINT",
+        "problem_sha256": compute_polytope_psd_problem_sha256(prob),
+        "problem": prob,
+        "witness": witness,
+    }
+
+
+def verify_polytope_psd_certificate_dict(cert: dict) -> tuple:
+    """
+    Zero-trust independent verifier for `FacetEx-PolytopePSD-Cert-v1`:
+    Proves in pure exact Fraction arithmetic (ZERO floats, ZERO square roots!) that
+    conv(U_k [S_lo^(k), S_hi^(k)]) cap S_+^d == empty via W >= 0 and max_k sup <W, S_k> < 0.
+    """
+    if cert.get("format") != "FacetEx-PolytopePSD-Cert-v1":
+        return False, f"Unknown PolytopePSD certificate format: {cert.get('format')}"
+    if cert.get("status") != "CERTIFIED_POLYTOPE_PSD_DISJOINT":
+        return False, f"Unknown PolytopePSD status: {cert.get('status')}"
+    prob = cert["problem"]
+    expected_sha = compute_polytope_psd_problem_sha256(prob)
+    if cert.get("problem_sha256") != expected_sha:
+        return False, "SHA-256 integrity mismatch (PolytopePSD problem payload altered)"
+
+    d = int(prob["d"])
+    V = int(prob["n_vertices"])
+    U = d * (d + 1) // 2
+    if d <= 0 or V <= 0 or len(prob["S_lo_verts_upper"]) != V or len(prob["S_hi_verts_upper"]) != V:
+        return False, "Invalid PolytopePSD vertex dimensions"
+
+    w = cert["witness"]
+    wtype = w.get("witness_type")
+    if wtype == "rank1":
+        wv = [_str_to_q(x) for x in w["w"]]
+        if len(wv) != d:
+            return False, "Rank-1 witness vector length mismatch"
+        W_upper = [wv[i] * wv[j] for i in range(d) for j in range(i, d)]
+    elif wtype == "psd_matrix":
+        try:
+            W_mat = _unpack_upper_str_q(w["W_upper"], d)
+        except Exception as exc:
+            return False, f"Invalid W_upper: {exc}"
+        ok_w, msg_w = _check_ldl_psd_exact(W_mat, w["W_ldl"], "separating W")
+        if not ok_w:
+            return False, msg_w
+        W_upper = [W_mat[i][j] for i in range(d) for j in range(i, d)]
+    else:
+        return False, f"Unknown PolytopePSD witness_type: {wtype}"
+
+    claimed_ubs = [_str_to_q(x) for x in w["vertex_upper_bounds"]]
+    claimed_max = _str_to_q(w["max_upper_bound"])
+    if len(claimed_ubs) != V:
+        return False, "vertex_upper_bounds length mismatch"
+
+    max_q = None
+    for k in range(V):
+        lo_k = prob["S_lo_verts_upper"][k]
+        hi_k = prob["S_hi_verts_upper"][k]
+        if len(lo_k) != U or len(hi_k) != U:
+            return False, f"Vertex {k} upper-tri length mismatch"
+        acc = Fraction(0)
+        u = 0
+        for i in range(d):
+            for j in range(i, d):
+                lo_v = _str_to_q(lo_k[u])
+                hi_v = _str_to_q(hi_k[u])
+                if lo_v > hi_v:
+                    return False, f"Invalid interval at vertex {k} entry ({i},{j}): lo > hi"
+                wij = W_upper[u]
+                if wij != 0:
+                    term = wij * (hi_v if wij > 0 else lo_v)
+                    acc += term if i == j else Fraction(2) * term
+                u += 1
+        if acc != claimed_ubs[k]:
+            return False, f"Vertex {k} upper bound mismatch: computed {acc} != claimed {claimed_ubs[k]}"
+        if acc >= 0:
+            return False, f"Separation failed at vertex {k}: sup <W, S_k> = {acc} >= 0"
+        if max_q is None or acc > max_q:
+            max_q = acc
+
+    if max_q != claimed_max or max_q >= 0:
+        return False, f"max_upper_bound invalid: computed {max_q}, claimed {claimed_max}"
+    return (
+        True,
+        f"VERIFIED POLYTOPE PSD EXCLUSION (d={d}, verts={V}, type={wtype}, "
+        f"max_ub={_q_approx_str(max_q)}, sha256={expected_sha[:12]})",
     )
 
 

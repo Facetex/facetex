@@ -81,6 +81,12 @@ from .verify import (
     compute_sos_problem_sha256,
     build_sos_certificate_dict,
     verify_sos_certificate_dict,
+    compute_interval_sdp_problem_sha256,
+    build_interval_sdp_certificate_dict,
+    verify_interval_sdp_certificate_dict,
+    compute_polytope_psd_problem_sha256,
+    build_polytope_psd_certificate_dict,
+    verify_polytope_psd_certificate_dict,
 )
 from .socp import (
     SocpResult,
@@ -101,12 +107,20 @@ from .sdp_exact import (
     SdpCertResult,
     SosCertResult,
     MultiScaleSdpResult,
+    IntervalPsdCertResult,
+    IntervalSpectralUbResult,
+    PolytopePsdExclusionResult,
+    PolytopeBatchResult,
     certify_psd_ldl,
     nt_ipm_sdp_f64,
     certify_sdp_dual_bound,
     certify_sdp_fr_chain,
     certify_sos_polynomial,
     solve_sdp_multiscale,
+    certify_interval_psd,
+    certify_interval_spectral_ub,
+    certify_polytope_psd_exclusion,
+    certify_polytope_psd_exclusion_batch,
 )
 from .adapters import (
     certify_highs_bounded,
@@ -133,7 +147,7 @@ from .robust import (
     select_best_k_portfolio,
 )
 
-__version__ = "4.1.1"
+__version__ = "4.2.0"
 
 
 @dataclass

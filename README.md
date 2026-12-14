@@ -1,6 +1,6 @@
-# FacetEx v4.1 — Exact Rational Conic, SDP, Sum-of-Squares (SOS), QP & LP Proof Engine
+# FacetEx v4.2 — Exact Rational Conic, Native C11+GMP Interval-SDP, SOS, QP & LP Proof Engine
 
-**FacetEx v4.1** is an exact rational optimization and zero-trust mathematical proof-certification SDK spanning **Semidefinite Programming (`SDP-IFR` & Zero-Sqrt $LDL^\top$)**, **Sum-of-Squares (`SOS`) Global Polynomial Certification**, **Facial-Reduction & $10^{400}$ Multi-Scale `Lorentz-IFR` SOCP**, **Bounded LP**, **Sparse Convex QP**, **Fat-Tail Robust Regression & Exact Best-$K$ Selection**, **Exact $P$-Matrix LCP**, and **$\Delta$-Modular ILP**, with native **`.mps`, `.qps`, `.lp`, `.cbf`, SDPA `.dat-s`/`.dat` (+ `.gz`)** readers and a drop-in **`qpsolvers`** adapter.
+**FacetEx v4.2** is an exact rational optimization and zero-trust mathematical proof-certification SDK spanning **Native C11+GMP Semidefinite Programming (Fraction-Free Bareiss $LDL^\top$, Continuous-Parameter Interval-SDP & Polytope PSD-Exclusion, `SDP-IFR`)**, **Sum-of-Squares (`SOS`) Global Polynomial Certification**, **Facial-Reduction & $10^{400}$ Multi-Scale `Lorentz-IFR` SOCP**, **Bounded LP**, **Sparse Convex QP**, **Fat-Tail Robust Regression & Exact Best-$K$ Selection**, **Exact $P$-Matrix LCP**, and **$\Delta$-Modular ILP**, with native **`.mps`, `.qps`, `.lp`, `.cbf`, SDPA `.dat-s`/`.dat` (+ `.gz`)** readers and drop-in **`qpsolvers` / `CVXPY`** adapters.
 
 ## Key Capabilities
 
@@ -21,8 +21,27 @@
    - **Rigorous Dual-Bound & Pataki Facial-Reduction Certification (`certify_sdp_dual_bound`, `certify_sdp_fr_chain`):** Converts floating-point SDP solutions into 100% rigorous zero-float-error exact $\mathbb{Q}$ upper/lower bounds (`5.05e-13` on Quantum CHSH, `2.02e-10` on NPA `1+AB` Tilted CHSH, `3.22e-13` on Lovász $`\vartheta(C_5)`$, exact `gap = 0` on Petersen $`\vartheta(P_{10})=4`$) and resolves Pataki high-singularity-degree ($`d_{\mathrm{sing}} \le n-1`$) positive-duality-gap and weakly infeasible SDPs where direct `float64` NT-IPM silently returns 100%-wrong false optima.
    - **Exact Rational Sum-of-Squares (`certify_sos_polynomial`):** Peyrl–Parrilo minimum-norm orthogonal rational Gram projection + exact zero-sqrt $LDL^\top$ yields explicit human-checkable identities $`p(x) - \gamma \equiv \sum_k d_k q_k(x)^2`$ ($`d_k \in \mathbb{Q}_{>0},\; q_k \in \mathbb{Q}[x]`$) verified term-by-term over $\mathbb{Q}$.
    - **Scale-Invariant Multi-Block `SDP-IFR` (`solve_sdp_multiscale`):** Strictly spread-invariant `24` Newton steps across $10^{10}$–$10^{300}$ (`EXACT_Q`), exact non-Lorentz $`(\mathbb{S}_+^3)^4`$ at $10^{150}$, and $10^{400}$-spread hybrids coupled to non-solvable $`S_6`$ $`\mathbb{S}_+^3`$ cores.
-6. **Zero-Trust Proof Certificates (`facetex-verify`, `facetex/verify.py`, `bench/verify_fxcert_sdp_standalone.py`):** Exports SHA-256 tamper-evident JSON certificates (`FacetEx-Cert-v1`, `FacetEx-QP-Cert-v1`, `FacetEx-SOCP-Cert-v1`, `FacetEx-SDP-Cert-v1`, `FacetEx-SOS-Cert-v1`) independently verified by pure-Python `fractions.Fraction` auditors with zero C/DLL/solver dependencies (including a 200-line standalone zero-dependency referee script).
-7. **Specialized Exact Engines & LGPLv3 Packaging:** Extreme $10^{16}$–$10^{200}$ Multi-Scale LP (`src/fx_lp.c`), Exact $P$-Matrix LCP (`src/fx_plcp.c`), Exact $\Delta$-Modular ILP (`src/fx_ilp.c`), and dynamically linked GNU GMP (`libgmp-10.dll` / `libgmp.so.10`) with cross-platform CI.
+6. **Zero-Trust Proof Certificates (`facetex-verify`, `facetex/verify.py`, `bench/verify_fxcert_sdp_standalone.py`):** Exports SHA-256 tamper-evident JSON certificates (`FacetEx-Cert-v1`, `FacetEx-QP-Cert-v1`, `FacetEx-SOCP-Cert-v1`, `FacetEx-SDP-Cert-v1`, `FacetEx-SOS-Cert-v1`, `FacetEx-IntervalSDP-Cert-v1`, `FacetEx-PolytopePSD-Cert-v1`) independently verified by pure-Python `fractions.Fraction` auditors with zero C/DLL/solver dependencies (including a standalone zero-dependency referee script).
+7. **New in v4.2 — Native C11+GMP Interval-SDP & Polytope PSD-Exclusion (`src/fx_sdp.c`, `FacetEx-IntervalSDP-Cert-v1`, `FacetEx-PolytopePSD-Cert-v1`):**
+   - **Fraction-Free Symmetric Bareiss $O(n^3)$ $LDL^\top$ (`fx_sdp_certify_psd_ldl_str`):** Zero inner-loop GCDs over $\mathbb{Z}$ with Markowitz min-degree + bitsize pivoting and automatic `mpq_t` fallback for ultra-wide prime LCMs.
+   - **Continuous-Parameter Interval-Matrix PSD Certification (`certify_interval_psd`, `certify_interval_spectral_ub`):** Margin-aware adaptive dyadic snapping, exact asymmetric diagonal flooring, and relative-diagonal Perron–Frobenius $D$-scaled Rump/SOS diagonal padding (strictly dominating unscaled Gershgorin and Frobenius on multi-scale matrices, with zero square roots!).
+   - **Polytope / Simplex PSD-Exclusion (`certify_polytope_psd_exclusion`, `certify_polytope_psd_exclusion_batch`):** Certifies $`\mathrm{conv}(\bigcup_k [S_{\mathrm{lo}}^{(k)}, S_{\mathrm{hi}}^{(k)}]) \cap \mathbb{S}_+^d = \emptyset`$ using rank-1 ($w w^\top$) or automatically discovered higher-rank spectraplex PSD witnesses ($W \succeq 0$), plus high-throughput native C11+GMP batch verification.
+8. **Specialized Exact Engines & LGPLv3 Packaging:** Extreme $10^{16}$–$10^{200}$ Multi-Scale LP (`src/fx_lp.c`), Exact $P$-Matrix LCP (`src/fx_plcp.c`), Exact $\Delta$-Modular ILP (`src/fx_ilp.c`), and dynamically linked GNU GMP (`libgmp-10.dll` / `libgmp.so.10`) with cross-platform CI.
+
+---
+
+## New in v4.2 — Real-World Open-Problem Proof Audit: 4-Candidate "Plurality is Stablest" on $\rho \in (0, 3/20]$
+
+Reproduced in `bench/benchmark_plurality_k4_v42.py` (`bench/results_plurality_k4_v42.json`) re-auditing all **70 spectral LMIs** (5 contiguous rational slabs covering $\rho \in (0, 3/20]$, orders `3×3` up to `156×156`) and all **8,112 Procrustes-PSD 5-simplices** (`48,672` interval $3 \times 3$ matrices) from [Henry (2026), DOI: 10.5281/zenodo.25164968](https://doi.org/10.5281/zenodo.25164968):
+
+| Metric (Full $k=4$ Plurality Dual-Engine Audit) | FacetEx v4.1 (Pure-Python `Fraction`) | FacetEx v4.2 (Native C11+GMP Bareiss) | Speedup / Improvement |
+|---|---:|---:|---:|
+| **All 70 LMIs C Bareiss $LDL^\top$ core** | ~210 s (pure Python) | **1.839 s** (`70/70 PASS`) | **>100× faster core** |
+| **All 70 LMIs cert + pack + pure-Python SHA-256 verify** | 413.92 s | **24.91 s** (`12.67s` cert + `11.75s` verify) | **16.6× faster** |
+| **Peak exact rational pivot bit-length (`156×156`)** | 4,194 bits | **921 bits** (dyadic snap + $D$-scaled SOS) | **4.55× smaller pivots** |
+| **All 8,112 Procrustes-PSD 5-simplices (core batch)** | 10.34 s | **0.413 s** (`8,112/8,112`, `0` retries) | **25.0× faster** |
+| **Total end-to-end audit (incl. all pure-Python verifications)** | 424.26 s | **34.42 s** (core cert: `13.97 s`) | **12.3× end-to-end (`30.4×` core)** |
+| **Exact $\mathbb{Q}$ slab budget slack (Slabs 1–4)** | `0.001867–0.002257` | **`0.001874–0.002273`** (`70/70` $D$-scaled) | **Strictly tighter on all 4 slabs** |
 
 ---
 
@@ -48,7 +67,7 @@ Reproduced in `bench/benchmark_maros_meszaros.py` (full report in [`bench/MAROS_
 
 ## Certified Mathematical & Scientific Proofs (`bench/science_certs/`)
 
-Reproduced in `bench/certify_science_bounds.py` and independently audited (`9/9 PASS`) by the standalone zero-dependency referee script `bench/verify_fxcert_sdp_standalone.py`:
+Reproduced in `bench/certify_science_bounds.py` and independently audited (`12/12 PASS`) by the standalone zero-dependency referee script `bench/verify_fxcert_sdp_standalone.py`:
 
 | # | Domain / Theorem | Certified Exact $\mathbb{Q}$ Bound / Identity | Gap / Excess | Certificate |
 |---:|---|---|---:|---|
@@ -61,6 +80,9 @@ Reproduced in `bench/certify_science_bounds.py` and independently audited (`9/9 
 | 7 | **Nonlinear Control (SOS):** Global Lyapunov $-\dot{V} \ge 0$ | Exact $\mathbb{Q}$ SOS identity (`5` rational squares) | `0` (exact) | `07_sos_nonlinear_lyapunov_stability.fxcert.json` |
 | 8 | **Degenerate SDP:** Pataki $`d_{\mathrm{sing}} = 3`$ Duality Gap | **EXACT FR OPTIMAL** $`p^* = 1`$ (std dual $`d^* = 0`$) | `0` (reduced) | `08_pataki_dsing3_duality_gap.fxcert.json` |
 | 9 | **Discrete Geometry:** 8D $`E_8`$ Kissing Number $`\tau_8 \le 240`$ | Exact 8D Gegenbauer $\ge 0$, $`f(1)/c_0 = 240`$, exact SOS | `0` (exact) | `09_sos_e8_kissing_number_240.fxcert.json` |
+| 10 | **Harmonic Analysis (Interval-SDP):** $k=4$ Plurality Slab $[7/50, 3/20]$ LMI | Uniform $`I_6 - M(\rho) \succ 0`$ (`10b` snap, $D$-scaled SOS) | `0` (exact slab) | `10_plurality_k4_slab4_region1_interval_lmi.fxcert.json` |
+| 11 | **Geometric Inequality (Polytope-PSD):** $k=4$ Plurality Procrustes 5-Simplex | $`\mathrm{conv}(\bigcup_k [S_{\mathrm{lo}}^{(k)}, S_{\mathrm{hi}}^{(k)}]) \cap \mathbb{S}_+^3 = \emptyset`$ (`w^T S w <= -0.0313`) | `0` (exact $\mathbb{Q}$) | `11_plurality_k4_procrustes_simplex_exclusion.fxcert.json` |
+| 12 | **Conic Geometry (Polytope-PSD):** Rank-2-Only Spectraplex Exclusion | Auto-discovered $`W \succeq 0`$ (rank 2, no rank-1 exists!), `<= -49/100` | `0` (exact $\mathbb{Q}$) | `12_polytope_rank2_spectraplex_exclusion.fxcert.json` |
 
 ---
 
@@ -176,12 +198,14 @@ feas = fx.certify_single_cone_lp_feasibility([[1, 0, 0], [0, 1, 0]], [[1], [0]],
 ms = fx.solve_socp_multiscale(A_q, b_q, c_q, cone_dims=[3, 3, 3, 3], cert_path="ms_socp.fxcert.json")
 assert ms.certified_exact and fx.verify_certificate_file("ms_socp.fxcert.json")[0]
 
-# 6. New in v4.0: Exact Zero-Sqrt SDP Dual Bounds, SOS Polynomial Proofs & 10^400 SDP-IFR
+# 6. Exact Zero-Sqrt SDP Dual Bounds, SOS Polynomial Proofs & v4.2 Interval-SDP / Polytope Exclusion
 sos = fx.certify_sos_polynomial(
     {(4,): 1, (3,): -4, (2,): 6, (1,): -4, (0,): 2}, ["x"], [(0,), (1,), (2,)],
     target_lower_bound=1, cert_path="sos_proof.fxcert.json",
 )
-assert sos.certified_exact and fx.verify_certificate_file("sos_proof.fxcert.json")[0]
+iv = fx.certify_interval_spectral_ub(M_lo, M_hi, theta=1, cert_path="slab_lmi.fxcert.json")
+poly = fx.certify_polytope_psd_exclusion(S_lo_verts, S_hi_verts, cert_path="poly_excl.fxcert.json")
+assert sos.certified_exact and iv.certified and poly.certified
 ```
 
 ## Research Foundation (Zenodo Preprints)
@@ -193,6 +217,8 @@ assert sos.certified_exact and fx.verify_certificate_file("sos_proof.fxcert.json
 - **Paper 5 (v3.1):** The Algebraic and Geometric Frontier of Real-RAM Second-Order Cone Programming: Galois Obstructions, Failure of Conic Stewart–Todd Finiteness, and Scale-Invariant Block Facial Reduction — [DOI: 10.5281/zenodo.25121480](https://doi.org/10.5281/zenodo.25121480)
 - **Paper 6 (v4.0):** The Algebraic and Geometric Frontier of Real-RAM Semidefinite Programming: Single-Cone Galois Obstructions, Failure of PSD Stewart–Todd Finiteness, and Scale-Invariant Matrix Facial Reduction — [DOI: 10.5281/zenodo.25131088](https://doi.org/10.5281/zenodo.25131088)
 - **Paper 7 (Matrix Quantum Gravity, v4.1):** Zero-Trust Exact Rational Certification in Matrix Quantum Gravity: Emergent 3D Fuzzy-Sphere Geometry, Hilbert-17th Duality, and Degree-8 Planar Bootstraps (`75/75` exact $\mathbb{Q}$ certificates, `97.18%` of Lüscher's 9D massless $SU(2)$ Yang–Mills mass gap, first $\mathbb{Q}$-proofs of strict spontaneous 3D chiral emergence $`w_3 < 0`$) — [DOI: 10.5281/zenodo.25162276](https://doi.org/10.5281/zenodo.25162276)
+- **Paper 8 (MAX-4-CUT Sharp UG-Hardness, $k=4, \rho=-1/3$):** Dual-Engine Computer-Assisted Proof of the $4$-Candidate Gaussian Simplex Noise-Stability Conjecture at $\rho = -1/3$ Across All Dimensions $\mathbb{R}^n$ — [DOI: 10.5281/zenodo.25140322](https://doi.org/10.5281/zenodo.25140322)
+- **Paper 9 (4-Candidate Plurality is Stablest, v4.2):** Dual-Engine Computer-Assisted Proof of the $4$-Candidate Gaussian "Plurality is Stablest" Conjecture for $\rho \in (0, 3/20]$ Across All Dimensions $\mathbb{R}^n$ (`70` continuous-slab LMIs up to `156×156`, `8,112` Procrustes-PSD 5-simplices, certified in `34.4s` by FacetEx v4.2) — [DOI: 10.5281/zenodo.25164968](https://doi.org/10.5281/zenodo.25164968)
 
 ## Build & Verify from Source
 
@@ -200,15 +226,16 @@ assert sos.certified_exact and fx.verify_certificate_file("sos_proof.fxcert.json
 # Build dynamically linked LGPL-compliant libfacetex.dll (0 warnings)
 C:\msys64\mingw64\bin\gcc.exe -shared -O3 -std=c11 -Wall -Wextra -static-libgcc `
   -I include -I src -o libfacetex.dll `
-  src/fx_core.c src/fx_plcp.c src/fx_lp.c src/fx_sparse.c src/fx_bounded.c src/fx_ilp.c src/fx_qp.c src/fx_socp.c `
+  src/fx_core.c src/fx_plcp.c src/fx_lp.c src/fx_sparse.c src/fx_bounded.c src/fx_ilp.c src/fx_qp.c src/fx_socp.c src/fx_sdp.c `
   -lgmp -lm
 
-# Run complete v2.0 + v3.0 + v3.1 + v4.0 zero-trust verification suites
+# Run complete v2.0 + v3.0 + v3.1 + v4.0 + v4.2 zero-trust verification suites
 .\.venv\Scripts\python.exe bench\fuzz_and_verify_v2.py
 .\.venv\Scripts\python.exe bench\fuzz_qp_v3.py
 .\.venv\Scripts\python.exe bench\test_robust_bestk_v3.py
 .\.venv\Scripts\python.exe bench\test_socp_v3.py
 .\.venv\Scripts\python.exe bench\test_socp_v31_realram.py
 .\.venv\Scripts\python.exe bench\test_sdp_v4_exact.py
+.\.venv\Scripts\python.exe bench\test_sdp_v42_interval_gmp.py
 .\.venv\Scripts\python.exe bench\certify_science_bounds.py
 ```

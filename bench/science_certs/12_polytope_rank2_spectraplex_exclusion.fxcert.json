@@ -1,0 +1,83 @@
+{
+  "format": "FacetEx-PolytopePSD-Cert-v1",
+  "status": "CERTIFIED_POLYTOPE_PSD_DISJOINT",
+  "problem_sha256": "c474e24e73d99a9858b4f1da9e7cd841098865f5fdc6ac557cc112a791e66cb3",
+  "problem": {
+    "name": "Rank2_Only_Spectraplex_Polytope_Exclusion",
+    "d": 2,
+    "n_vertices": 4,
+    "S_lo_verts_upper": [
+      [
+        "99/100",
+        "-1/100",
+        "-201/100"
+      ],
+      [
+        "-201/100",
+        "-1/100",
+        "99/100"
+      ],
+      [
+        "-51/100",
+        "149/100",
+        "-51/100"
+      ],
+      [
+        "-51/100",
+        "-151/100",
+        "-51/100"
+      ]
+    ],
+    "S_hi_verts_upper": [
+      [
+        "101/100",
+        "1/100",
+        "-199/100"
+      ],
+      [
+        "-199/100",
+        "1/100",
+        "101/100"
+      ],
+      [
+        "-49/100",
+        "151/100",
+        "-49/100"
+      ],
+      [
+        "-49/100",
+        "-149/100",
+        "-49/100"
+      ]
+    ]
+  },
+  "witness": {
+    "witness_type": "psd_matrix",
+    "vertex_upper_bounds": [
+      "-49/100",
+      "-49/100",
+      "-49/100",
+      "-49/100"
+    ],
+    "max_upper_bound": "-49/100",
+    "W_upper": [
+      "1/2",
+      "0",
+      "1/2"
+    ],
+    "W_ldl": {
+      "perm": [
+        0,
+        1
+      ],
+      "L_lower": [
+        "0"
+      ],
+      "D": [
+        "1/2",
+        "1/2"
+      ],
+      "rank": 2
+    }
+  }
+}

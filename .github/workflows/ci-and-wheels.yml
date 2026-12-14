@@ -28,6 +28,8 @@ jobs:
           ASAN_OPTIONS=detect_leaks=0 LD_PRELOAD=$(gcc -print-file-name=libasan.so) python bench/test_robust_bestk_v3.py
           ASAN_OPTIONS=detect_leaks=0 LD_PRELOAD=$(gcc -print-file-name=libasan.so) python bench/test_socp_v3.py
           ASAN_OPTIONS=detect_leaks=0 LD_PRELOAD=$(gcc -print-file-name=libasan.so) python bench/test_socp_v31_realram.py
+          ASAN_OPTIONS=detect_leaks=0 LD_PRELOAD=$(gcc -print-file-name=libasan.so) python bench/test_sdp_v4_exact.py
+          ASAN_OPTIONS=detect_leaks=0 LD_PRELOAD=$(gcc -print-file-name=libasan.so) python bench/test_sdp_v42_interval_gmp.py
 
   build-wheels:
     needs: linux-asan-and-verify
@@ -61,7 +63,7 @@ jobs:
           C:\msys64\usr\bin\pacman.exe -S --noconfirm --needed mingw-w64-x86_64-gcc mingw-w64-x86_64-gmp
           C:\msys64\mingw64\bin\gcc.exe -O3 -std=c11 -fno-math-errno -Wall -Wextra -shared `
             -I include -I src -I C:\msys64\mingw64\include -o facetex\libfacetex.dll `
-            src\fx_core.c src\fx_plcp.c src\fx_lp.c src\fx_sparse.c src\fx_bounded.c src\fx_ilp.c src\fx_qp.c src\fx_socp.c `
+            src\fx_core.c src\fx_plcp.c src\fx_lp.c src\fx_sparse.c src\fx_bounded.c src\fx_ilp.c src\fx_qp.c src\fx_socp.c src\fx_sdp.c `
             C:\msys64\mingw64\lib\libgmp.dll.a -static-libgcc -lm
           Copy-Item C:\msys64\mingw64\bin\libgmp-10.dll facetex\libgmp-10.dll
       - name: Build Wheel & Smoke-Test Zero-Trust Verifier
