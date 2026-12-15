@@ -1562,9 +1562,22 @@ def verify_certificate_file(path: str) -> tuple:
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="facetex-verify", description="Zero-Trust Exact Rational Proof Verifier")
     ap.add_argument("certificate", help="Path to .fxcert.json proof certificate")
+    ap.add_argument("--lean-out", default=None, help="Export pure-kernel Lean 4 proof module (.lean)")
+    ap.add_argument("--lean-verify", action="store_true", help="Also compile, axiom-audit, and leanchecker-replay in Lean 4")
     args = ap.parse_args(argv)
     ok, msg = verify_certificate_file(args.certificate)
     print(f"[{'PASS' if ok else 'FAIL'}] {msg}")
+    if ok and (args.lean_verify or args.lean_out):
+        from .lean_bridge import export_fxcert_to_lean, verify_fxcert_in_lean
+        if args.lean_verify:
+            lres = verify_fxcert_in_lean(args.certificate, lean_out_path=args.lean_out, run_leanchecker=True)
+            if args.lean_out:
+                print(f"[LEAN] Exported {lres.theorem_name} -> {args.lean_out}")
+            print(f"[{'PASS' if lres.ok else 'FAIL'}] [LEAN] {lres.message}")
+            ok = ok and lres.ok
+        elif args.lean_out:
+            lp, lthm = export_fxcert_to_lean(args.certificate, args.lean_out, verify_first=False)
+            print(f"[LEAN] Exported {lthm} -> {lp}")
     sys.exit(0 if ok else 1)
 
 

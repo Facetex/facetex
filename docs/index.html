@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FacetEx v4.2 — Exact Rational Native C11+GMP Interval-SDP, SOS, SOCP, QP &amp; LP Proof Engine</title>
-  <meta name="description" content="Exact rational optimization and zero-trust mathematical proof certification: Native C11+GMP Bareiss Interval-SDP &amp; Polytope PSD-Exclusion (k=4 Plurality proof audited in 34.4s), #1 Maros-Meszaros High-Accuracy QP, Zero-Sqrt SDP &amp; SOS proofs, 10^400 SDP-IFR &amp; Lorentz-IFR SOCP, Bounded LP, CVXPY/qpsolvers." />
+  <title>FacetEx v4.3 — Dual-Kernel (C11+GMP + Lean 4) Exact Rational Optimization &amp; Mathematical Proof Engine</title>
+  <meta name="description" content="Dual-kernel (Native C11+GMP + Zero-Dependency Lean 4.37.0 &amp; leanchecker) exact rational optimization and mathematical proof certification across all 7 formats (LP, QP, SOCP, SDP, SOS, Interval-SDP, Polytope-PSD), including 90+ machine-checked Zenodo research proofs and the unconditional Order-5 Caccetta-Haggkvist 0.3441 theorem." />
   <style>
     :root {
       --bg: #0b0f17;
@@ -210,16 +210,16 @@
   <div class="wrap nav">
     <a class="brand" href="#">
       <span>FacetEx</span>
-      <span class="brand-badge">v4.2.0</span>
+      <span class="brand-badge">v4.3.0</span>
     </a>
     <nav class="nav-links">
+      <a href="#lean-live">Live Lean 4 Proofs</a>
+      <a href="#verifier">Browser Verifier</a>
       <a href="#benchmarks">Benchmarks</a>
-      <a href="#case-study">Case Study</a>
-      <a href="#verifier">Live Proof Verifier</a>
       <a href="#quickstart">Quickstart</a>
-      <a href="#papers">Papers</a>
+      <a href="#papers">Zenodo Papers</a>
       <a href="#pricing">Licensing</a>
-      <a class="btn btn-primary btn-sm" href="#pricing">Get Commercial License</a>
+      <a class="btn btn-primary btn-sm" href="https://github.com/Facetex/facetex" target="_blank" rel="noopener">GitHub Repo</a>
     </nav>
   </div>
 </header>
@@ -227,20 +227,21 @@
 <main class="wrap">
   <!-- HERO -->
   <section class="hero" style="border-top:none;">
-    <div class="pill">C11 + Dynamic LGPL GMP &middot; Native Bareiss Interval-SDP &amp; Polytope Exclusion &middot; #1 Maros&ndash;M&eacute;sz&aacute;ros High-Accuracy QP &middot; CVXPY &amp; qpsolvers</div>
-    <h1>Exact Rational Optimization &amp; <span class="grad">Zero-Trust Mathematical Proof Certification</span>.</h1>
+    <div class="pill">C11 + Dynamic LGPL GMP &middot; Zero-Dependency Lean 4.37.0 + leanchecker (7/7 Formats) &middot; 90+ Machine-Checked Zenodo &amp; Science Proofs</div>
+    <h1>Exact Rational Optimization &amp; <span class="grad">Dual-Kernel Lean 4 Proof Certification</span>.</h1>
     <p class="lead">
-      Stop trusting silent <code>float64</code> rounding errors or stalled interior-point solvers.
-      <strong>FacetEx v4.2</strong> delivers exact arbitrary-precision (&Qopf;) optimization and SHA-256 zero-trust proofs across
-      <strong>Native C11+GMP Interval-SDP &amp; Polytope PSD-Exclusion</strong> (auditing all 70 continuous-slab LMIs up to 156&times;156 &amp; 8,112 Procrustes 5-simplices of the <em>k</em>=4 &ldquo;Plurality is Stablest&rdquo; proof in <strong>34.4 s</strong> &mdash; <strong>12.3&times;</strong> faster end-to-end, <strong>1.84 s</strong> core Bareiss, <strong>4.55&times;</strong> smaller pivots),
-      <strong>Sparse Convex QP</strong> (<strong>100%</strong> on Maros&ndash;M&eacute;sz&aacute;ros <code>dense_posdef</code> &amp; <strong>87.1%</strong> exact &Qopf; on <code>dense</code> at &le;10<sup>&minus;9</sup>),
-      <strong>Zero-Square-Root SDP &amp; Sum-of-Squares (SOS)</strong>,
-      <strong>10<sup>400</sup> Multi-Scale SDP-IFR &amp; Lorentz-IFR SOCP</strong>, and
-      <strong>Bounded LP</strong> (+1.3% cert overhead on HiGHS at 5,000 vars; 2.2&times;&ndash;9.4&times; faster than SoPlex-Exact).
+      Stop trusting silent <code>float64</code> rounding errors or unverified scripts.
+      <strong>FacetEx v4.3</strong> pairs native <strong>C11+GMP exact rational (&Qopf;) solvers</strong> with a
+      <strong>zero-dependency Lean 4.37.0 + <code>leanchecker</code> proof kernel</strong> across all <strong>7/7</strong> certificate formats
+      (<code>LP</code>, <code>QP</code>, <code>SOCP</code>, <code>SDP</code>, <code>SOS</code>, <code>Interval-SDP</code>, <code>Polytope-PSD</code>) &mdash;
+      with <strong>zero Mathlib</strong>, <strong>zero <code>sorry</code></strong>, and <strong>zero <code>native_decide</code></strong>.
+      Watch Lean 4 verify our published Zenodo proofs live in your browser (including the unconditional 7-line
+      <strong>Caccetta&ndash;H&auml;ggkvist 0.3441 &lt; 0.3465</strong> theorem, Matrix Quantum Gravity 9D Yang&ndash;Mills mass gap,
+      <em>m</em>=4 Tree Amplituhedra, MAX-4-CUT, and <em>k</em>=4 Plurality is Stablest).
     </p>
     <div class="hero-cta">
-      <a class="btn btn-primary" href="#pricing">Commercial Licensing</a>
-      <a class="btn btn-outline" href="#verifier">Try Live Browser Proof Verifier</a>
+      <a class="btn btn-primary" href="#lean-live">Watch Lean 4 Proofs Live</a>
+      <a class="btn btn-outline" href="#verifier">Try Browser BigInt Verifier</a>
       <div class="install-box">
         <code id="pip-cmd">pip install facetex</code>
         <button onclick="copyPip(this)">Copy</button>
@@ -249,20 +250,20 @@
 
     <div class="kpis">
       <div class="kpi">
+        <div class="kpi-val">7/7 Formats</div>
+        <div class="kpi-lbl">Zero-dependency Lean 4 + <code>leanchecker</code> kernel proofs (<code>LP</code>, <code>QP</code>, <code>SOCP</code>, <code>SDP</code>, <code>SOS</code>, <code>Interval-SDP</code>, <code>Polytope-PSD</code>)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">90+ Proofs</div>
+        <div class="kpi-lbl">Machine-checked across 5 published Zenodo papers + full unconditional CHC <code>0.3441</code> theorem + 12 Science proofs</div>
+      </div>
+      <div class="kpi">
         <div class="kpi-val">100% / 87.1%</div>
         <div class="kpi-lbl">Maros&ndash;M&eacute;sz&aacute;ros High-Accuracy (&le;10<sup>&minus;9</sup>) exact &Qopf;: 23/23 <code>posdef</code> &amp; 54/62 <code>dense</code> (#1 ahead of PIQP 80.6%)</div>
       </div>
       <div class="kpi">
-        <div class="kpi-val">2.2&times;&ndash;9.4&times;</div>
-        <div class="kpi-lbl">Faster than Official SCIP/SoPlex-Exact (GMP) on Linux Netlib (<code>stair</code>, <code>25fv47</code>, <code>e226</code>)</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-val">+1.3%</div>
-        <div class="kpi-lbl">Exact &Qopf; cert overhead on 1,200&times;5,000 LP (22.0 ms over HiGHS f64)</div>
-      </div>
-      <div class="kpi">
         <div class="kpi-val">10<sup>400</sup></div>
-        <div class="kpi-lbl">Exact SDP &amp; SOCP dynamic range via SDP-IFR / Lorentz-IFR (invariant 24&ndash;25 iters across 10<sup>10</sup>&ndash;10<sup>300</sup>)</div>
+        <div class="kpi-lbl">Exact SDP &amp; SOCP dynamic range via SDP-IFR / Lorentz-IFR (2.2&times;&ndash;9.4&times; faster than SoPlex-Exact on Netlib LP)</div>
       </div>
     </div>
   </section>
@@ -734,17 +735,186 @@
     </div>
   </section>
 
+  <!-- LIVE LEAN 4 PROOFS & ZENODO ARCHIVE -->
+  <section id="lean-live">
+    <h2>Watch Lean 4 Verify Our Zenodo Proofs Live in Your Browser</h2>
+    <p class="sub">
+      Every button below opens a <strong>100% self-contained, zero-import, zero-Mathlib Lean 4 proof</strong> straight inside the official
+      <strong>Lean 4 Web Playground (<code>live.lean-lang.org</code>)</strong>. Watch Lean 4&rsquo;s real kernel type-check the proof live,
+      inspect <code>#print axioms</code> (strictly <code>[Classical.choice, Quot.sound, propext]</code>) in the InfoView, and try changing
+      <em>any single digit</em> in the rational witness to watch Lean&rsquo;s kernel reject it live.
+    </p>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:22px;">
+      <a href="https://github.com/Facetex/facetex/actions/workflows/lean-zenodo-archive.yml" target="_blank" rel="noopener">
+        <img src="https://github.com/Facetex/facetex/actions/workflows/lean-zenodo-archive.yml/badge.svg" alt="Zenodo Lean 4 Kernel Proof Archive CI" style="height:24px;vertical-align:middle;" />
+      </a>
+      <a href="https://github.com/Facetex/facetex/actions/workflows/ci-and-wheels.yml" target="_blank" rel="noopener">
+        <img src="https://github.com/Facetex/facetex/actions/workflows/ci-and-wheels.yml/badge.svg" alt="FacetEx CI &amp; Lean 4 Kernel Verify" style="height:24px;vertical-align:middle;" />
+      </a>
+      <a class="btn btn-outline btn-sm" href="https://github.com/Facetex/facetex/actions/workflows/lean-zenodo-archive.yml" target="_blank" rel="noopener">Watch Live Linux CI Logs (leanchecker) &nearr;</a>
+      <a class="btn btn-outline btn-sm" href="https://github.com/Facetex/facetex/tree/main/lean/ZenodoArchive" target="_blank" rel="noopener">Browse All 78 Zenodo .lean Files &nearr;</a>
+    </div>
+
+    <div class="grid-3" style="margin-bottom:24px;">
+      <div class="card">
+        <div class="tag">SOS &middot; ZENODO 25195961 (v3)</div>
+        <h3>Matrix Quantum Gravity &mdash; BMN &lambda;=1</h3>
+        <p style="margin-bottom:14px;">Universal cyclic trace-SOS positivity proof for all <em>N</em> &ge; 2 (Theorem 2.1, zero square roots, zero Mathlib).</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="btn btn-primary btn-sm" href="https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Facetex/facetex/main/lean/LiveDemos/Demo01_QuantumGravity_BMN_SOS.lean" target="_blank" rel="noopener">Run Live in Lean 4 Web &nearr;</a>
+          <a class="btn btn-outline btn-sm" href="https://github.com/Facetex/facetex/blob/main/lean/LiveDemos/Demo01_QuantumGravity_BMN_SOS.lean" target="_blank" rel="noopener">.lean</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tag">SOS &middot; ZENODO 25220293 (v1)</div>
+        <h3>Caccetta&ndash;H&auml;ggkvist &mdash; Bernstein SOS</h3>
+        <p style="margin-bottom:14px;">One of 22 Bernstein polynomial SOS lemmas accompanying our full unconditional <code>0.3441 &lt; 0.3465</code> Lean 4 theorem.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="btn btn-primary btn-sm" href="https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Facetex/facetex/main/lean/LiveDemos/Demo02_CHC_Bernstein_SOS.lean" target="_blank" rel="noopener">Run Live in Lean 4 Web &nearr;</a>
+          <a class="btn btn-outline btn-sm" href="https://github.com/Facetex/facetex/blob/main/lean/CHCLean/MainTheorem.lean" target="_blank" rel="noopener">0.3441 Theorem</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tag">SDP &middot; ZENODO 25140322 (v2.0)</div>
+        <h3>MAX-4-CUT (&rho; = &minus;1/3) &mdash; 6&times;6 SDP</h3>
+        <p style="margin-bottom:14px;">Zero-square-root pivoted <code>LDL<sup>T</sup></code> exact rational SDP dual proof for the 4-candidate Simplex Conjecture.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="btn btn-primary btn-sm" href="https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Facetex/facetex/main/lean/LiveDemos/Demo03_MAX4CUT_SDP.lean" target="_blank" rel="noopener">Run Live in Lean 4 Web &nearr;</a>
+          <a class="btn btn-outline btn-sm" href="https://github.com/Facetex/facetex/blob/main/lean/LiveDemos/Demo03_MAX4CUT_SDP.lean" target="_blank" rel="noopener">.lean</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tag">SDP &middot; ZENODO 25164968 (v1.0)</div>
+        <h3>Plurality is Stablest (<em>k</em>=4) &mdash; Slab 0 SDP</h3>
+        <p style="margin-bottom:14px;">Exact rational SDP kernel proof from the &rho; &isin; (0, 3/20] 4-candidate Gaussian Plurality is Stablest paper.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="btn btn-primary btn-sm" href="https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Facetex/facetex/main/lean/LiveDemos/Demo04_Plurality_k4_SDP.lean" target="_blank" rel="noopener">Run Live in Lean 4 Web &nearr;</a>
+          <a class="btn btn-outline btn-sm" href="https://github.com/Facetex/facetex/blob/main/lean/LiveDemos/Demo04_Plurality_k4_SDP.lean" target="_blank" rel="noopener">.lean</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tag">INTERVAL-SDP &middot; ZENODO 25242044 (v5.0)</div>
+        <h3><em>m</em>=4 Amplituhedra &mdash; Putinar Interval-SDP</h3>
+        <p style="margin-bottom:14px;">Continuous-parameter interval positive-definiteness proof on <em>A</em><sub>6,1,4</sub> via D-scaled Gershgorin + exact <code>LDL<sup>T</sup></code>.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="btn btn-primary btn-sm" href="https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Facetex/facetex/main/lean/LiveDemos/Demo05_Amplituhedra_Putinar_IntervalSDP.lean" target="_blank" rel="noopener">Run Live in Lean 4 Web &nearr;</a>
+          <a class="btn btn-outline btn-sm" href="https://github.com/Facetex/facetex/blob/main/lean/LiveDemos/Demo05_Amplituhedra_Putinar_IntervalSDP.lean" target="_blank" rel="noopener">.lean</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tag">POLYTOPE-PSD &middot; ZENODO 25242044 (v5.0)</div>
+        <h3><em>m</em>=4 Amplituhedra &mdash; <em>A</em><sub>7,2,4</sub> Exclusion</h3>
+        <p style="margin-bottom:14px;">Exact separating hyperplane witness proving an entire interval matrix polytope is disjoint from the PSD cone &Sopf;<sub>+</sub><sup>4</sup>.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="btn btn-primary btn-sm" href="https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Facetex/facetex/main/lean/LiveDemos/Demo06_Amplituhedra_PolytopePSD.lean" target="_blank" rel="noopener">Run Live in Lean 4 Web &nearr;</a>
+          <a class="btn btn-outline btn-sm" href="https://github.com/Facetex/facetex/blob/main/lean/LiveDemos/Demo06_Amplituhedra_PolytopePSD.lean" target="_blank" rel="noopener">.lean</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="border-color:rgba(52,211,153,0.45);margin-bottom:24px;">
+      <div class="tag" style="color:var(--accent-2);border-color:rgba(52,211,153,0.35);background:rgba(52,211,153,0.10);">END-TO-END FORMAL THEOREM &middot; ZERO MATHLIB &middot; ZERO n &ge; N<sub>0</sub> GAP</div>
+      <h3>Unconditional Order-5 Caccetta&ndash;H&auml;ggkvist Theorem (<code>0.3441 &lt; 0.3465</code> for ALL <em>n</em> &ge; 1)</h3>
+      <p style="margin-bottom:12px;">
+        In <a href="https://github.com/Facetex/facetex/blob/main/lean/CHCLean/MainTheorem.lean" target="_blank" rel="noopener"><code>lean/CHCLean/MainTheorem.lean</code></a>,
+        we formalized the complete finite blowup-regularization, exact zero-error <code>(Fin N)<sup>5</sup></code> averaging, all 7 exact <code>LDL<sup>T</sup></code> PSD blocks,
+        inductive 317-host classification (2,775 cases), and all 317 host margins into a 7-line standalone theorem verified by Lean 4.37.0 + <code>leanchecker</code>:
+      </p>
+<pre style="margin:0;">theorem caccetta_haggkvist_k3_pure (n : Nat) (hn : 0 &lt; n)
+    (adj : Fin n &rarr; Fin n &rarr; Bool)
+    (hIrrefl : &forall; v, adj v v = false)
+    (hAsym : &forall; u v, adj u v = true &rarr; adj v u = false)
+    (hTriFree : &forall; u v w, adj u v = true &rarr; adj v w = true &rarr; adj w u = false) :
+    &exist; v : Fin n, 10000 * outDeg adj v &lt; 3441 * n</pre>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Published Zenodo Paper</th>
+            <th>Version / DOI</th>
+            <th>Lean 4 Proofs</th>
+            <th>Formats Verified</th>
+            <th>Axioms + Replay</th>
+            <th>GitHub Source</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Caccetta&ndash;H&auml;ggkvist (Order-5 Pure 0.3441 + Order-6 SOS)</strong></td>
+            <td class="num"><a href="https://zenodo.org/records/25220293" target="_blank" rel="noopener">v1 &middot; 25220293</a></td>
+            <td class="win">1 Full Theorem + 22 SOS</td>
+            <td class="num">Digraph + 7 LDL + 22 SOS</td>
+            <td class="win">Standard + leanchecker</td>
+            <td><a href="https://github.com/Facetex/facetex/tree/main/lean/CHCLean" target="_blank" rel="noopener">CHCLean</a> / <a href="https://github.com/Facetex/facetex/tree/main/lean/ZenodoArchive/CHC_25220293" target="_blank" rel="noopener">SOS</a></td>
+          </tr>
+          <tr>
+            <td><strong>Matrix Quantum Gravity (9D YM 97.18%, BMN, 24D su(3)<sup>3</sup>)</strong></td>
+            <td class="num"><a href="https://zenodo.org/records/25195961" target="_blank" rel="noopener">v3 &middot; 25195961</a></td>
+            <td class="win">33 Theorems</td>
+            <td class="num">27 SOS, 1 SOCP, 5 SDP</td>
+            <td class="win">Standard + leanchecker</td>
+            <td><a href="https://github.com/Facetex/facetex/tree/main/lean/ZenodoArchive/QuantumGravity_25195961" target="_blank" rel="noopener">QuantumGravity_25195961</a></td>
+          </tr>
+          <tr>
+            <td><strong>Positive Geometry of Physical <em>m</em>=4 Tree Amplituhedra</strong></td>
+            <td class="num"><a href="https://zenodo.org/records/25242044" target="_blank" rel="noopener">v5.0 &middot; 25242044</a></td>
+            <td class="win">11 Theorems</td>
+            <td class="num">8 LP, 1 SOS, 1 IntSDP, 1 PolyPSD</td>
+            <td class="win">Standard + leanchecker</td>
+            <td><a href="https://github.com/Facetex/facetex/tree/main/lean/ZenodoArchive/Amplituhedra_25242044" target="_blank" rel="noopener">Amplituhedra_25242044</a></td>
+          </tr>
+          <tr>
+            <td><strong>4-Candidate Plurality is Stablest (&rho; &isin; (0, 3/20])</strong></td>
+            <td class="num"><a href="https://zenodo.org/records/25164968" target="_blank" rel="noopener">v1.0 &middot; 25164968</a></td>
+            <td class="win">7 / 7 Theorems</td>
+            <td class="num">7 SDP (6&times;6 &amp; 3&times;3)</td>
+            <td class="win">Standard + leanchecker</td>
+            <td><a href="https://github.com/Facetex/facetex/tree/main/lean/ZenodoArchive/Plurality_25164968" target="_blank" rel="noopener">Plurality_25164968</a></td>
+          </tr>
+          <tr>
+            <td><strong>MAX-4-CUT Simplex Conjecture (&rho; = &minus;1/3)</strong></td>
+            <td class="num"><a href="https://zenodo.org/records/25140322" target="_blank" rel="noopener">v2.0 &middot; 25140322</a></td>
+            <td class="win">5 / 5 Theorems</td>
+            <td class="num">5 SDP (9&times;9, 6&times;6, 3&times;3)</td>
+            <td class="win">Standard + leanchecker</td>
+            <td><a href="https://github.com/Facetex/facetex/tree/main/lean/ZenodoArchive/Max4Cut_25140322" target="_blank" rel="noopener">Max4Cut_25140322</a></td>
+          </tr>
+          <tr>
+            <td><strong>FacetEx Showcase Science Suite (CHSH, &theta;(C<sub>5</sub>), Motzkin, E<sub>8</sub>)</strong></td>
+            <td class="num"><a href="https://github.com/Facetex/facetex/tree/main/bench/science_certs" target="_blank" rel="noopener">v4.3.0 &middot; Core</a></td>
+            <td class="win">12 / 12 Theorems</td>
+            <td class="num">SDP, SOS, IntSDP, PolyPSD</td>
+            <td class="win">Standard + leanchecker</td>
+            <td><a href="https://github.com/Facetex/facetex/tree/main/lean/Certs" target="_blank" rel="noopener">lean/Certs</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   <!-- INTERACTIVE ZERO-TRUST BROWSER VERIFIER -->
   <section id="verifier">
     <h2>Live Zero-Trust Rational Proof Verifier (Runs 100% in Your Browser)</h2>
     <p class="sub">
       Don&rsquo;t trust any solver&mdash;verify the proof witness independently. Load a genuine
-      <code>FacetEx-Cert-v1</code>, <code>FacetEx-IntervalSDP-Cert-v1</code>, or <code>FacetEx-PolytopePSD-Cert-v1</code>
-      certificate below (including live proofs from our <em>k</em>=4 Plurality theorem!), optionally tamper with a digit,
+      <code>SOS</code>, <code>SDP</code>, <code>Interval-SDP</code>, <code>Polytope-PSD</code>, or <code>LP</code>
+      certificate from our published Zenodo papers below, optionally tamper with a digit,
       and run exact <code>BigInt</code> rational + SHA-256 verification directly in client-side JavaScript.
     </p>
     <div class="verifier-grid">
       <div class="verifier-bar">
+        <button class="btn btn-outline btn-sm" onclick="loadSample('qg_bmn_sos')">Quantum Gravity BMN (SOS)</button>
+        <button class="btn btn-outline btn-sm" onclick="loadSample('max4cut_sdp')">MAX-4-CUT 6&times;6 (SDP)</button>
+        <button class="btn btn-outline btn-sm" onclick="loadSample('amp_putinar_isdp')">Amplituhedra Putinar (Interval-SDP)</button>
+        <button class="btn btn-outline btn-sm" onclick="loadSample('amp_a724_polytope')">Amplituhedra A724 (Polytope-PSD)</button>
         <button class="btn btn-outline btn-sm" onclick="loadSample('plurality_interval_lmi')">k=4 Plurality Slab LMI (Interval-SDP)</button>
         <button class="btn btn-outline btn-sm" onclick="loadSample('plurality_procrustes')">k=4 Plurality 5-Simplex (Polytope-PSD)</button>
         <button class="btn btn-outline btn-sm" onclick="loadSample('rank2_spectraplex')">Rank-2 Spectraplex (Polytope-PSD)</button>
@@ -755,7 +925,7 @@
         <button class="btn btn-primary btn-sm" onclick="runBrowserVerify()">Verify Exact Rational Proof</button>
       </div>
       <textarea id="cert-json" class="cert-editor" spellcheck="false"></textarea>
-      <div id="verify-result" class="verify-out">Click &ldquo;Verify Exact Rational Proof&rdquo; to audit SHA-256 integrity and exact BigInt KKT / Farkas / Ray equations.</div>
+      <div id="verify-result" class="verify-out">Click &ldquo;Verify Exact Rational Proof&rdquo; to audit SHA-256 integrity and exact BigInt SOS / SDP / Interval-SDP / Polytope-PSD / LP equations.</div>
     </div>
   </section>
 
@@ -858,24 +1028,45 @@ facetex-verify stair.fxcert.json
     </div>
     <div class="paper-row">
       <div>
-        <div class="paper-title">Paper 7 (Matrix Quantum Gravity) &mdash; Zero-Trust Exact Rational Certification in Matrix Quantum Gravity</div>
-        <div class="paper-meta">Kias Henry &middot; 2026 &middot; 75/75 Exact &Qopf; Certificates, 97.18% of 9D <em>SU</em>(2) Mass Gap &amp; Strict 3D Chiral Emergence</div>
+        <div class="paper-title">Paper 7 (Matrix Quantum Gravity, v3) &mdash; Zero-Trust Exact Rational Certification in Matrix Quantum Gravity</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; 78 Exact &Qopf; Certificates (33 Lean 4 Kernel-Verified), 97.18% of 9D <em>SU</em>(2) Mass Gap &amp; 24D <em>su</em>(3)<sup>3</sup> Hessians</div>
       </div>
-      <a class="btn btn-outline btn-sm" href="https://doi.org/10.5281/zenodo.25162276" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25162276</a>
+      <a class="btn btn-outline btn-sm" href="https://zenodo.org/records/25195961" target="_blank" rel="noopener">v3: zenodo.25195961</a>
     </div>
     <div class="paper-row">
       <div>
-        <div class="paper-title">Paper 8 (MAX-4-CUT, <em>k</em>=4, &rho;=&minus;1/3) &mdash; 4-Candidate Gaussian Simplex Stability at &rho; = &minus;1/3</div>
-        <div class="paper-meta">Kias Henry &middot; 2026 &middot; Dual-Engine FE_UPWARD + FacetEx Exact &Qopf; Proof Across All Dimensions &Ropf;<sup><em>n</em></sup></div>
+        <div class="paper-title">Paper 8 (MAX-4-CUT, v2.0) &mdash; 4-Candidate Gaussian Simplex Stability at &rho; = &minus;1/3</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; Dual-Engine FE_UPWARD + FacetEx Exact &Qopf; &amp; 5/5 Lean 4 Kernel Proofs Across All &Ropf;<sup><em>n</em></sup></div>
       </div>
-      <a class="btn btn-outline btn-sm" href="https://doi.org/10.5281/zenodo.25140322" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25140322</a>
+      <a class="btn btn-outline btn-sm" href="https://zenodo.org/records/25140322" target="_blank" rel="noopener">v2.0: zenodo.25140322</a>
+    </div>
+    <div class="paper-row">
+      <div>
+        <div class="paper-title">Paper 9 (Plurality is Stablest, v1.0) &mdash; 4-Candidate Gaussian &ldquo;Plurality is Stablest&rdquo; for &rho; &isin; (0, 3/20]</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; 5 Continuous Rational Slabs, 70 LMIs (up to 156&times;156), 8,112 Procrustes 5-Simplices &amp; 7/7 Lean 4 Kernel Proofs</div>
+      </div>
+      <a class="btn btn-outline btn-sm" href="https://zenodo.org/records/25164968" target="_blank" rel="noopener">v1.0: zenodo.25164968</a>
+    </div>
+    <div class="paper-row">
+      <div>
+        <div class="paper-title">Paper 10 (Planar Unit-Distance Density, v1.0) &mdash; Certified Upper Bound <em>m</em><sub>1</sub>(&Ropf;<sup>2</sup>) &le; 0.243784</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; Exact Rational FacetEx Polish &amp; Certified LP Bound</div>
+      </div>
+      <a class="btn btn-outline btn-sm" href="https://zenodo.org/records/25156794" target="_blank" rel="noopener">v1.0: zenodo.25156794</a>
+    </div>
+    <div class="paper-row" style="border-color:rgba(52,211,153,0.45);">
+      <div>
+        <div class="paper-title">Paper 11 (Caccetta&ndash;H&auml;ggkvist, v1 + End-to-End Lean 4) &mdash; Order-5/Order-6 Exact-Rational Flag-Algebra Bounds</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; Unconditional <code>0.3441 &lt; 0.3465</code> Theorem + 22/22 Bernstein SOS Formally Verified in Zero-Dependency Lean 4.37.0</div>
+      </div>
+      <a class="btn btn-primary btn-sm" href="https://zenodo.org/records/25220293" target="_blank" rel="noopener">v1: zenodo.25220293</a>
     </div>
     <div class="paper-row" style="border-color:rgba(56,189,248,0.45);">
       <div>
-        <div class="paper-title">Paper 9 (New in v4.2) &mdash; 4-Candidate Gaussian &ldquo;Plurality is Stablest&rdquo; for &rho; &isin; (0, 3/20] Across All &Ropf;<sup><em>n</em></sup></div>
-        <div class="paper-meta">Kias Henry &middot; 2026 &middot; 5 Continuous Rational Slabs, 70 LMIs (up to 156&times;156) &amp; 8,112 Procrustes 5-Simplices Audited in 34.4 s by FacetEx v4.2</div>
+        <div class="paper-title">Paper 12 (<em>m</em>=4 Tree Amplituhedra, v5.0) &mdash; Positive Geometry of Physical <em>m</em>=4 Tree Amplituhedra</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; All-<em>Z</em>&gt;0 <em>A</em><sub><em>k</em>+6,<em>k</em>,4</sub>(<em>Z</em>), Putinar Interval-SDP, Polytope-PSD Exclusions &amp; 11 Lean 4 Kernel Proofs</div>
       </div>
-      <a class="btn btn-primary btn-sm" href="https://doi.org/10.5281/zenodo.25164968" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25164968</a>
+      <a class="btn btn-primary btn-sm" href="https://zenodo.org/records/25242044" target="_blank" rel="noopener">v5.0: zenodo.25242044</a>
     </div>
   </section>
 
@@ -940,13 +1131,17 @@ facetex-verify stair.fxcert.json
 
 <footer>
   <div class="wrap" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;">
-    <div><strong>FacetEx v4.2</strong> &copy; 2026 Kias Henry. Dual-licensed under AGPL-3.0-or-later and Commercial SDK terms.</div>
+    <div><strong>FacetEx v4.3</strong> &copy; 2026 Kias Henry. Dual-licensed under AGPL-3.0-or-later and Commercial SDK terms.</div>
     <div>Dynamically linked to GNU GMP (LGPLv3 &sect;4(d)(1)). <a href="https://github.com/Facetex/facetex" id="gh-footer-link" target="_blank" rel="noopener">GitHub: Facetex/facetex</a></div>
   </div>
 </footer>
 
 <script>
 const SAMPLES = {
+  qg_bmn_sos: {"format":"FacetEx-SOS-Cert-v1","status":"CERTIFIED_SOS_LOWER_BOUND","problem_sha256":"881fc3ca088a688c5baf442d270f0d5349d3c9d25b2d16e023a703f1fbbe710e","problem":{"name":"myers_bmn_critical_lambda1","var_names":["x","y","z"],"terms":[[[0,0,2],"1/4"],[[0,2,0],"1/4"],[[0,2,2],"1/4"],[[1,1,1],"-3/2"],[[2,0,0],"1/4"],[[2,0,2],"1/4"],[[2,2,0],"1/4"]]},"witness":{"lower_bound":"0","sos_terms":[{"weight":"1/4","poly":[[[0,1,1],"-1"],[[1,0,0],"1"]]},{"weight":"1/4","poly":[[[0,1,0],"1"],[[1,0,1],"-1"]]},{"weight":"1/4","poly":[[[0,0,1],"1"],[[1,1,0],"-1"]]}]}},
+  max4cut_sdp: {"format":"FacetEx-SDP-Cert-v1","status":"CERTIFIED_DUAL_BOUND","problem_sha256":"965ef481d658e15fdd601d0d91aa597f345a5d6b1359dee43de8490991d94b14","problem":{"name":"d1_region1_6x6","m":1,"block_orders":[6],"A_blocks":[[[["-1","0","0","0","0","0"],["0","-1","0","0","0","0"],["0","0","-1","0","0","0"],["0","0","0","-1","0","0"],["0","0","0","0","-1","0"],["0","0","0","0","0","-1"]]]],"b":["-1"],"C_blocks":[[["-5313319453710702441923231481/39614081257132168796771975168","0","0","0","0","0"],["0","-2924127767503735949553650059426501/3094850098213450687247810560000000","0","0","0","0"],["0","0","-2924127767503735949553650059426501/3094850098213450687247810560000000","0","0","0"],["0","0","0","-1433515500619934562885690287438533/3094850098213450687247810560000000","0","0"],["0","0","0","0","-1433515500619934562885690287438533/3094850098213450687247810560000000","0"],["0","0","0","0","0","-1433515500619934562885690287438533/3094850098213450687247810560000000"]]]},"witness":{"y":["1"],"S_ldl":[{"perm":[0,3,4,5,2,1],"L":[["1","0","0","0","0","0"],["0","1","0","0","0","0"],["0","0","1","0","0","0"],["0","0","0","1","0","0"],["0","0","0","0","1","0"],["0","0","0","0","0","1"]],"D":["34300761803421466354848743687/39614081257132168796771975168","1661334597593516124362120272561467/3094850098213450687247810560000000","1661334597593516124362120272561467/3094850098213450687247810560000000","1661334597593516124362120272561467/3094850098213450687247810560000000","170722330709714737694160500573499/3094850098213450687247810560000000","170722330709714737694160500573499/3094850098213450687247810560000000"],"rank":6}],"dual_bound":"-1"}},
+  amp_putinar_isdp: {"format":"FacetEx-IntervalSDP-Cert-v1","status":"CERTIFIED_INTERVAL_PD","problem_sha256":"9f337ffecaad3c14ce9c0670e3848a8b7710fcce3f292a5253ffc6a667a0f274","problem":{"name":"a614_halfline_putinar_s_0_1/16","n":5,"M_lo_upper":["1/2","36156703068377577/106390421156093840","70088937934087503865/1419413633994239305344","0","0","1519022449867840671983639959288850563522036661521057496930309/1767169528602915623830908801036545877026617343192633932752000","99091298635835457/1063904211560938400","0","0","31673097258241941327429960193057838842491256393502959727/522610231718642123136968824198045311713553462755485286400","0","0","15/128","3085456734388224/33247006611279325","352337709180149432807178544401018172527983050620928/1855493388948397183724594675050115435924375605200975"],"M_hi_upper":["1/2","1055545092593908246233838684381799898790805967975917/2173231472546096570741486050777651543252602016026240","70088937934087503865/1419413633994239305344","0","0","20394709738126109331434915746944679319/23595627236773243117001728261574606400","2591020325846324564770384215664497783342851584122649/21732314725460965707414860507776515432526020160262400","0","0","31124247176574766683861/178493507606675606994944","0","0","15/128","30829256739333163425422240092279190119984529801216/288632304947528450801603616118906845588236205253485","293853022322688/1329880264451173"]},"witness":{"pad_mode":"d_scaled_gershgorin","M_snap_upper":["1/2","423/1024","51/1024","0","0","55/64","109/1024","0","0","31/512","0","0","15/128","51/512","97/512"],"H_ldl":{"perm":[3,4,2,1,0],"L_lower":["51/56","0","0","0","0","109/47","0","0","51/47","77/136"],"D":["7/64","2607/28672","47/1024","1581/3008","14153/69632"],"rank":5},"scaling_d":["1","1","1","1","1"],"diag_pad":["19/256","89/1024","15/1024","1/128","1/128"]}},
+  amp_a724_polytope: {"format":"FacetEx-PolytopePSD-Cert-v1","status":"CERTIFIED_POLYTOPE_PSD_DISJOINT","problem_sha256":"220c3078933e71dc51a28f0bf81c397d714accc41e603f44bb46b27647d8271b","problem":{"name":"a724_spurious_surface_exclusion","d":4,"n_vertices":4,"S_lo_verts_upper":[["34560","34560","0","0","69120","0","0","-1105920","-1105920","-829440"],["69120","69120","0","0","103680","0","0","-967680","-967680","-725760"],["207360","207360","0","0","1140480","725760","0","-103680","-1105920","-1105920"],["414720","414720","0","0","1382400","760320","0","34560","-967680","-967680"]],"S_hi_verts_upper":[["34560","34560","0","0","69120","0","0","-1105920","-1105920","-829440"],["69120","69120","0","0","103680","0","0","-967680","-967680","-725760"],["207360","207360","0","0","1140480","725760","0","-103680","-1105920","-1105920"],["414720","414720","0","0","1382400","760320","0","34560","-967680","-967680"]]},"witness":{"witness_type":"rank1","vertex_upper_bounds":["-788996023657101/390625000","-690234587602641/390625000","-179494308594963/97656250","-1225157428404189/781250000"],"max_upper_bound":"-1225157428404189/781250000","w":["4497/500000","-19627/200000","648621/1000000","150941/200000"]}},
   plurality_interval_lmi: {"format":"FacetEx-IntervalSDP-Cert-v1","status":"CERTIFIED_INTERVAL_PD","problem_sha256":"c0f322c829f6db582d3c7fc9d63f4db14d0e5079de7c3287062bf29e7d4d8225","problem":{"name":"Plurality_k4_Slab4_Region1_IntervalLMI","n":6,"M_lo_upper":["98590519427/100000000000","-3/10000000000000","-3/10000000000000","-3/10000000000000","-3/10000000000000","-3/10000000000000","297162733841/1000000000000","-3/10000000000000","-3/10000000000000","-3/10000000000000","-3/10000000000000","297162733841/1000000000000","-3/10000000000000","-3/10000000000000","-3/10000000000000","660680545311/1000000000000","-3/10000000000000","-3/10000000000000","660680545311/1000000000000","-3/10000000000000","660680545311/1000000000000"],"M_hi_upper":["985905194271/1000000000000","3/10000000000000","3/10000000000000","3/10000000000000","3/10000000000000","3/10000000000000","148581366921/500000000000","3/10000000000000","3/10000000000000","3/10000000000000","3/10000000000000","148581366921/500000000000","3/10000000000000","3/10000000000000","3/10000000000000","330340272657/500000000000","3/10000000000000","3/10000000000000","330340272657/500000000000","3/10000000000000","330340272657/500000000000"]},"witness":{"pad_mode":"d_scaled_gershgorin","M_snap_upper":["1009/1024","0","0","0","0","0","19/64","0","0","0","0","19/64","0","0","0","169/256","0","0","169/256","0","169/256"],"H_ldl":{"perm":[1,2,3,0,4,5],"L_lower":["0","0","0","0","0","0","0","0","0","0","0","0","0","0","0"],"D":["303/1024","303/1024","675/1024","63/64","675/1024","675/1024"],"rank":6},"scaling_d":["179/256","245/128","245/128","1","1","1"],"diag_pad":["1/1024","1/1024","1/1024","1/1024","1/1024","1/1024"]}},
   plurality_procrustes: {"format":"FacetEx-PolytopePSD-Cert-v1","status":"CERTIFIED_POLYTOPE_PSD_DISJOINT","problem_sha256":"10f562ece73d9186df2fb54be4f14dbb38d778b8995ab2233f5c0aebba6c85c5","problem":{"name":"Plurality_k4_Procrustes_5Simplex_Exclusion","d":3,"n_vertices":6,"S_lo_verts_upper":[["696923417063169/1000000000000000","0","0","696923417063169/1000000000000000","0","-211377508238939/1250000000000000"],["40824829/100000000","0","0","40824829/100000000","0","-4082483/5000000"],["4082482849605721/5000000000000000","0","0","-8164965983759999/20000000000000000","0","-4082483/10000000"],["0","-70710679/100000000","0","0","0","0"],["0","0","35355339/50000000","0","0","0"],["0","0","0","0","35355339/50000000","0"]],"S_hi_verts_upper":[["6969234410612903/10000000000000000","0","0","6969234410612903/10000000000000000","0","-1691019714394791/10000000000000000"],["4082483/10000000","0","0","4082483/10000000","0","-40824829/50000000"],["16329931883759999/20000000000000000","0","0","-2041241374605721/5000000000000000","0","-40824829/100000000"],["0","-35355339/50000000","0","0","0","0"],["0","0","70710679/100000000","0","0","0"],["0","0","0","0","70710679/100000000","0"]]},"witness":{"witness_type":"rank1","vertex_upper_bounds":["-15653492890198270096087417/500000000000000000000000000","-310812859624873037/500000000000000000","-213200081416732046825656901/625000000000000000000000000","-334150535202093549/3125000000000000000","-1897559687515527/6250000000000000","-5235285769111377/12500000000000000"],"max_upper_bound":"-15653492890198270096087417/500000000000000000000000000","w":["-58529/250000","-161479/500000","917/1000"]}},
   rank2_spectraplex: {"format":"FacetEx-PolytopePSD-Cert-v1","status":"CERTIFIED_POLYTOPE_PSD_DISJOINT","problem_sha256":"c474e24e73d99a9858b4f1da9e7cd841098865f5fdc6ac557cc112a791e66cb3","problem":{"name":"Rank2_Only_Spectraplex_Polytope_Exclusion","d":2,"n_vertices":4,"S_lo_verts_upper":[["99/100","-1/100","-201/100"],["-201/100","-1/100","99/100"],["-51/100","149/100","-51/100"],["-51/100","-151/100","-51/100"]],"S_hi_verts_upper":[["101/100","1/100","-199/100"],["-199/100","1/100","101/100"],["-49/100","151/100","-49/100"],["-49/100","-149/100","-49/100"]]},"witness":{"witness_type":"psd_matrix","vertex_upper_bounds":["-49/100","-49/100","-49/100","-49/100"],"max_upper_bound":"-49/100","W_upper":["1/2","0","1/2"],"W_ldl":{"perm":[0,1],"L_lower":["0"],"D":["1/2","1/2"],"rank":2}}},
@@ -1017,12 +1212,20 @@ function checkLdlPsdQ(M, ldl, label) {
   if (seen.size !== n || perm.some(p => p < 0 || p >= n)) throw new Error(`${label}: invalid perm`);
   for (let i = 0; i < n; i++) if (sgnQ(D[i]) < 0) throw new Error(`${label}: negative pivot D[${i}]=${fmtQ(D[i])}`);
   const Ltri = [];
-  let off = 0;
-  for (let i = 0; i < n; i++) {
-    const row = [];
-    for (let j = 0; j < i; j++) row.push(parseQ(ldl.L_lower[off++]));
-    row.push(Q(1n));
-    Ltri.push(row);
+  if (ldl.L_lower) {
+    let off = 0;
+    for (let i = 0; i < n; i++) {
+      const row = [];
+      for (let j = 0; j < i; j++) row.push(parseQ(ldl.L_lower[off++]));
+      row.push(Q(1n));
+      Ltri.push(row);
+    }
+  } else {
+    for (let i = 0; i < n; i++) {
+      if (cmpQ(parseQ(ldl.L[i][i]), Q(1n)) !== 0) throw new Error(`${label}: L[${i}][${i}] != 1`);
+      for (let j = i + 1; j < n; j++) if (sgnQ(parseQ(ldl.L[i][j])) !== 0) throw new Error(`${label}: L not lower-triangular`);
+      Ltri.push(ldl.L[i].slice(0, i + 1).map(parseQ));
+    }
   }
   const LD = Ltri.map((row, i) => row.map((v, t) => mulQ(v, D[t])));
   for (let i = 0; i < n; i++) {
@@ -1046,7 +1249,9 @@ function tamperCert() {
   const el = document.getElementById("cert-json");
   try {
     const cert = JSON.parse(el.value);
-    if (cert.format === "FacetEx-IntervalSDP-Cert-v1") cert.witness.diag_pad ? (cert.witness.diag_pad[0] = "0") : (cert.witness.frobenius_delta = "0");
+    if (cert.format === "FacetEx-SOS-Cert-v1") cert.witness.lower_bound = "1/1000";
+    else if (cert.format === "FacetEx-SDP-Cert-v1") cert.witness.dual_bound = "0";
+    else if (cert.format === "FacetEx-IntervalSDP-Cert-v1") cert.witness.diag_pad ? (cert.witness.diag_pad[0] = "0") : (cert.witness.frobenius_delta = "0");
     else if (cert.format === "FacetEx-PolytopePSD-Cert-v1") cert.witness.max_upper_bound = "0";
     else if (cert.status === "OPTIMAL") cert.witness.objective = "999/1";
     else if (cert.status === "INFEASIBLE") cert.witness.y_farkas[0] = "0";
@@ -1060,6 +1265,73 @@ async function runBrowserVerify() {
   const out = document.getElementById("verify-result");
   try {
     const cert = JSON.parse(document.getElementById("cert-json").value);
+    if (cert.format === "FacetEx-SOS-Cert-v1") {
+      const prob = cert.problem, w = cert.witness;
+      if (window.crypto && crypto.subtle) {
+        const sha = await sha256CanonicalObj({ terms: prob.terms, var_names: prob.var_names });
+        if (cert.problem_sha256 !== sha) throw new Error(`SHA-256 mismatch! Claimed ${cert.problem_sha256.slice(0,12)} != ${sha.slice(0,12)}`);
+      }
+      const d = prob.var_names.length;
+      const target = new Map();
+      for (const [mon, val] of prob.terms) {
+        const key = mon.join(",");
+        target.set(key, addQ(target.get(key) || Q(0n), parseQ(val)));
+      }
+      const expanded = new Map();
+      const zkey = Array(d).fill(0).join(",");
+      const lb = parseQ(w.lower_bound);
+      expanded.set(zkey, lb);
+      for (const term of w.sos_terms) {
+        const dk = parseQ(term.weight);
+        if (sgnQ(dk) < 0) throw new Error(`Negative SOS weight ${fmtQ(dk)}`);
+        for (const [ma, ca] of term.poly) {
+          const qa = parseQ(ca);
+          for (const [mb, cb] of term.poly) {
+            const key = ma.map((e, i) => e + mb[i]).join(",");
+            expanded.set(key, addQ(expanded.get(key) || Q(0n), mulQ(dk, mulQ(qa, parseQ(cb)))));
+          }
+        }
+      }
+      const keys = new Set([...target.keys(), ...expanded.keys()]);
+      for (const k of keys) {
+        const tv = target.get(k) || Q(0n), ev = expanded.get(k) || Q(0n);
+        if (cmpQ(tv, ev) !== 0) throw new Error(`SOS polynomial mismatch at monomial (${k}): ${fmtQ(tv)} != ${fmtQ(ev)}`);
+      }
+      out.className = "verify-out verify-pass";
+      out.textContent = `[PASS] VERIFIED EXACT SOS (${prob.name}) — SHA-256 OK, p(${prob.var_names.join(",")}) >= ${fmtQ(lb)}, ${w.sos_terms.length} exact BigInt rational squares!`;
+      return;
+    }
+    if (cert.format === "FacetEx-SDP-Cert-v1") {
+      const prob = cert.problem, w = cert.witness;
+      if (window.crypto && crypto.subtle) {
+        const sha = await sha256CanonicalObj({ A_blocks: prob.A_blocks, C_blocks: prob.C_blocks, b: prob.b, block_orders: prob.block_orders, m: prob.m });
+        if (cert.problem_sha256 !== sha) throw new Error(`SHA-256 mismatch! Claimed ${cert.problem_sha256.slice(0,12)} != ${sha.slice(0,12)}`);
+      }
+      const m = prob.m, b = prob.b.map(parseQ), y = w.y.map(parseQ);
+      let dualObj = Q(0n);
+      for (let i = 0; i < m; i++) dualObj = addQ(dualObj, mulQ(b[i], y[i]));
+      const claimed = parseQ(w.dual_bound);
+      if (cmpQ(dualObj, claimed) !== 0) throw new Error(`Dual bound mismatch: b^Ty=${fmtQ(dualObj)} != ${fmtQ(claimed)}`);
+      let totRank = 0;
+      for (let k = 0; k < prob.block_orders.length; k++) {
+        const n = prob.block_orders[k];
+        const S = prob.C_blocks[k].map(r => r.map(parseQ));
+        for (let i = 0; i < m; i++) {
+          if (sgnQ(y[i]) === 0) continue;
+          const Aik = prob.A_blocks[i][k];
+          for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+            S[r][c] = subQ(S[r][c], mulQ(y[i], parseQ(Aik[r][c])));
+          }
+        }
+        for (let r = 0; r < n; r++) for (let c = r + 1; c < n; c++) {
+          if (cmpQ(S[r][c], S[c][r]) !== 0) throw new Error(`SDP block ${k} not symmetric at (${r},${c})`);
+        }
+        totRank += checkLdlPsdQ(S, w.S_ldl[k], `SDP block ${k}`);
+      }
+      out.className = "verify-out verify-pass";
+      out.textContent = `[PASS] VERIFIED EXACT SDP ${cert.status} (${prob.name}) — SHA-256 OK, blocks=${JSON.stringify(prob.block_orders)}, rank=${totRank}, exact BigInt dual bound = ${fmtQ(dualObj)}!`;
+      return;
+    }
     if (cert.format === "FacetEx-IntervalSDP-Cert-v1") {
       const prob = cert.problem;
       if (window.crypto && crypto.subtle) {
@@ -1243,7 +1515,7 @@ function copyPip(btn) {
   setTimeout(() => btn.textContent = "Copy", 1500);
 }
 
-loadSample("plurality_interval_lmi");
+loadSample("qg_bmn_sos");
 </script>
 </body>
 </html>

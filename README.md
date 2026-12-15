@@ -1,6 +1,52 @@
-# FacetEx v4.2 — Exact Rational Conic, Native C11+GMP Interval-SDP, SOS, QP & LP Proof Engine
+# FacetEx v4.3 — Exact Rational Conic, Native C11+GMP Interval-SDP, SOS, QP, LP & Zero-Dependency Lean 4 Proof Engine
 
-**FacetEx v4.2** is an exact rational optimization and zero-trust mathematical proof-certification SDK spanning **Native C11+GMP Semidefinite Programming (Fraction-Free Bareiss $LDL^\top$, Continuous-Parameter Interval-SDP & Polytope PSD-Exclusion, `SDP-IFR`)**, **Sum-of-Squares (`SOS`) Global Polynomial Certification**, **Facial-Reduction & $10^{400}$ Multi-Scale `Lorentz-IFR` SOCP**, **Bounded LP**, **Sparse Convex QP**, **Fat-Tail Robust Regression & Exact Best-$K$ Selection**, **Exact $P$-Matrix LCP**, and **$\Delta$-Modular ILP**, with native **`.mps`, `.qps`, `.lp`, `.cbf`, SDPA `.dat-s`/`.dat` (+ `.gz`)** readers and drop-in **`qpsolvers` / `CVXPY`** adapters.
+[![Zenodo Lean 4 Kernel Proof Archive (Live CI)](https://github.com/Facetex/facetex/actions/workflows/lean-zenodo-archive.yml/badge.svg)](https://github.com/Facetex/facetex/actions/workflows/lean-zenodo-archive.yml)
+[![FacetEx Core & Lean 4 CI](https://github.com/Facetex/facetex/actions/workflows/ci-and-wheels.yml/badge.svg)](https://github.com/Facetex/facetex/actions/workflows/ci-and-wheels.yml)
+[![Live Interactive Verifier](https://img.shields.io/badge/Live%20Lean%204%20%26%20Browser%20Verifier-facetex.github.io-00d4aa)](https://facetex.github.io/facetex/#lean-live)
+
+**FacetEx v4.3** is an exact rational optimization and **dual-kernel (Pure-Python + Zero-Dependency Lean 4)** mathematical proof-certification SDK spanning **Native C11+GMP Semidefinite Programming (Fraction-Free Bareiss $LDL^\top$, Continuous-Parameter Interval-SDP & Polytope PSD-Exclusion, `SDP-IFR`)**, **Sum-of-Squares (`SOS`) Global Polynomial Certification**, **Facial-Reduction & $10^{400}$ Multi-Scale `Lorentz-IFR` SOCP**, **Bounded LP**, **Sparse Convex QP**, **Fat-Tail Robust Regression & Exact Best-$K$ Selection**, **Exact $P$-Matrix LCP**, and **$\Delta$-Modular ILP**, with native **`.mps`, `.qps`, `.lp`, `.cbf`, SDPA `.dat-s`/`.dat` (+ `.gz`)** readers and drop-in **`qpsolvers` / `CVXPY`** adapters.
+
+---
+
+## Live Lean 4 Proof Archive — Watch the Zenodo Proofs Check in Your Browser
+
+No installation required. Every proof in **`lean/ZenodoArchive/`** (`78` published Zenodo certificate theorems across `5` papers), **`lean/CHCLean/`** (`41`-file unconditional Order-5 Caccetta–Häggkvist `0.3441 < 0.3465` theorem), and **`lean/LiveDemos/`** (`6` zero-import standalone Lean 4 files) uses **zero Mathlib**, **zero `sorry`**, **zero `native_decide`**, and **zero `Lean.ofReduceBool`** — audited strictly to `[Classical.choice, Quot.sound, propext]` and replayed by independent `leanchecker` in [live GitHub Actions CI](https://github.com/Facetex/facetex/actions/workflows/lean-zenodo-archive.yml).
+
+👉 **Interactive Landing Page + Client-Side Exact `BigInt` Verifier:** https://facetex.github.io/facetex/#lean-live
+
+### One-Click Live Lean 4 Web Demos (`live.lean-lang.org`)
+Click any link below to watch the real Lean 4 kernel type-check the proof live in your browser (try changing any digit in the certificate to watch Lean's kernel immediately reject it):
+
+| Live Demo (Click to Run in Lean 4 Web) | Zenodo Paper | Format |
+|---|---|---|
+| [Run Live: BMN Matrix Quantum Gravity (`λ=1` SOS)](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Facetex/facetex/main/lean/LiveDemos/Demo01_QuantumGravity_BMN_SOS.lean) | Matrix Quantum Gravity v3 ([25195961](https://zenodo.org/records/25195961)) | `FacetEx-SOS-Cert-v1` |
+| [Run Live: CHC Order-6 Bernstein Global SOS](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Facetex/facetex/main/lean/LiveDemos/Demo02_CHC_Bernstein_SOS.lean) | Caccetta–Häggkvist Order-6 v1 ([25220293](https://zenodo.org/records/25220293)) | `FacetEx-SOS-Cert-v1` |
+| [Run Live: MAX-4-CUT Sharp UG-Hardness SDP](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Facetex/facetex/main/lean/LiveDemos/Demo03_MAX4CUT_SDP.lean) | MAX-4-CUT (`ρ=-1/3`) v2.0 ([25140322](https://zenodo.org/records/25140322)) | `FacetEx-SDP-Cert-v1` |
+| [Run Live: 4-Candidate Plurality is Stablest SDP](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Facetex/facetex/main/lean/LiveDemos/Demo04_Plurality_k4_SDP.lean) | Plurality is Stablest v1.0 ([25164968](https://zenodo.org/records/25164968)) | `FacetEx-SDP-Cert-v1` |
+| [Run Live: `m=4` Amplituhedra Putinar Interval-SDP](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Facetex/facetex/main/lean/LiveDemos/Demo05_Amplituhedra_Putinar_IntervalSDP.lean) | `m=4` Tree Amplituhedra v5.0 ([25242044](https://zenodo.org/records/25242044)) | `FacetEx-IntervalSDP-Cert-v1` |
+| [Run Live: `m=4` Amplituhedra Polytope PSD-Exclusion](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Facetex/facetex/main/lean/LiveDemos/Demo06_Amplituhedra_PolytopePSD.lean) | `m=4` Tree Amplituhedra v5.0 ([25242044](https://zenodo.org/records/25242044)) | `FacetEx-PolytopePSD-Cert-v1` |
+
+### Complete Unconditional Caccetta–Häggkvist Theorem in Lean 4 (`lean/CHCLean/MainTheorem.lean`)
+```lean
+theorem CHCLean.caccetta_haggkvist_k3_pure (n : Nat) (hn : 0 < n)
+    (adj : Fin n → Fin n → Bool)
+    (hIrrefl : ∀ v, adj v v = false)
+    (hAsym : ∀ u v, adj u v = true → adj v u = false)
+    (hTriFree : ∀ u v w, adj u v = true → adj v w = true → adj w u = false) :
+    ∃ v : Fin n, 10000 * outDeg adj v < 3441 * n
+```
+Proved unconditionally for **all $n \ge 1$** (beating Hladký–Král'–Norin 2017's `0.3465`) over `317` triangle-free 5-vertex host digraphs and `7` exact PSD blocks, with axioms strictly `[Classical.choice, Quot.sound, propext]`.
+
+### Zenodo Paper Lean 4 Archive Summary (`lean/ZenodoArchive/`)
+
+| Zenodo Paper | Record & Version | Lean 4 Kernel Theorems | Source Directory |
+|---|---|---:|---|
+| **MAX-4-CUT Sharp UG-Hardness (`ρ = -1/3`)** | [25140322](https://zenodo.org/records/25140322) (`v2.0`) | **5 / 5** SDP certs | `lean/ZenodoArchive/Max4Cut_25140322/` |
+| **4-Candidate Plurality is Stablest (`ρ ∈ (0, 3/20]`)** | [25164968](https://zenodo.org/records/25164968) (`v1.0`) | **7 / 7** SDP certs | `lean/ZenodoArchive/Plurality_25164968/` |
+| **Matrix Quantum Gravity (BMN, 9D YM 97.18% Lüscher, 24D Hessian)** | [25195961](https://zenodo.org/records/25195961) (`v3`) | **33 / 33** single-block SOS/SOCP/SDP/Hessian certs | `lean/ZenodoArchive/QuantumGravity_25195961/` |
+| **Caccetta–Häggkvist Order-6 (`0.3420`) & Pure Order-5 (`0.3441`)** | [25220293](https://zenodo.org/records/25220293) (`v1`) | **22 / 22** Bernstein SOS + **End-to-End `CHCLean` Theorem** | `lean/ZenodoArchive/CHC_25220293/` & `lean/CHCLean/` |
+| **`m=4` Tree Amplituhedra (Exact 4-Format Certification)** | [25242044](https://zenodo.org/records/25242044) (`v5.0`) | **11** core LP/SOS/Interval-SDP/Polytope-PSD certs | `lean/ZenodoArchive/Amplituhedra_25242044/` |
+| **Total Archived Zenodo Lean 4 Proofs (+ 12 Science Certs)** | **5 Papers + `CHCLean`** | **78 Zenodo Certs + CHC `0.3441` + 6 LiveDemos + 12 Science** | `bench/verify_zenodo_lean_archive.py` |
 
 ## Key Capabilities
 
@@ -26,7 +72,10 @@
    - **Fraction-Free Symmetric Bareiss $O(n^3)$ $LDL^\top$ (`fx_sdp_certify_psd_ldl_str`):** Zero inner-loop GCDs over $\mathbb{Z}$ with Markowitz min-degree + bitsize pivoting and automatic `mpq_t` fallback for ultra-wide prime LCMs.
    - **Continuous-Parameter Interval-Matrix PSD Certification (`certify_interval_psd`, `certify_interval_spectral_ub`):** Margin-aware adaptive dyadic snapping, exact asymmetric diagonal flooring, and relative-diagonal Perron–Frobenius $D$-scaled Rump/SOS diagonal padding (strictly dominating unscaled Gershgorin and Frobenius on multi-scale matrices, with zero square roots!).
    - **Polytope / Simplex PSD-Exclusion (`certify_polytope_psd_exclusion`, `certify_polytope_psd_exclusion_batch`):** Certifies $`\mathrm{conv}(\bigcup_k [S_{\mathrm{lo}}^{(k)}, S_{\mathrm{hi}}^{(k)}]) \cap \mathbb{S}_+^d = \emptyset`$ using rank-1 ($w w^\top$) or automatically discovered higher-rank spectraplex PSD witnesses ($W \succeq 0$), plus high-throughput native C11+GMP batch verification.
-8. **Specialized Exact Engines & LGPLv3 Packaging:** Extreme $10^{16}$–$10^{200}$ Multi-Scale LP (`src/fx_lp.c`), Exact $P$-Matrix LCP (`src/fx_plcp.c`), Exact $\Delta$-Modular ILP (`src/fx_ilp.c`), and dynamically linked GNU GMP (`libgmp-10.dll` / `libgmp.so.10`) with cross-platform CI.
+8. **New in v4.3 — Zero-Dependency Lean 4 Kernel Proof Bridge (`lean/FacetExLean/`, `facetex/lean_bridge.py`, `--lean-verify`):**
+   - Formally proves soundness over **any ordered field `[OrderedField K]`** ($\mathbb{Q}, \mathbb{R}, \dots$) for **all `7/7` FacetEx `.fxcert.json` formats** (LP, Convex QP, Zero-Sqrt SOCP, SDP + Pataki FR, SOS, Continuous Interval-SDP, Polytope PSD-Exclusion) with **zero Mathlib**, **zero `sorry`**, **zero `native_decide`**, and **zero `Lean.ofReduceBool`**.
+   - Compiles any `.fxcert.json` into a clean, human-readable `.lean` proof module (`--lean-out`) and verifies it end-to-end inside Lean 4's kernel + `#print axioms` + independent `leanchecker` replay (`facetex-verify proof.fxcert.json --lean-verify` or `facetex-cli ... --lean-verify`).
+9. **Specialized Exact Engines & LGPLv3 Packaging:** Extreme $10^{16}$–$10^{200}$ Multi-Scale LP (`src/fx_lp.c`), Exact $P$-Matrix LCP (`src/fx_plcp.c`), Exact $\Delta$-Modular ILP (`src/fx_ilp.c`), and dynamically linked GNU GMP (`libgmp-10.dll` / `libgmp.so.10`) with cross-platform CI (including a dedicated `lean-kernel-verify` Linux CI job).
 
 ---
 
@@ -65,9 +114,11 @@ Reproduced in `bench/benchmark_maros_meszaros.py` (full report in [`bench/MAROS_
 
 ---
 
-## Certified Mathematical & Scientific Proofs (`bench/science_certs/`)
+## Certified Mathematical & Scientific Proofs (`bench/science_certs/` & `lean/Certs/`)
 
-Reproduced in `bench/certify_science_bounds.py` and independently audited (`12/12 PASS`) by the standalone zero-dependency referee script `bench/verify_fxcert_sdp_standalone.py`:
+Reproduced in `bench/certify_science_bounds.py` and independently audited (`12/12 PASS`) across **two independent trust bases**:
+1. The standalone zero-dependency pure-Python `fractions.Fraction` referee script `bench/verify_fxcert_sdp_standalone.py`.
+2. **Zero-Dependency Lean 4 Kernel Verification (`lean/FacetExLean/`, `facetex/lean_bridge.py`, `bench/verify_science_certs_lean.py`):** All `12/12` certificates compile to human-readable, zero-obfuscation Lean 4.37.0 theorems valid over **any ordered field** `[OrderedField K]` ($\mathbb{Q}, \mathbb{R}, \dots$), proved strictly inside Lean's kernel via `by decide` (**zero** Mathlib, **zero** `sorry`, **zero** `native_decide`, **zero** `Lean.ofReduceBool`), audited via `#print axioms` (`[propext, Classical.choice, Quot.sound]` only), independently replayed from an empty environment via `leanchecker --fresh Certs.AllScienceCerts`, and verified against `4/4` adversarial tamper rejections (all semantically rejected by `decide`).
 
 | # | Domain / Theorem | Certified Exact $\mathbb{Q}$ Bound / Identity | Gap / Excess | Certificate |
 |---:|---|---|---:|---|
@@ -216,9 +267,12 @@ assert sos.certified_exact and iv.certified and poly.certified
 - **Paper 4:** Exact $q$-Independent $P$-Matrix LCP via Principal Facial Reduction — [DOI: 10.5281/zenodo.25068796](https://doi.org/10.5281/zenodo.25068796)
 - **Paper 5 (v3.1):** The Algebraic and Geometric Frontier of Real-RAM Second-Order Cone Programming: Galois Obstructions, Failure of Conic Stewart–Todd Finiteness, and Scale-Invariant Block Facial Reduction — [DOI: 10.5281/zenodo.25121480](https://doi.org/10.5281/zenodo.25121480)
 - **Paper 6 (v4.0):** The Algebraic and Geometric Frontier of Real-RAM Semidefinite Programming: Single-Cone Galois Obstructions, Failure of PSD Stewart–Todd Finiteness, and Scale-Invariant Matrix Facial Reduction — [DOI: 10.5281/zenodo.25131088](https://doi.org/10.5281/zenodo.25131088)
-- **Paper 7 (Matrix Quantum Gravity, v4.1):** Zero-Trust Exact Rational Certification in Matrix Quantum Gravity: Emergent 3D Fuzzy-Sphere Geometry, Hilbert-17th Duality, and Degree-8 Planar Bootstraps (`75/75` exact $\mathbb{Q}$ certificates, `97.18%` of Lüscher's 9D massless $SU(2)$ Yang–Mills mass gap, first $\mathbb{Q}$-proofs of strict spontaneous 3D chiral emergence $`w_3 < 0`$) — [DOI: 10.5281/zenodo.25162276](https://doi.org/10.5281/zenodo.25162276)
-- **Paper 8 (MAX-4-CUT Sharp UG-Hardness, $k=4, \rho=-1/3$):** Dual-Engine Computer-Assisted Proof of the $4$-Candidate Gaussian Simplex Noise-Stability Conjecture at $\rho = -1/3$ Across All Dimensions $\mathbb{R}^n$ — [DOI: 10.5281/zenodo.25140322](https://doi.org/10.5281/zenodo.25140322)
-- **Paper 9 (4-Candidate Plurality is Stablest, v4.2):** Dual-Engine Computer-Assisted Proof of the $4$-Candidate Gaussian "Plurality is Stablest" Conjecture for $\rho \in (0, 3/20]$ Across All Dimensions $\mathbb{R}^n$ (`70` continuous-slab LMIs up to `156×156`, `8,112` Procrustes-PSD 5-simplices, certified in `34.4s` by FacetEx v4.2) — [DOI: 10.5281/zenodo.25164968](https://doi.org/10.5281/zenodo.25164968)
+- **Paper 7 (Matrix Quantum Gravity, v3):** Zero-Trust Exact Rational Certification in Matrix Quantum Gravity: Emergent 3D Fuzzy-Sphere Geometry, Hilbert-17th Duality, and Degree-8 Planar Bootstraps (`78` exact $\mathbb{Q}$ certificates, `33/33` single-block SOS/SOCP/SDP/24D-Hessian theorems Lean 4 kernel-verified, `97.18%` of Lüscher's 9D massless $SU(2)$ Yang–Mills mass gap, first $\mathbb{Q}$-proofs of strict spontaneous 3D chiral emergence $`w_3 < 0`$) — [DOI: 10.5281/zenodo.25195961](https://doi.org/10.5281/zenodo.25195961)
+- **Paper 8 (MAX-4-CUT Sharp UG-Hardness, $k=4, \rho=-1/3$, v2.0):** Dual-Engine Computer-Assisted Proof of the $4$-Candidate Gaussian Simplex Noise-Stability Conjecture at $\rho = -1/3$ Across All Dimensions $\mathbb{R}^n$ (`5/5` Lean 4 kernel-verified) — [DOI: 10.5281/zenodo.25140322](https://doi.org/10.5281/zenodo.25140322)
+- **Paper 9 (4-Candidate Plurality is Stablest, v1.0):** Dual-Engine Computer-Assisted Proof of the $4$-Candidate Gaussian "Plurality is Stablest" Conjecture for $\rho \in (0, 3/20]$ Across All Dimensions $\mathbb{R}^n$ (`70` continuous-slab LMIs up to `156×156`, `8,112` Procrustes-PSD 5-simplices, `7/7` core SDPs Lean 4 kernel-verified) — [DOI: 10.5281/zenodo.25164968](https://doi.org/10.5281/zenodo.25164968)
+- **Paper 10 (Planar Unit-Distance $m_1(\mathbb{R}^2)$, v1.0):** Zero-Trust Exact Rational Certification of the Planar Unit-Distance Independence Bound $m_1(\mathbb{R}^2)$ — [DOI: 10.5281/zenodo.25156794](https://doi.org/10.5281/zenodo.25156794)
+- **Paper 11 (Caccetta–Häggkvist $k=3$, v1):** Unconditional Order-6 Flag-Algebraic Proof of $0.3420$ (`22/22` Bernstein SOS Lean 4 kernel-verified) + Full End-to-End Lean 4 Formalization of Order-5 Pure Bound `0.3441 < 0.3465` (`CHCLean.caccetta_haggkvist_k3_pure`) — [DOI: 10.5281/zenodo.25220293](https://doi.org/10.5281/zenodo.25220293)
+- **Paper 12 (`m=4` Tree Amplituhedra, v5.0):** Zero-Trust Exact Rational Certification of `m=4` Tree Amplituhedra (LP, SOS, Continuous Interval-SDP & Polytope PSD-Exclusion, `11` core theorems across all 4 formats Lean 4 kernel-verified) — [DOI: 10.5281/zenodo.25242044](https://doi.org/10.5281/zenodo.25242044)
 
 ## Build & Verify from Source
 
@@ -238,4 +292,11 @@ C:\msys64\mingw64\bin\gcc.exe -shared -O3 -std=c11 -Wall -Wextra -static-libgcc 
 .\.venv\Scripts\python.exe bench\test_sdp_v4_exact.py
 .\.venv\Scripts\python.exe bench\test_sdp_v42_interval_gmp.py
 .\.venv\Scripts\python.exe bench\certify_science_bounds.py
+
+# Export/verify any .fxcert.json in Lean 4's kernel + leanchecker (all 7/7 formats!)
+.\.venv\Scripts\python.exe -m facetex.verify bench\science_certs\09_sos_e8_kissing_number_240.fxcert.json --lean-verify
+.\.venv\Scripts\python.exe bench\verify_science_certs_lean.py
+# Verify the full Zenodo Lean 4 Kernel Archive (6 LiveDemos + 78 Zenodo cert theorems + optional CHC 0.3441)
+.\.venv\Scripts\python.exe bench\verify_zenodo_lean_archive.py
+.\.venv\Scripts\python.exe bench\verify_zenodo_lean_archive.py --chc-only
 ```

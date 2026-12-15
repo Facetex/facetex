@@ -13,6 +13,7 @@ from . import (
 )
 from .adapters import certify_file
 from .io_formats import _strip_gz_ext
+from .lean_bridge import export_fxcert_to_lean, verify_fxcert_in_lean
 from .verify import verify_certificate_file
 
 
@@ -38,16 +39,41 @@ def main(argv=None):
         default="auto",
     )
     parser.add_argument("--cert", default=None, help="Export zero-trust proof certificate (.fxcert.json)")
+    parser.add_argument("--lean-out", default=None, help="Export pure-kernel Lean 4 proof module (.lean) from certificate")
+    parser.add_argument("--lean-verify", action="store_true", help="Compile, axiom-audit, and leanchecker-replay proof inside Lean 4's kernel")
     parser.add_argument("--verify", action="store_true", help="Verify an existing .fxcert.json proof certificate")
     parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
     args = parser.parse_args(argv)
 
     if args.verify:
         ok, msg = verify_certificate_file(args.file)
+        lean_path, lean_thm, lean_res = None, None, None
+        if ok and args.lean_verify:
+            lean_res = verify_fxcert_in_lean(args.file, lean_out_path=args.lean_out, run_leanchecker=True)
+            lean_path = args.lean_out
+            lean_thm = lean_res.theorem_name
+            ok = ok and lean_res.ok
+        elif ok and args.lean_out:
+            lean_path, lean_thm = export_fxcert_to_lean(args.file, args.lean_out, verify_first=False)
         if args.json:
-            print(json.dumps({"verified": ok, "message": msg}, indent=2))
+            payload = {"verified": ok, "message": msg}
+            if lean_path:
+                payload["lean_path"] = lean_path
+            if lean_thm:
+                payload["lean_theorem"] = lean_thm
+            if lean_res is not None:
+                payload["lean_verified"] = lean_res.ok
+                payload["lean_axioms"] = lean_res.axioms
+                payload["leanchecker_ok"] = lean_res.leanchecker_ok
+                payload["lean_message"] = lean_res.message
+                payload["lean_elapsed_s"] = round(lean_res.elapsed_s, 3)
+            print(json.dumps(payload, indent=2))
         else:
             print(f"[{'PASS' if ok else 'FAIL'}] {msg}")
+            if lean_path:
+                print(f"[LEAN] Exported {lean_thm} -> {lean_path}")
+            if lean_res is not None:
+                print(f"[{'PASS' if lean_res.ok else 'FAIL'}] [LEAN] {lean_res.message}")
         return 0 if ok else 1
 
     ext = _strip_gz_ext(args.file)
@@ -94,6 +120,13 @@ def main(argv=None):
     if dual_val is None:
         dual_val = getattr(res, "d_obj", None)
 
+    lean_res = None
+    if args.cert and res.certified_exact and (args.lean_verify or args.lean_out):
+        if args.lean_verify:
+            lean_res = verify_fxcert_in_lean(args.cert, lean_out_path=args.lean_out, run_leanchecker=True)
+        elif args.lean_out:
+            export_fxcert_to_lean(args.cert, args.lean_out, verify_first=True)
+
     if args.json:
         out = {
             "version": __version__,
@@ -117,6 +150,14 @@ def main(argv=None):
             out["sdpa_dual_obj_float"] = _safe_float(res.sdpa_dual_obj)
         if args.cert:
             out["certificate_path"] = args.cert
+        if args.lean_out and res.certified_exact:
+            out["lean_path"] = args.lean_out
+        if lean_res is not None:
+            out["lean_verified"] = lean_res.ok
+            out["lean_theorem"] = lean_res.theorem_name
+            out["lean_axioms"] = lean_res.axioms
+            out["leanchecker_ok"] = lean_res.leanchecker_ok
+            out["lean_message"] = lean_res.message
         print(json.dumps(out, indent=2))
     else:
         print(f"FacetEx v{__version__} | file={args.file}")
@@ -135,7 +176,12 @@ def main(argv=None):
                 print(f"  dual_bound (f64): {dfv:.15g}")
         if args.cert and res.certified_exact:
             print(f"  certificate     : {args.cert}")
-    return 0 if res.certified_exact else 1
+            if args.lean_out:
+                print(f"  lean_proof      : {args.lean_out}")
+            if lean_res is not None:
+                print(f"  lean_verify     : [{'PASS' if lean_res.ok else 'FAIL'}] {lean_res.message}")
+    ok_final = bool(res.certified_exact) and (lean_res is None or lean_res.ok)
+    return 0 if ok_final else 1
 
 
 if __name__ == "__main__":

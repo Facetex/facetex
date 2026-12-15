@@ -1,0 +1,15 @@
+name = "FacetExLean"
+version = "0.1.0"
+defaultTargets = ["FacetExLean"]
+
+[[lean_lib]]
+name = "FacetExLean"
+
+[[lean_lib]]
+name = "Certs"
+
+[[lean_lib]]
+name = "ZenodoArchive"
+
+[[lean_lib]]
+name = "CHCLean"

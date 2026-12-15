@@ -1,0 +1,762 @@
+{
+  "papers": [
+    {
+      "slug": "Max4Cut_25140322",
+      "title": "The Standard Simplex Conjecture for k = 4 at rho = -1/3 and Sharp UG-Hardness (MAX-4-CUT)",
+      "version": "v2.0",
+      "record_id": "25140322",
+      "zenodo_url": "https://zenodo.org/records/25140322",
+      "concept_doi": "10.5281/zenodo.25131521",
+      "count": 5,
+      "entries": [
+        {
+          "cert_file": "d1_region1_6x6.fxcert.json",
+          "lean_module": "ZenodoArchive.Max4Cut_25140322.P_d1_region1_6x6",
+          "lean_relpath": "lean/ZenodoArchive/Max4Cut_25140322/P_d1_region1_6x6.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Max4Cut_25140322_P_d1_region1_6x6.cert_d1_region1_6x6",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "CERTIFIED_DUAL_BOUND",
+          "problem_sha256": "965ef481d658e15fdd601d0d91aa597f345a5d6b1359dee43de8490991d94b14"
+        },
+        {
+          "cert_file": "d35_m4_9x9.fxcert.json",
+          "lean_module": "ZenodoArchive.Max4Cut_25140322.P_d35_m4_9x9",
+          "lean_relpath": "lean/ZenodoArchive/Max4Cut_25140322/P_d35_m4_9x9.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Max4Cut_25140322_P_d35_m4_9x9.cert_d35_m4_9x9",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "CERTIFIED_DUAL_BOUND",
+          "problem_sha256": "760b2d1c611cf1003880da5a40ebce72e06286f5c535688ac5e286ad765b7413"
+        },
+        {
+          "cert_file": "d35_m5_3x3.fxcert.json",
+          "lean_module": "ZenodoArchive.Max4Cut_25140322.P_d35_m5_3x3",
+          "lean_relpath": "lean/ZenodoArchive/Max4Cut_25140322/P_d35_m5_3x3.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Max4Cut_25140322_P_d35_m5_3x3.cert_d35_m5_3x3",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "CERTIFIED_DUAL_BOUND",
+          "problem_sha256": "53b3349a670925e0f7e6aee04227a4f2fa73e3213860861cb5773f4219b9ff60"
+        },
+        {
+          "cert_file": "d7_m7_3x3.fxcert.json",
+          "lean_module": "ZenodoArchive.Max4Cut_25140322.P_d7_m7_3x3",
+          "lean_relpath": "lean/ZenodoArchive/Max4Cut_25140322/P_d7_m7_3x3.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Max4Cut_25140322_P_d7_m7_3x3.cert_d7_m7_3x3",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "CERTIFIED_DUAL_BOUND",
+          "problem_sha256": "d244daa1e27c6d1040a125fce4a48126c72548f91d859323c8b75cc4120feec3"
+        },
+        {
+          "cert_file": "d9_m9_3x3.fxcert.json",
+          "lean_module": "ZenodoArchive.Max4Cut_25140322.P_d9_m9_3x3",
+          "lean_relpath": "lean/ZenodoArchive/Max4Cut_25140322/P_d9_m9_3x3.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Max4Cut_25140322_P_d9_m9_3x3.cert_d9_m9_3x3",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "CERTIFIED_DUAL_BOUND",
+          "problem_sha256": "07316361e03e2fc66382f93a82b588199d89276bb17efde15a8c56995f83f932"
+        }
+      ]
+    },
+    {
+      "slug": "Plurality_25164968",
+      "title": "The 4-Candidate Gaussian Plurality is Stablest Conjecture for rho in (0, 3/20]",
+      "version": "v1.0",
+      "record_id": "25164968",
+      "zenodo_url": "https://zenodo.org/records/25164968",
+      "concept_doi": "10.5281/zenodo.25164967",
+      "count": 7,
+      "entries": [
+        {
+          "cert_file": "s0_d1_region1_6x6.fxcert.json",
+          "lean_module": "ZenodoArchive.Plurality_25164968.P_s0_d1_region1_6x6",
+          "lean_relpath": "lean/ZenodoArchive/Plurality_25164968/P_s0_d1_region1_6x6.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Plurality_25164968_P_s0_d1_region1_6x6.cert_s0_d1_region1_6x6",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "CERTIFIED_DUAL_BOUND",
+          "problem_sha256": "301b5456a4e97bfab435c5f41f5bcac1c3568c3fe6daf75cb67041db53e49baa"
+        },
+        {
+          "cert_file": "s1_d1_region1_6x6.fxcert.json",
+          "lean_module": "ZenodoArchive.Plurality_25164968.P_s1_d1_region1_6x6",
+          "lean_relpath": "lean/ZenodoArchive/Plurality_25164968/P_s1_d1_region1_6x6.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Plurality_25164968_P_s1_d1_region1_6x6.cert_s1_d1_region1_6x6",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "CERTIFIED_DUAL_BOUND",
+          "problem_sha256": "d501aaa5d82e464db5cd7642b0ed915394bdf3ed71f03f2e623084a62fa84694"
+        },
+        {
+          "cert_file": "s2_d1_region1_6x6.fxcert.json",
+          "lean_module": "ZenodoArchive.Plurality_25164968.P_s2_d1_region1_6x6",
+          "lean_relpath": "lean/ZenodoArchive/Plurality_25164968/P_s2_d1_region1_6x6.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Plurality_25164968_P_s2_d1_region1_6x6.cert_s2_d1_region1_6x6",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "CERTIFIED_DUAL_BOUND",
+          "problem_sha256": "6dd52c0fd53d08c461694fed13309b9e400fdd5d9f4cc750e9c86559170a6f0f"
+        },
+        {
+          "cert_file": "s3_d1_region1_6x6.fxcert.json",
+          "lean_module": "ZenodoArchive.Plurality_25164968.P_s3_d1_region1_6x6",
+          "lean_relpath": "lean/ZenodoArchive/Plurality_25164968/P_s3_d1_region1_6x6.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Plurality_25164968_P_s3_d1_region1_6x6.cert_s3_d1_region1_6x6",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "CERTIFIED_DUAL_BOUND",
+          "problem_sha256": "6cfe9326268d9b54dc093d5c6f22f9d28dcf2945f00c250a6456e8ee9b6ddf01"
+        },
+        {
+          "cert_file": "s4_d1_region1_6x6.fxcert.json",
+          "lean_module": "ZenodoArchive.Plurality_25164968.P_s4_d1_region1_6x6",
+          "lean_relpath": "lean/ZenodoArchive/Plurality_25164968/P_s4_d1_region1_6x6.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Plurality_25164968_P_s4_d1_region1_6x6.cert_s4_d1_region1_6x6",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "CERTIFIED_DUAL_BOUND",
+          "problem_sha256": "b95fe1422028bd609ddc8a3607123acfa6d309061f913f8ec732e52fb9bd1d85"
+        },
+        {
+          "cert_file": "s4_d25_m5_3x3.fxcert.json",
+          "lean_module": "ZenodoArchive.Plurality_25164968.P_s4_d25_m5_3x3",
+          "lean_relpath": "lean/ZenodoArchive/Plurality_25164968/P_s4_d25_m5_3x3.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Plurality_25164968_P_s4_d25_m5_3x3.cert_s4_d25_m5_3x3",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "CERTIFIED_DUAL_BOUND",
+          "problem_sha256": "6ee8c8fec76b398b3eceb7010fbf53f49b9e68690971c85f4a556e123639ded3"
+        },
+        {
+          "cert_file": "s4_d6_m6_3x3.fxcert.json",
+          "lean_module": "ZenodoArchive.Plurality_25164968.P_s4_d6_m6_3x3",
+          "lean_relpath": "lean/ZenodoArchive/Plurality_25164968/P_s4_d6_m6_3x3.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Plurality_25164968_P_s4_d6_m6_3x3.cert_s4_d6_m6_3x3",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "CERTIFIED_DUAL_BOUND",
+          "problem_sha256": "f9ba4839539d16270d924bca66d8d7aead6acc99d11135ff8e2a17776819f112"
+        }
+      ]
+    },
+    {
+      "slug": "CHC_25220293",
+      "title": "Zero-Trust Exact-Rational Order-6 Flag-Algebra Bounds for the Caccetta-Haggkvist Conjecture",
+      "version": "v1",
+      "record_id": "25220293",
+      "zenodo_url": "https://zenodo.org/records/25220293",
+      "concept_doi": "10.5281/zenodo.25220292",
+      "count": 22,
+      "entries": [
+        {
+          "cert_file": "d1_1ms_ge0.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d1_1ms_ge0",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d1_1ms_ge0.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d1_1ms_ge0.cert_d1_1ms_ge0",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "c548451a2f0d72df7c088fa2cad0a78f1f4a92758370240a908a4698e0377037"
+        },
+        {
+          "cert_file": "d1_1ms_le1.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d1_1ms_le1",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d1_1ms_le1.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d1_1ms_le1.cert_d1_1ms_le1",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "16dd1c7f47777bff77a73491f17915b051d3d02f34abcad5a118c3c745980a3a"
+        },
+        {
+          "cert_file": "d1_s_ge0.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d1_s_ge0",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d1_s_ge0.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d1_s_ge0.cert_d1_s_ge0",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "16dd1c7f47777bff77a73491f17915b051d3d02f34abcad5a118c3c745980a3a"
+        },
+        {
+          "cert_file": "d1_s_le1.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d1_s_le1",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d1_s_le1.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d1_s_le1.cert_d1_s_le1",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "c548451a2f0d72df7c088fa2cad0a78f1f4a92758370240a908a4698e0377037"
+        },
+        {
+          "cert_file": "d2_1ms2_ge0.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d2_1ms2_ge0",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d2_1ms2_ge0.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d2_1ms2_ge0.cert_d2_1ms2_ge0",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "23b8d808b4c6cc60329175eca02e30ad4a9a1d5b7e964e53cc776aafd5a3ca53"
+        },
+        {
+          "cert_file": "d2_1ms2_le1.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d2_1ms2_le1",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d2_1ms2_le1.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d2_1ms2_le1.cert_d2_1ms2_le1",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "c65419a10a8d16f7ef72d6507fd5147ab703889fa96f3abf19e32b993bf8efc6"
+        },
+        {
+          "cert_file": "d2_2s1ms_ge0.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d2_2s1ms_ge0",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d2_2s1ms_ge0.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d2_2s1ms_ge0.cert_d2_2s1ms_ge0",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "165e822f35fc9b195047512e32db16eee54128507f93a8c565035fe7e08cbc01"
+        },
+        {
+          "cert_file": "d2_2s1ms_le1.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d2_2s1ms_le1",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d2_2s1ms_le1.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d2_2s1ms_le1.cert_d2_2s1ms_le1",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "a406adaa8fb8cf91d40172a914a5ae0d63101d8bb13392cbe0b0b9aadb456bb2"
+        },
+        {
+          "cert_file": "d2_2sms2_ge0.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d2_2sms2_ge0",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d2_2sms2_ge0.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d2_2sms2_ge0.cert_d2_2sms2_ge0",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "c65419a10a8d16f7ef72d6507fd5147ab703889fa96f3abf19e32b993bf8efc6"
+        },
+        {
+          "cert_file": "d2_2sms2_le1.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d2_2sms2_le1",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d2_2sms2_le1.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d2_2sms2_le1.cert_d2_2sms2_le1",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "23b8d808b4c6cc60329175eca02e30ad4a9a1d5b7e964e53cc776aafd5a3ca53"
+        },
+        {
+          "cert_file": "d2_s2_ge0.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d2_s2_ge0",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d2_s2_ge0.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d2_s2_ge0.cert_d2_s2_ge0",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "16dd1c7f47777bff77a73491f17915b051d3d02f34abcad5a118c3c745980a3a"
+        },
+        {
+          "cert_file": "d2_s2_le1.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d2_s2_le1",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d2_s2_le1.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d2_s2_le1.cert_d2_s2_le1",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "9c454ddab0374043291d0a87b872589bdf6140b4d95e9a84fd911043c29e21e1"
+        },
+        {
+          "cert_file": "d3_3s1ms2_ge0.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d3_3s1ms2_ge0",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d3_3s1ms2_ge0.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d3_3s1ms2_ge0.cert_d3_3s1ms2_ge0",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "9a69f2467500ac637877ab99a345d0ee3cb516581e7675cc9cd7b04a3995d1c5"
+        },
+        {
+          "cert_file": "d3_3s1ms2_le1.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d3_3s1ms2_le1",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d3_3s1ms2_le1.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d3_3s1ms2_le1.cert_d3_3s1ms2_le1",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "3ff17a26a4288c3d1a524fd3c50c44a846202d55141fe83ccd708e9d09705edf"
+        },
+        {
+          "cert_file": "d3_3s21ms_ge0.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d3_3s21ms_ge0",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d3_3s21ms_ge0.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d3_3s21ms_ge0.cert_d3_3s21ms_ge0",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "a2da0c8e34ee788b539738dc7f93ec042e739fb9f0151653f3c1b8dfc5cc7867"
+        },
+        {
+          "cert_file": "d3_3s21ms_le1.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d3_3s21ms_le1",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d3_3s21ms_le1.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d3_3s21ms_le1.cert_d3_3s21ms_le1",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "1939bf004c2a5fac447f01674ea2242aa5cf3a27001df5c7f66a5e647315a2b6"
+        },
+        {
+          "cert_file": "d3_3s2m2s3_ge0.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d3_3s2m2s3_ge0",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d3_3s2m2s3_ge0.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d3_3s2m2s3_ge0.cert_d3_3s2m2s3_ge0",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "0d5498b6f1432988f20b714fd8f7e808efbd5a580fe81b8902edd6dd05a798b8"
+        },
+        {
+          "cert_file": "d3_3s2m2s3_le1.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d3_3s2m2s3_le1",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d3_3s2m2s3_le1.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d3_3s2m2s3_le1.cert_d3_3s2m2s3_le1",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "8922f745127d7a5dbccfeca5c77ff6016b20d91e80ff73e5fd39ebe3b8fb0cbc"
+        },
+        {
+          "cert_file": "d3_3sm3s2ps3_ge0.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d3_3sm3s2ps3_ge0",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d3_3sm3s2ps3_ge0.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d3_3sm3s2ps3_ge0.cert_d3_3sm3s2ps3_ge0",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "4df1b2cdd86c8178799b8f75ebc6b9562849933de4d3987afd922b4f7ab65ec3"
+        },
+        {
+          "cert_file": "d3_3sm3s2ps3_le1.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d3_3sm3s2ps3_le1",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d3_3sm3s2ps3_le1.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d3_3sm3s2ps3_le1.cert_d3_3sm3s2ps3_le1",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "b7b24aea73fc915e803ffc0147a436e486c76da7cec5c0b1370af0b23857bec7"
+        },
+        {
+          "cert_file": "d3_s3_ge0.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d3_s3_ge0",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d3_s3_ge0.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d3_s3_ge0.cert_d3_s3_ge0",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "16dd1c7f47777bff77a73491f17915b051d3d02f34abcad5a118c3c745980a3a"
+        },
+        {
+          "cert_file": "d3_s3_le1.fxcert.json",
+          "lean_module": "ZenodoArchive.CHC_25220293.P_d3_s3_le1",
+          "lean_relpath": "lean/ZenodoArchive/CHC_25220293/P_d3_s3_le1.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_CHC_25220293_P_d3_s3_le1.cert_d3_s3_le1",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "7a391ad45d7d77c4537ffe1d281c6788e602f4154f1ebe1443de0525c87fac4a"
+        }
+      ]
+    },
+    {
+      "slug": "QuantumGravity_25195961",
+      "title": "Zero-Trust Exact Rational Certification in Matrix Quantum Gravity (BMN/Hilbert-17th, 9D YM Mass Gap, 24D su(3)^3 Hessians, 10^120 IFR)",
+      "version": "v3",
+      "record_id": "25195961",
+      "zenodo_url": "https://zenodo.org/records/25195961",
+      "concept_doi": "10.5281/zenodo.25162276",
+      "count": 33,
+      "entries": [
+        {
+          "cert_file": "01a_sos_bmn_critical_lambda1.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_01a_sos_bmn_critical_lambda1",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_01a_sos_bmn_critical_lambda1.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_01a_sos_bmn_critical_lambda1.cert_cert_01a_sos_bmn_critical_lambda1",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "881fc3ca088a688c5baf442d270f0d5349d3c9d25b2d16e023a703f1fbbe710e"
+        },
+        {
+          "cert_file": "01b_sos_spinodal_lambda9_8.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_01b_sos_spinodal_lambda9_8",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_01b_sos_spinodal_lambda9_8.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_01b_sos_spinodal_lambda9_8.cert_cert_01b_sos_spinodal_lambda9_8",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "6d41058396cf5d9b33d6212989373f969313a564a75ed277bbd1581e521354ef"
+        },
+        {
+          "cert_file": "01c_sos_hilbert17_massless_myers_lambda0.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_01c_sos_hilbert17_massless_myers_lambda0",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_01c_sos_hilbert17_massless_myers_lambda0.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_01c_sos_hilbert17_massless_myers_lambda0.cert_cert_01c_sos_hilbert17_massless_myers_lambda0",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "2e7cae278aa93c2c4ff6295fab0decc42a55528e2e5b37a9efac447f6e75c0da"
+        },
+        {
+          "cert_file": "01d_sos_hilbert17_fuzzy_sphere_lambda5_8.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_01d_sos_hilbert17_fuzzy_sphere_lambda5_8",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_01d_sos_hilbert17_fuzzy_sphere_lambda5_8.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_01d_sos_hilbert17_fuzzy_sphere_lambda5_8.cert_cert_01d_sos_hilbert17_fuzzy_sphere_lambda5_8",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "6593e8460cfe9cc26ef816ddee0ec07f173417e7053b9be35c7ecf4a5da0b950"
+        },
+        {
+          "cert_file": "03a_quantum_9d_myers_k0.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_03a_quantum_9d_myers_k0",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_03a_quantum_9d_myers_k0.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_03a_quantum_9d_myers_k0.cert_cert_03a_quantum_9d_myers_k0",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "ec36ba3479a9ba9fca51737a4b437c43374319dcf85afd087116a293874d8e4a"
+        },
+        {
+          "cert_file": "03b_quantum_9d_myers_k4.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_03b_quantum_9d_myers_k4",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_03b_quantum_9d_myers_k4.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_03b_quantum_9d_myers_k4.cert_cert_03b_quantum_9d_myers_k4",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "5db9ac97850d1b6b1cedc4b1935ba1bde52a640adff22784545b648222d77d2b"
+        },
+        {
+          "cert_file": "03c_quantum_9d_myers_k6.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_03c_quantum_9d_myers_k6",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_03c_quantum_9d_myers_k6.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_03c_quantum_9d_myers_k6.cert_cert_03c_quantum_9d_myers_k6",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "f6d5f804f2dff106d63a4b7834938635b082c6f396f5a5d306df48cb80b1e454"
+        },
+        {
+          "cert_file": "03d_quantum_9d_myers_k7.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_03d_quantum_9d_myers_k7",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_03d_quantum_9d_myers_k7.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_03d_quantum_9d_myers_k7.cert_cert_03d_quantum_9d_myers_k7",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "6799789b08d79c946925009ee73870c5798a06f717591b3b9e03b953f902cabb"
+        },
+        {
+          "cert_file": "03e_quantum_9d_myers_k8.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_03e_quantum_9d_myers_k8",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_03e_quantum_9d_myers_k8.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_03e_quantum_9d_myers_k8.cert_cert_03e_quantum_9d_myers_k8",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "a6965f53c836cfcc31ffdb27c90743f22325bb996f16053756f0ccd20597e76d"
+        },
+        {
+          "cert_file": "03f_quantum_9d_myers_k9.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_03f_quantum_9d_myers_k9",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_03f_quantum_9d_myers_k9.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_03f_quantum_9d_myers_k9.cert_cert_03f_quantum_9d_myers_k9",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "0f8036ef97c3f0d4b7e30cf1ac4d97dad6ea78e718ab387bd220ac659b8af8eb"
+        },
+        {
+          "cert_file": "03g_quantum_9d_myers_k10.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_03g_quantum_9d_myers_k10",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_03g_quantum_9d_myers_k10.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_03g_quantum_9d_myers_k10.cert_cert_03g_quantum_9d_myers_k10",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "d5f5ed8b8abee48ffaacb51ed012a06c44757910c83086b65b371923acff2df4"
+        },
+        {
+          "cert_file": "03h_quantum_9d_bmn_exact_line_g2half_mu1_k3.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_03h_quantum_9d_bmn_exact_line_g2half_mu1_k3",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_03h_quantum_9d_bmn_exact_line_g2half_mu1_k3.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_03h_quantum_9d_bmn_exact_line_g2half_mu1_k3.cert_cert_03h_quantum_9d_bmn_exact_line_g2half_mu1_k3",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "acd83da083c183e4751da98b04ca391d8297cf15cc32e279a5559dcdd944e8eb"
+        },
+        {
+          "cert_file": "04b_lorentz_ifr_1e120_lightcone_L3x4.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_04b_lorentz_ifr_1e120_lightcone_L3x4",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_04b_lorentz_ifr_1e120_lightcone_L3x4.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_04b_lorentz_ifr_1e120_lightcone_L3x4.cert_cert_04b_lorentz_ifr_1e120_lightcone_L3x4",
+          "format": "FacetEx-SOCP-Cert-v1",
+          "status": "OPTIMAL",
+          "problem_sha256": "b07c29d5a4cfe368d56f25d5f3bd10ba1db619dfc891d52a793482ecdaabf0e2"
+        },
+        {
+          "cert_file": "04c_pataki_fr_dsing2_degenerate_bootstrap.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_04c_pataki_fr_dsing2_degenerate_bootstrap",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_04c_pataki_fr_dsing2_degenerate_bootstrap.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_04c_pataki_fr_dsing2_degenerate_bootstrap.cert_cert_04c_pataki_fr_dsing2_degenerate_bootstrap",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "EXACT_FR_OPTIMALITY",
+          "problem_sha256": "82a2d2b0f263859581ff3d67e0a05ae26edaf67b7b50f00be6c5390eaa486978"
+        },
+        {
+          "cert_file": "04d_ikkt3d_fisher_exact_t2_ge_half.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_04d_ikkt3d_fisher_exact_t2_ge_half",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_04d_ikkt3d_fisher_exact_t2_ge_half.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_04d_ikkt3d_fisher_exact_t2_ge_half.cert_cert_04d_ikkt3d_fisher_exact_t2_ge_half",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "EXACT_OPTIMAL",
+          "problem_sha256": "54f0b087250733002d9d010d87188d7d45bd10b440cd949a1f86719e62fb5dbd"
+        },
+        {
+          "cert_file": "05a_best_massless_9d_ym_gap.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_05a_best_massless_9d_ym_gap",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_05a_best_massless_9d_ym_gap.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_05a_best_massless_9d_ym_gap.cert_cert_05a_best_massless_9d_ym_gap",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "1cd47244c5835b1635af5fdfa38fe904824b1bd86b3bd7b7cfe4863bffc2d3a3"
+        },
+        {
+          "cert_file": "05a_massless_9d_ym_gap_k0.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_05a_massless_9d_ym_gap_k0",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_05a_massless_9d_ym_gap_k0.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_05a_massless_9d_ym_gap_k0.cert_cert_05a_massless_9d_ym_gap_k0",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "746280f65b1cfa8475e844d69c9e3e02c6caa3d54abed263ba7d4bbccf21e62c"
+        },
+        {
+          "cert_file": "05b_massless_9d_myers_evap_k2.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_05b_massless_9d_myers_evap_k2",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_05b_massless_9d_myers_evap_k2.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_05b_massless_9d_myers_evap_k2.cert_cert_05b_massless_9d_myers_evap_k2",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "29d5edb66dfc570d195df20cb96dd9474d52574a9a28d7cc1728ca5d32818bd0"
+        },
+        {
+          "cert_file": "05c_massless_9d_myers_evap_k4.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_05c_massless_9d_myers_evap_k4",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_05c_massless_9d_myers_evap_k4.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_05c_massless_9d_myers_evap_k4.cert_cert_05c_massless_9d_myers_evap_k4",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "b71faf4ffa84e8b446735679b875c50e61a2e579b9d4cab978c8fd9f518dd0f1"
+        },
+        {
+          "cert_file": "05d_massless_9d_myers_cond_k6.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_05d_massless_9d_myers_cond_k6",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_05d_massless_9d_myers_cond_k6.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_05d_massless_9d_myers_cond_k6.cert_cert_05d_massless_9d_myers_cond_k6",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "d99d82c55a64d8aabf605cd004666753fd37620066a1ea5c3cdcf653aec3c933"
+        },
+        {
+          "cert_file": "05e_massless_9d_myers_cond_k8.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_05e_massless_9d_myers_cond_k8",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_05e_massless_9d_myers_cond_k8.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_05e_massless_9d_myers_cond_k8.cert_cert_05e_massless_9d_myers_cond_k8",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "9c16699a2215111a1e392f5cfb2ef85281a9132460ba21bc00593e0c539ce263"
+        },
+        {
+          "cert_file": "05f_massive_9d_ym_k0.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_05f_massive_9d_ym_k0",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_05f_massive_9d_ym_k0.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_05f_massive_9d_ym_k0.cert_cert_05f_massive_9d_ym_k0",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "169a80386ad3f9cd8ebed7bbbac6d73aee7c8f16a4c5b200b83f2a3e42e9f8bc"
+        },
+        {
+          "cert_file": "05g_massive_9d_myers_k4.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_05g_massive_9d_myers_k4",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_05g_massive_9d_myers_k4.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_05g_massive_9d_myers_k4.cert_cert_05g_massive_9d_myers_k4",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "d529cbdb44ec514c031e4e9d9780fc94ebbcca2dafde9c768970352c5b959411"
+        },
+        {
+          "cert_file": "05h_massive_9d_myers_k6.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_05h_massive_9d_myers_k6",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_05h_massive_9d_myers_k6.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_05h_massive_9d_myers_k6.cert_cert_05h_massive_9d_myers_k6",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "14d017644c2cc99d9e5b18ac7b92cf67a0dd94630817c2bd924cfcb05fec04ae"
+        },
+        {
+          "cert_file": "05i_massive_9d_myers_k7.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_05i_massive_9d_myers_k7",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_05i_massive_9d_myers_k7.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_05i_massive_9d_myers_k7.cert_cert_05i_massive_9d_myers_k7",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "d092a28ea51853e59bc04c30460f9bde46a0eb183a4865e76ca9ac579cb65c79"
+        },
+        {
+          "cert_file": "05j_massive_9d_myers_k8.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_05j_massive_9d_myers_k8",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_05j_massive_9d_myers_k8.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_05j_massive_9d_myers_k8.cert_cert_05j_massive_9d_myers_k8",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "7245f6c312ceec7cff4584eae25b22b28a1c090b99fc4d6eaf80a8949f2557ef"
+        },
+        {
+          "cert_file": "05l_massive_9d_myers_k10.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_05l_massive_9d_myers_k10",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_05l_massive_9d_myers_k10.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_05l_massive_9d_myers_k10.cert_cert_05l_massive_9d_myers_k10",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "ac9b711ae9b3f0a0e4acfb077cb93065f7a8be137e2223311e48f962fca64dc9"
+        },
+        {
+          "cert_file": "07a_sos_generalN_coalescence_k2.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_07a_sos_generalN_coalescence_k2",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_07a_sos_generalN_coalescence_k2.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_07a_sos_generalN_coalescence_k2.cert_cert_07a_sos_generalN_coalescence_k2",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "03c9484df8ffa32a6a8781579726204281ce55a5dc4a8f59995f7b3ade45b53f"
+        },
+        {
+          "cert_file": "07b_sos_generalN_coalescence_k3.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_07b_sos_generalN_coalescence_k3",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_07b_sos_generalN_coalescence_k3.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_07b_sos_generalN_coalescence_k3.cert_cert_07b_sos_generalN_coalescence_k3",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "dba99d125e44bdf78157e2f6ab1c71b49682ae311e76ea8024db93869fb3b887"
+        },
+        {
+          "cert_file": "07c_su3_spin1_hessian24_psd.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_07c_su3_spin1_hessian24_psd",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_07c_su3_spin1_hessian24_psd.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_07c_su3_spin1_hessian24_psd.cert_cert_07c_su3_spin1_hessian24_psd",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "CERTIFIED_DUAL_BOUND",
+          "problem_sha256": "27dcf2aea644c71bc36e728eeee2cc14feaecbb03efc2f5ddff8d8f066a745ee"
+        },
+        {
+          "cert_file": "07d_su3_reducible_hessian24_mu0_psd.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_07d_su3_reducible_hessian24_mu0_psd",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_07d_su3_reducible_hessian24_mu0_psd.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_07d_su3_reducible_hessian24_mu0_psd.cert_cert_07d_su3_reducible_hessian24_mu0_psd",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "CERTIFIED_DUAL_BOUND",
+          "problem_sha256": "da75fa2eaafe96a45ce302c1dd334ab966c4a6e3703c970a3b2dabb8789e48c8"
+        },
+        {
+          "cert_file": "07e_su3_reducible_hessian24_massive_lam5_8_psd.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_07e_su3_reducible_hessian24_massive_lam5_8_psd",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_07e_su3_reducible_hessian24_massive_lam5_8_psd.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_07e_su3_reducible_hessian24_massive_lam5_8_psd.cert_cert_07e_su3_reducible_hessian24_massive_lam5_8_psd",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "CERTIFIED_DUAL_BOUND",
+          "problem_sha256": "7be3f1ebf8de607c04283fdfae1fcbfa8d11128ebdfd3e790bafb0b7ed356d26"
+        },
+        {
+          "cert_file": "07f_su3_reducible_hessian24_confined_g12_psd.fxcert.json",
+          "lean_module": "ZenodoArchive.QuantumGravity_25195961.P_cert_07f_su3_reducible_hessian24_confined_g12_psd",
+          "lean_relpath": "lean/ZenodoArchive/QuantumGravity_25195961/P_cert_07f_su3_reducible_hessian24_confined_g12_psd.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_QuantumGravity_25195961_P_cert_07f_su3_reducible_hessian24_confined_g12_psd.cert_cert_07f_su3_reducible_hessian24_confined_g12_psd",
+          "format": "FacetEx-SDP-Cert-v1",
+          "status": "CERTIFIED_DUAL_BOUND",
+          "problem_sha256": "ac942b7f13fdd825640300272e97994c0a89be888b034d6045240e7679ebe053"
+        }
+      ]
+    },
+    {
+      "slug": "Amplituhedra_25242044",
+      "title": "Positive Geometry of Physical m = 4 Tree Amplituhedra (LP, SOS, Interval-SDP & Polytope-PSD)",
+      "version": "v5.0",
+      "record_id": "25242044",
+      "zenodo_url": "https://zenodo.org/records/25242044",
+      "concept_doi": "10.5281/zenodo.25202060",
+      "count": 11,
+      "entries": [
+        {
+          "cert_file": "cert_01_gr49_c5_strict_klt4.fxcert.json",
+          "lean_module": "ZenodoArchive.Amplituhedra_25242044.P_cert_01_gr49_c5_strict_klt4",
+          "lean_relpath": "lean/ZenodoArchive/Amplituhedra_25242044/P_cert_01_gr49_c5_strict_klt4.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Amplituhedra_25242044_P_cert_01_gr49_c5_strict_klt4.cert_cert_01_gr49_c5_strict_klt4",
+          "format": "FacetEx-Cert-v1",
+          "status": "OPTIMAL",
+          "problem_sha256": "6f008dd2c6f5bf276fccd09d2c5a9115de1db162305fc37da2bc99fa038eaffd"
+        },
+        {
+          "cert_file": "cert_02_gr410_c10_klt5.fxcert.json",
+          "lean_module": "ZenodoArchive.Amplituhedra_25242044.P_cert_02_gr410_c10_klt5",
+          "lean_relpath": "lean/ZenodoArchive/Amplituhedra_25242044/P_cert_02_gr410_c10_klt5.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Amplituhedra_25242044_P_cert_02_gr410_c10_klt5.cert_cert_02_gr410_c10_klt5",
+          "format": "FacetEx-Cert-v1",
+          "status": "OPTIMAL",
+          "problem_sha256": "f4e7ac900cfc678ed9ffe2fa710e0ab9f316c2c0b0945069c0d9e0b7866792c5"
+        },
+        {
+          "cert_file": "cert_03_gr410_c10_strict_klt4.fxcert.json",
+          "lean_module": "ZenodoArchive.Amplituhedra_25242044.P_cert_03_gr410_c10_strict_klt4",
+          "lean_relpath": "lean/ZenodoArchive/Amplituhedra_25242044/P_cert_03_gr410_c10_strict_klt4.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Amplituhedra_25242044_P_cert_03_gr410_c10_strict_klt4.cert_cert_03_gr410_c10_strict_klt4",
+          "format": "FacetEx-Cert-v1",
+          "status": "OPTIMAL",
+          "problem_sha256": "af6404605c1921dcb834a34dc7a43e6a01f9c854758266df10c9cbc87843fabe"
+        },
+        {
+          "cert_file": "cert_04_gr410_c12_farkas_7half.fxcert.json",
+          "lean_module": "ZenodoArchive.Amplituhedra_25242044.P_cert_04_gr410_c12_farkas_7half",
+          "lean_relpath": "lean/ZenodoArchive/Amplituhedra_25242044/P_cert_04_gr410_c12_farkas_7half.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Amplituhedra_25242044_P_cert_04_gr410_c12_farkas_7half.cert_cert_04_gr410_c12_farkas_7half",
+          "format": "FacetEx-Cert-v1",
+          "status": "OPTIMAL",
+          "problem_sha256": "74e3a39c1cf0440cf53ae9670d8f43e4a5118904d87b6f518c7973284a9a9b94"
+        },
+        {
+          "cert_file": "cert_05_adj_a614_sos.fxcert.json",
+          "lean_module": "ZenodoArchive.Amplituhedra_25242044.P_cert_05_adj_a614_sos",
+          "lean_relpath": "lean/ZenodoArchive/Amplituhedra_25242044/P_cert_05_adj_a614_sos.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Amplituhedra_25242044_P_cert_05_adj_a614_sos.cert_cert_05_adj_a614_sos",
+          "format": "FacetEx-SOS-Cert-v1",
+          "status": "CERTIFIED_SOS_LOWER_BOUND",
+          "problem_sha256": "0156098b54f23a7ab94f4d4276ba232035a7c39282d69e1c3c3c4f3750b0fe42"
+        },
+        {
+          "cert_file": "cert_06_gr410_3cyc_G11plus_dlt.fxcert.json",
+          "lean_module": "ZenodoArchive.Amplituhedra_25242044.P_cert_06_gr410_3cyc_G11plus_dlt",
+          "lean_relpath": "lean/ZenodoArchive/Amplituhedra_25242044/P_cert_06_gr410_3cyc_G11plus_dlt.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Amplituhedra_25242044_P_cert_06_gr410_3cyc_G11plus_dlt.cert_cert_06_gr410_3cyc_G11plus_dlt",
+          "format": "FacetEx-Cert-v1",
+          "status": "OPTIMAL",
+          "problem_sha256": "3435fee3b84e8bbfd49abfb1d0fa1ab2f1c2fe876e7f24daf37ba88bfc67dab0"
+        },
+        {
+          "cert_file": "cert_09_gr411_rk_cocircuit_exact.fxcert.json",
+          "lean_module": "ZenodoArchive.Amplituhedra_25242044.P_cert_09_gr411_rk_cocircuit_exact",
+          "lean_relpath": "lean/ZenodoArchive/Amplituhedra_25242044/P_cert_09_gr411_rk_cocircuit_exact.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Amplituhedra_25242044_P_cert_09_gr411_rk_cocircuit_exact.cert_cert_09_gr411_rk_cocircuit_exact",
+          "format": "FacetEx-Cert-v1",
+          "status": "OPTIMAL",
+          "problem_sha256": "f4e1d113abb5c63a01504458d64cc1ba93f836ed39fbe105d79cb9f1a66a4501"
+        },
+        {
+          "cert_file": "cert_10_gr1218_g12_counterexample_3.fxcert.json",
+          "lean_module": "ZenodoArchive.Amplituhedra_25242044.P_cert_10_gr1218_g12_counterexample_3",
+          "lean_relpath": "lean/ZenodoArchive/Amplituhedra_25242044/P_cert_10_gr1218_g12_counterexample_3.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Amplituhedra_25242044_P_cert_10_gr1218_g12_counterexample_3.cert_cert_10_gr1218_g12_counterexample_3",
+          "format": "FacetEx-Cert-v1",
+          "status": "OPTIMAL",
+          "problem_sha256": "3d47bc430810141ab2cdbedfb1944e2e3d17dad64dbc394c89d823d716535632"
+        },
+        {
+          "cert_file": "cert_14_a614_halfline_putinar_interval_sdp.fxcert.json",
+          "lean_module": "ZenodoArchive.Amplituhedra_25242044.P_cert_14_a614_halfline_putinar_interval_sdp",
+          "lean_relpath": "lean/ZenodoArchive/Amplituhedra_25242044/P_cert_14_a614_halfline_putinar_interval_sdp.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Amplituhedra_25242044_P_cert_14_a614_halfline_putinar_interval_sdp.cert_cert_14_a614_halfline_putinar_interval_sdp",
+          "format": "FacetEx-IntervalSDP-Cert-v1",
+          "status": "CERTIFIED_INTERVAL_PD",
+          "problem_sha256": "9f337ffecaad3c14ce9c0670e3848a8b7710fcce3f292a5253ffc6a667a0f274"
+        },
+        {
+          "cert_file": "cert_16_a724_spurious_polytope_psd_exclusion.fxcert.json",
+          "lean_module": "ZenodoArchive.Amplituhedra_25242044.P_cert_16_a724_spurious_polytope_psd_exclusion",
+          "lean_relpath": "lean/ZenodoArchive/Amplituhedra_25242044/P_cert_16_a724_spurious_polytope_psd_exclusion.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Amplituhedra_25242044_P_cert_16_a724_spurious_polytope_psd_exclusion.cert_cert_16_a724_spurious_polytope_psd_exclusion",
+          "format": "FacetEx-PolytopePSD-Cert-v1",
+          "status": "CERTIFIED_POLYTOPE_PSD_DISJOINT",
+          "problem_sha256": "220c3078933e71dc51a28f0bf81c397d714accc41e603f44bb46b27647d8271b"
+        },
+        {
+          "cert_file": "cert_19_gr511_orb64_G15plus_shatter.fxcert.json",
+          "lean_module": "ZenodoArchive.Amplituhedra_25242044.P_cert_19_gr511_orb64_G15plus_shatter",
+          "lean_relpath": "lean/ZenodoArchive/Amplituhedra_25242044/P_cert_19_gr511_orb64_G15plus_shatter.lean",
+          "full_theorem": "FacetEx.Certs.Zenodo_Amplituhedra_25242044_P_cert_19_gr511_orb64_G15plus_shatter.cert_cert_19_gr511_orb64_G15plus_shatter",
+          "format": "FacetEx-Cert-v1",
+          "status": "OPTIMAL",
+          "problem_sha256": "cec765b6633ba03b55208d09089eb6211763c7c2abdb3407a1a24cd536ecb037"
+        }
+      ]
+    }
+  ],
+  "total_certs": 78
+}

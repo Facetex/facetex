@@ -55,7 +55,7 @@ def _quad_form(X, v):
 
 
 print(f"Testing FacetEx v{fx.__version__} C11+GMP Bareiss LDL^T, Interval-SDP & Polytope-PSD...")
-assert fx.__version__ == "4.2.0", f"Expected 4.2.0, got {fx.__version__}"
+assert tuple(int(x) for x in fx.__version__.split(".")[:3]) >= (4, 2, 0), f"Expected >= 4.2.0, got {fx.__version__}"
 
 # -----------------------------------------------------------------------------
 # 1. C11+GMP Bareiss vs Pure-Python `certify_psd_ldl` Equivalence

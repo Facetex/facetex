@@ -1,0 +1,67 @@
+name: Zenodo Lean 4 Kernel Proof Archive (Live CI)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lean/**"
+      - "facetex/lean_bridge.py"
+      - "bench/verify_zenodo_lean_archive.py"
+      - ".github/workflows/lean-zenodo-archive.yml"
+  pull_request:
+    paths:
+      - "lean/**"
+      - ".github/workflows/lean-zenodo-archive.yml"
+  workflow_dispatch:
+
+jobs:
+  lean-live-demos-and-papers:
+    name: LiveDemos (6) + MAX-4-CUT (5) + Plurality (7) + CHC SOS (22) + Amplituhedra (11)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Lean 4 Toolchain (pinned by lean/lean-toolchain)
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+          cd lean && lake --version && lean --version
+      - name: Verify Keyword Audit, 6 LiveDemos & 45 Zenodo Cert Proofs (+ leanchecker)
+        run: |
+          python bench/verify_zenodo_lean_archive.py --papers Max4Cut_25140322 Plurality_25164968 CHC_25220293 Amplituhedra_25242044
+
+  lean-quantum-gravity-v3:
+    name: Matrix Quantum Gravity v3 (33 SOS/SOCP/SDP/24D-Hessian + leanchecker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Lean 4 Toolchain (pinned by lean/lean-toolchain)
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+          cd lean && lake --version && lean --version
+      - name: Verify All 33 Matrix Quantum Gravity v3 Core Proofs (+ leanchecker)
+        run: |
+          python bench/verify_zenodo_lean_archive.py --papers QuantumGravity_25195961
+
+  lean-chc-03441-theorem:
+    name: Caccetta-Haggkvist k=3 Pure 0.3441 End-to-End Theorem (+ leanchecker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Lean 4 Toolchain (pinned by lean/lean-toolchain)
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+          cd lean && lake --version && lean --version
+      - name: Build, Axiom-Audit & leanchecker-Replay CHCLean.caccetta_haggkvist_k3_pure
+        run: |
+          python bench/verify_zenodo_lean_archive.py --chc-only

@@ -146,8 +146,16 @@ from .robust import (
     fit_huber_qp,
     select_best_k_portfolio,
 )
+from .lean_bridge import (
+    LeanVerifyResult,
+    cert_to_lean_source,
+    export_fxcert_to_lean,
+    verify_lean_module,
+    verify_fxcert_dict_in_lean,
+    verify_fxcert_in_lean,
+)
 
-__version__ = "4.2.0"
+__version__ = "4.3.0"
 
 
 @dataclass
@@ -946,4 +954,8 @@ __all__ = [
     "certify_sdp_fr_chain",
     "certify_sos_polynomial",
     "solve_sdp_multiscale",
+    "LeanVerifyResult",
+    "cert_to_lean_source",
+    "export_fxcert_to_lean",
+    "verify_lean_module",
 ]

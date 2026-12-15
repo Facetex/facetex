@@ -76,3 +76,32 @@ jobs:
         with:
           name: facetex-wheel-${{ matrix.os }}
           path: dist/*.whl
+
+  lean-kernel-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GMP & Build Tools
+        run: sudo apt-get update && sudo apt-get install -y cmake gcc libgmp-dev curl
+      - name: Build libfacetex.so (Dynamic LGPL GMP)
+        run: |
+          cmake -B build && cmake --build build -j
+          cp build/libfacetex.so facetex/libfacetex.so
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python deps
+        run: pip install -e . numpy scipy highspy clarabel
+      - name: Install Lean 4 Toolchain (pinned by lean/lean-toolchain)
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+          cd lean && lake --version && lean --version
+      - name: Verify Zero Forbidden Keywords (All Lean Sources) & 6 Live Browser Demos
+        run: |
+          python bench/verify_zenodo_lean_archive.py --demos-only
+      - name: Build FacetExLean Soundness Library & Audit All 7/7 Formats + 12/12 Science Proofs
+        run: |
+          lake -d lean build FacetExLean
+          python bench/verify_science_certs_lean.py
+          python bench/test_lean_all_7_formats.py

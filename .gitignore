@@ -7,6 +7,10 @@ build/
 dist/
 *.egg-info/
 
+# Lean 4 / Lake build cache
+lean/.lake/
+lean/Certs/TmpVerify_*.lean
+
 # Compiled binaries & shared libraries (built cleanly by CI / local make)
 *.dll
 *.so
