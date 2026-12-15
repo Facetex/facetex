@@ -1,8 +1,11 @@
 # FacetEx v4.3 — Exact Rational Conic, Native C11+GMP Interval-SDP, SOS, QP, LP & Zero-Dependency Lean 4 Proof Engine
 
-[![Zenodo Lean 4 Kernel Proof Archive (Live CI)](https://github.com/Facetex/facetex/actions/workflows/lean-zenodo-archive.yml/badge.svg)](https://github.com/Facetex/facetex/actions/workflows/lean-zenodo-archive.yml)
-[![FacetEx Core & Lean 4 CI](https://github.com/Facetex/facetex/actions/workflows/ci-and-wheels.yml/badge.svg)](https://github.com/Facetex/facetex/actions/workflows/ci-and-wheels.yml)
+[![Zenodo Lean 4 Kernel Proof Archive (Live CI)](https://github.com/Facetex/facetex/actions/workflows/lean-zenodo-archive.yml/badge.svg)](https://github.com/Facetex/facetex/actions/runs/49613622278)
+[![FacetEx Core & Lean 4 CI](https://github.com/Facetex/facetex/actions/workflows/ci-and-wheels.yml/badge.svg)](https://github.com/Facetex/facetex/actions/runs/49613622302)
 [![Live Interactive Verifier](https://img.shields.io/badge/Live%20Lean%204%20%26%20Browser%20Verifier-facetex.github.io-00d4aa)](https://facetex.github.io/facetex/#lean-live)
+
+> **Verified Green Full-Archive Lean 4 + `leanchecker` CI Run (All 78 Zenodo Certs + 41-File Unconditional CHC `0.3441` Proof):**
+> https://github.com/Facetex/facetex/actions/runs/49613622278 *(click any of the 3 green jobs on the left to inspect the full Linux compilation & `leanchecker` logs)*
 
 **FacetEx v4.3** is an exact rational optimization and **dual-kernel (Pure-Python + Zero-Dependency Lean 4)** mathematical proof-certification SDK spanning **Native C11+GMP Semidefinite Programming (Fraction-Free Bareiss $LDL^\top$, Continuous-Parameter Interval-SDP & Polytope PSD-Exclusion, `SDP-IFR`)**, **Sum-of-Squares (`SOS`) Global Polynomial Certification**, **Facial-Reduction & $10^{400}$ Multi-Scale `Lorentz-IFR` SOCP**, **Bounded LP**, **Sparse Convex QP**, **Fat-Tail Robust Regression & Exact Best-$K$ Selection**, **Exact $P$-Matrix LCP**, and **$\Delta$-Modular ILP**, with native **`.mps`, `.qps`, `.lp`, `.cbf`, SDPA `.dat-s`/`.dat` (+ `.gz`)** readers and drop-in **`qpsolvers` / `CVXPY`** adapters.
 
@@ -14,8 +17,8 @@ No installation required. Every proof in **`lean/ZenodoArchive/`** (`78` publish
 
 👉 **Interactive Landing Page + Client-Side Exact `BigInt` Verifier:** https://facetex.github.io/facetex/#lean-live
 
-### One-Click Live Lean 4 Web Demos (`live.lean-lang.org`)
-Click any link below to watch the real Lean 4 kernel type-check the proof live in your browser (try changing any digit in the certificate to watch Lean's kernel immediately reject it):
+### One-Click Live Lean 4 Web Demos (`live.lean-lang.org` — 1 Complete Theorem Each)
+Because `live.lean-lang.org` loads one standalone `.lean` file per URL, each link below runs **1 complete self-contained theorem** from its paper live in your browser (check **`All Messages`** on the right for `#print axioms`, or change any digit near the bottom to watch Lean's kernel reject it). To see **every theorem in every paper compile in full**, open the green Linux CI run: https://github.com/Facetex/facetex/actions/runs/49613622278.
 
 | Live Demo (Click to Run in Lean 4 Web) | Zenodo Paper | Format |
 |---|---|---|
