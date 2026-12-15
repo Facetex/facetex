@@ -129,7 +129,7 @@ def gate2_live_demos(lean_exe: str):
     assert len(demos) == 6, f"Expected 6 LiveDemos, found {len(demos)}"
     for dp in demos:
         t0 = time.time()
-        proc = subprocess.run([lean_exe, str(dp)], capture_output=True, text=True)
+        proc = subprocess.run([lean_exe, str(dp)], cwd=str(LEAN_ROOT), capture_output=True, text=True)
         dt = time.time() - t0
         if proc.returncode != 0:
             raise RuntimeError(f"LiveDemo FAILED ({dp.name}):\n{proc.stdout}\n{proc.stderr}")

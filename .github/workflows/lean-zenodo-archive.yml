@@ -25,8 +25,10 @@ jobs:
           python-version: "3.12"
       - name: Install Lean 4 Toolchain (pinned by lean/lean-toolchain)
         run: |
-          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          TC="$(tr -d '\r\n' < lean/lean-toolchain)"
+          curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain "$TC"
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
+          export PATH="$HOME/.elan/bin:$PATH"
           cd lean && lake --version && lean --version
       - name: Verify Keyword Audit, 6 LiveDemos & 45 Zenodo Cert Proofs (+ leanchecker)
         run: |
@@ -42,8 +44,10 @@ jobs:
           python-version: "3.12"
       - name: Install Lean 4 Toolchain (pinned by lean/lean-toolchain)
         run: |
-          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          TC="$(tr -d '\r\n' < lean/lean-toolchain)"
+          curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain "$TC"
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
+          export PATH="$HOME/.elan/bin:$PATH"
           cd lean && lake --version && lean --version
       - name: Verify All 33 Matrix Quantum Gravity v3 Core Proofs (+ leanchecker)
         run: |
@@ -59,8 +63,10 @@ jobs:
           python-version: "3.12"
       - name: Install Lean 4 Toolchain (pinned by lean/lean-toolchain)
         run: |
-          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          TC="$(tr -d '\r\n' < lean/lean-toolchain)"
+          curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain "$TC"
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
+          export PATH="$HOME/.elan/bin:$PATH"
           cd lean && lake --version && lean --version
       - name: Build, Axiom-Audit & leanchecker-Replay CHCLean.caccetta_haggkvist_k3_pure
         run: |
