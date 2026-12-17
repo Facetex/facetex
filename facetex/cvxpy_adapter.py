@@ -17,18 +17,79 @@ Or pass an explicit solver instance directly (no global registration needed):
     prob.solve(solver=FACETEX_QP)           # LP / Convex QP
     prob.solve(solver=FACETEX_CONIC)        # LP / SOCP / SDP
 
+Exactness Scope & Canonicalization Boundary
+-------------------------------------------
+CVXPY's modeling and canonicalization pipeline (`Constant`, `CanonBackend`,
+`apply_parameters`, `invert()`) operates in IEEE-754 `float64`, and certain conic
+atoms perform floating-point numerical decompositions (e.g., conic `quad_form` via
+`decomp_quad`, `pnorm`/`power`).
+
+Accordingly, through CVXPY, FacetEx certifies **the canonicalized problem data**
+(`(P, q, A, b, F, g)` or `(A, b, c, dims)`), interpreting every finite `float64`
+entry as its exact dyadic rational `m * 2^e` in Q:
+  - Zero solver-side rounding error on LP, Convex QP, SOCP, and standalone pure-LMI SDP.
+  - Exact SHA-256 `.fxcert.json` certificates exported via `cert_path=...` carry
+    top-level `"metadata": {"scope": "cvxpy_canonical_problem", ...}` and commit
+    to the exact canonical problem matrices handed to the solver.
+  - On hybrid warm-started SDPs, `certified_exact` is `True` ONLY when every primal
+    and dual PSD block is certified with zero diagonal shift (`max_psd_shift == 0.0`);
+    boundary SDPs certified with a small rational shift `S + delta*I >> 0` explicitly
+    report `certified_exact=False`, `certified_shifted_psd=True`, and `max_psd_shift`
+    (pass `strict_exact=True` to downgrade shifted solves to `OPTIMAL_INACCURATE`).
+  - For end-to-end mathematical proofs starting directly from exact `int` /
+    `fractions.Fraction` inputs without float64 canonicalization, use FacetEx's
+    native rational API (`linprog_exact`, `quadprog_exact`, `solve_socp`,
+    `certify_sdp_dual_bound`, `certify_sos_polynomial`, etc.).
+
 Zero hard import-time dependencies: `cvxpy`, `numpy`, and `scipy` are imported
 lazily so `import facetex` remains 100% pure Python + libfacetex.
 """
 from __future__ import annotations
 
 from fractions import Fraction
+import json
 import math
+import os
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
 
 FACETEX_SOLVER_NAME = "FACETEX"
+CVXPY_CERT_SCOPE = "cvxpy_canonical_problem"
+CVXPY_FLOAT64_MODE = "exact_dyadic"
+_CVXPY_CERT_SCOPE_NOTE = (
+    "Exact rational certificate of the canonicalized CVXPY problem data "
+    "(interpreting finite float64 entries as exact dyadic rationals m * 2^e). "
+    "Does not certify pre-canonicalization float64 arithmetic or numerical "
+    "canonicalizers (e.g., conic quad_form decomp_quad, pnorm/power), nor "
+    "float64 rounding during CVXPY solution inversion."
+)
+
+
+def _annotate_cvxpy_cert_file(
+    cert_path: Optional[str],
+    *,
+    solver_class: str,
+    problem_class: str,
+) -> None:
+    """Attach canonical-scope metadata to an exported `.fxcert.json` without altering `problem_sha256`."""
+    if not cert_path or not os.path.exists(cert_path):
+        return
+    with open(cert_path, "r", encoding="utf-8") as f:
+        cert = json.load(f)
+    meta = dict(cert.get("metadata", {}))
+    meta.update(
+        {
+            "scope": CVXPY_CERT_SCOPE,
+            "canonical_float64_mode": CVXPY_FLOAT64_MODE,
+            "solver_class": solver_class,
+            "problem_class": problem_class,
+            "note": _CVXPY_CERT_SCOPE_NOTE,
+        }
+    )
+    cert["metadata"] = meta
+    with open(cert_path, "w", encoding="utf-8") as f:
+        json.dump(cert, f, indent=2)
 
 
 # =============================================================================
@@ -417,16 +478,22 @@ def _recover_socp_primal_dual(elim_info: dict, u_fx: List[Fraction], y_fx: List[
 # =============================================================================
 
 def _solve_cvxpy_sdp_exact(A_csc, b_vec, c_vec, dims, *, method: str = "hybrid",
-                           cert_path: Optional[str] = None, max_denom: int = 10**8):
+                           cert_path: Optional[str] = None, max_denom: int = 10**8,
+                           strict_exact: bool = False):
     """
     Solve and certify a CVXPY conic problem containing PSD cones (`PSD`, zero sqrt(2) scaling!):
         min c^T x   s.t.   A x + s = b,  s in Zero(m_eq) x NonNeg(m_nn) x SOC(...) x PSD(...)
-    - If `method="hybrid"` and Clarabel is available: obtains high-accuracy float64 candidate
-      (x_f64, z_f64) in milliseconds, rounds/projects into exact Q, and independently proves
-      primal cone feasibility (NonNeg + exact squared-SOC + exact zero-sqrt LDL^T / exact
-      integer-congruence Gershgorin PSD) and dual PSD feasibility over Q!
-    - If `method="exact"` (or Clarabel unavailable) and pure SDP with m_eq == 0: runs standalone
-      `facetex.sdp_exact.certify_sdp_dual_bound`.
+    - Pure-LMI SDPs (`m_eq == 0` and no SOC blocks) run standalone exact zero-sqrt rational
+      LDL^T certification (`facetex.sdp_exact.certify_sdp_dual_bound`) when `method="exact"`,
+      when `cert_path` is requested, or automatically if optional `clarabel` is not installed.
+    - General / large SDPs in `method="hybrid"` obtain a high-accuracy float64 candidate via
+      optional `clarabel`, project into exact Q, and independently prove primal & dual PSD
+      feasibility over Q via exact integer-congruence Gershgorin / exact LDL^T:
+        * `certified_exact=True` ONLY when every primal & dual PSD block is proven PSD with
+          zero diagonal shift (`max_psd_shift == 0.0`) and any SOC blocks hold strictly.
+        * When a boundary/rank-deficient SDP requires a small rational shift `S + delta*I >> 0`,
+          reports `certified_exact=False`, `certified_shifted_psd=True`, and `max_psd_shift`
+          (downgrading status to `OPTIMAL_INACCURATE` if `strict_exact=True`).
     """
     import numpy as np
     import scipy.sparse as sp
@@ -444,8 +511,37 @@ def _solve_cvxpy_sdp_exact(A_csc, b_vec, c_vec, dims, *, method: str = "hybrid",
     off_soc = off_nn + m_nn
     off_psd = off_soc + sum(soc_dims)
 
-    # Standalone pure-Python path for small unconstrained-eq SDPs when method=="exact"
-    if method == "exact" and m_eq == 0 and not soc_dims:
+    pure_lmi = (m_eq == 0 and not soc_dims)
+
+    if method == "exact" and not pure_lmi:
+        dt = time.perf_counter() - t0
+        return {
+            "status": "SOLVER_ERROR",
+            "solve_time": dt,
+            "certified_exact": False,
+            "certified_shifted_psd": False,
+            "cert_method": "unsupported_exact_sdp_constraints",
+            "error": (
+                "Standalone fx_mode='exact' SDP currently requires pure-LMI form "
+                "(no equality constraints or SOC blocks); use fx_mode='hybrid' for "
+                "equality-constrained or mixed-cone SDPs."
+            ),
+        }
+
+    # Check whether optional `clarabel` is available when hybrid mode is requested
+    clarabel = None
+    if method == "hybrid" and cert_path is None:
+        try:
+            import clarabel as _clarabel
+            clarabel = _clarabel
+        except ImportError:
+            clarabel = None
+
+    # Standalone pure-Python zero-sqrt LDL^T path for pure-LMI SDPs when:
+    #   (a) fx_mode="exact", OR
+    #   (b) cert_path was requested (emits verified FacetEx-SDP-Cert-v1), OR
+    #   (c) optional clarabel is not installed (graceful standalone fallback!).
+    if pure_lmi and (method == "exact" or cert_path is not None or clarabel is None):
         from .sdp_exact import certify_sdp_dual_bound
         # Build A_blocks (len n) and C_blocks for NonNeg (1x1) + PSD (d x d)
         C_blocks = []
@@ -472,6 +568,7 @@ def _solve_cvxpy_sdp_exact(A_csc, b_vec, c_vec, dims, *, method: str = "hybrid",
         res = certify_sdp_dual_bound(A_blocks, b_fx, C_blocks, cert_path=cert_path, max_denom=max_denom)
         dt = time.perf_counter() - t0
         if res.certified_exact and res.y is not None:
+            _annotate_cvxpy_cert_file(cert_path, solver_class="FacetExConicSolver", problem_class="SDP")
             x_f = np.array([float(v) for v in res.y], dtype=float)
             z_out = np.zeros(len(b_vec), dtype=float)
             if res.X is not None and len(res.X) == m_nn + len(psd_dims):
@@ -490,14 +587,45 @@ def _solve_cvxpy_sdp_exact(A_csc, b_vec, c_vec, dims, *, method: str = "hybrid",
                 "solve_time": dt,
                 "iters": int(res.ipm_iters),
                 "certified_exact": True,
+                "certified_shifted_psd": False,
                 "cert_method": "standalone_sdp_ldl",
+                "max_psd_shift": 0.0,
+                "max_primal_psd_shift": 0.0,
+                "max_dual_psd_shift": 0.0,
                 "exact_primal_ok": True,
                 "exact_dual_ok": bool(res.X is not None),
             }
-        return {"status": "SOLVER_ERROR", "solve_time": dt, "certified_exact": False}
+        return {
+            "status": "SOLVER_ERROR",
+            "solve_time": dt,
+            "certified_exact": False,
+            "certified_shifted_psd": False,
+            "cert_method": "standalone_sdp_ldl",
+        }
+
+    # Hybrid path requires cert_path to be None (hybrid congruence does not emit FacetEx-SDP-Cert-v1)
+    if cert_path is not None:
+        raise ValueError(
+            "cert_path export for CVXPY SDP currently requires pure-LMI form "
+            "(no equality constraints or SOC blocks) via standalone exact LDL^T certification; "
+            "hybrid congruence certification does not emit a FacetEx-SDP-Cert-v1 file."
+        )
+
+    if clarabel is None:
+        dt = time.perf_counter() - t0
+        return {
+            "status": "SOLVER_ERROR",
+            "solve_time": dt,
+            "certified_exact": False,
+            "certified_shifted_psd": False,
+            "cert_method": "missing_clarabel_optional_dep",
+            "error": (
+                "Hybrid equality/mixed-cone SDP warm-start requires optional dependency "
+                "'clarabel' (pure-LMI SDPs work standalone without clarabel)."
+            ),
+        }
 
     # Hybrid path: Clarabel float64 warm-start -> Exact Rational Cone & PSD Certification!
-    import clarabel
 
     # Build Clarabel cone matrices (converting PSD d*d col-major blocks -> upper-tri sqrt(2) svec)
     rows_cl = []
@@ -604,7 +732,8 @@ def _solve_cvxpy_sdp_exact(A_csc, b_vec, c_vec, dims, *, method: str = "hybrid",
 
     primal_certs = []
     dual_certs = []
-    max_psd_shift = 0.0
+    max_primal_psd_shift = 0.0
+    max_dual_psd_shift = 0.0
 
     pos = off_psd
     for b_idx, (d, _, _) in enumerate(psd_svec_ops):
@@ -642,7 +771,7 @@ def _solve_cvxpy_sdp_exact(A_csc, b_vec, c_vec, dims, *, method: str = "hybrid",
                     shift_p = sh
                     tag_p = f"{tag_p}+shift({float(sh):.1e})"
                     break
-        max_psd_shift = max(max_psd_shift, float(shift_p))
+        max_primal_psd_shift = max(max_primal_psd_shift, float(shift_p))
         primal_certs.append((ok_p, tag_p, float(shift_p)))
 
         # Certify dual PSD matrix Z_k >= 0 (fixed power-of-2 denominator!)
@@ -662,11 +791,15 @@ def _solve_cvxpy_sdp_exact(A_csc, b_vec, c_vec, dims, *, method: str = "hybrid",
                     shift_d = sh
                     tag_d = f"{tag_d}+shift({float(sh):.1e})"
                     break
+        max_dual_psd_shift = max(max_dual_psd_shift, float(shift_d))
         dual_certs.append((ok_d, tag_d, float(shift_d)))
         pos += d * d
 
+    max_psd_shift = max(max_primal_psd_shift, max_dual_psd_shift)
+
     # Exact rational verification of any SOC blocks alongside PSD (e.g. nearest_correlation_small!)
-    soc_ok = True
+    soc_strict_ok = True
+    soc_tol_ok = True
     s_pos = off_soc
     for d in soc_dims:
         sub = A_csr[s_pos:s_pos + d, :]
@@ -678,23 +811,41 @@ def _solve_cvxpy_sdp_exact(A_csc, b_vec, c_vec, dims, *, method: str = "hybrid",
                     sv[r] -= _to_frac(sub.data[p]) * x_q[col]
         t_v = sv[0]
         sq_margin = t_v * t_v - sum(u * u for u in sv[1:])
+        if t_v < 0 or sq_margin < 0:
+            soc_strict_ok = False
         if t_v < -Fraction(1, 10**7) or sq_margin < -Fraction(1, 10**6) * max(Fraction(1), t_v * t_v):
-            soc_ok = False
+            soc_tol_ok = False
         s_pos += d
 
-    all_psd_ok = all(c[0] for c in primal_certs) and all(c[0] for c in dual_certs) and soc_ok
+    all_psd_ok = all(c[0] for c in primal_certs) and all(c[0] for c in dual_certs) and soc_tol_ok
+    strict_exact_ok = bool(all_psd_ok and max_psd_shift == 0.0 and soc_strict_ok)
+    shifted_ok = bool(all_psd_ok and not strict_exact_ok and max_psd_shift <= 1e-5)
+
+    if strict_exact_ok:
+        st_out = "OPTIMAL"
+        cert_method = "exact_rational_psd_congruence"
+    elif shifted_ok and not strict_exact:
+        st_out = "OPTIMAL"
+        cert_method = "shifted_rational_psd_congruence"
+    else:
+        st_out = "OPTIMAL_INACCURATE"
+        cert_method = "shifted_rational_psd_congruence" if shifted_ok else "psd_uncertified"
+
     dt = time.perf_counter() - t0
     obj_val = float(c_vec @ x_f64)
     return {
-        "status": "OPTIMAL" if all_psd_ok else "OPTIMAL_INACCURATE",
+        "status": st_out,
         "x": x_f64,
         "z": z_full,
         "obj": obj_val,
         "solve_time": dt,
         "iters": int(getattr(sol, "iterations", 0)),
-        "certified_exact": bool(all_psd_ok),
-        "cert_method": "exact_rational_psd_congruence",
+        "certified_exact": strict_exact_ok,
+        "certified_shifted_psd": shifted_ok,
+        "cert_method": cert_method,
         "max_psd_shift": max_psd_shift,
+        "max_primal_psd_shift": max_primal_psd_shift,
+        "max_dual_psd_shift": max_dual_psd_shift,
         "primal_psd_certs": primal_certs,
         "dual_psd_certs": dual_certs,
     }
@@ -804,15 +955,23 @@ def _build_cvxpy_solver_classes():
             if is_qp:
                 res = quadprog_exact(
                     P, q, A_ub=F_rem, b_ub=g_rem, A_eq=A_eq_in, b_eq=b_eq_in,
-                    bounds=bounds, method=method, cert_path=cert_path, model_name="cvxpy_qp",
+                    bounds=bounds, method=method, cert_path=cert_path,
+                    model_name="cvxpy_qp", float_mode="dyadic",
                 )
                 dt = time.perf_counter() - t0
+                if res.certified_exact:
+                    _annotate_cvxpy_cert_file(cert_path, solver_class="FacetExQpSolver", problem_class="QP")
                 if not res.certified_exact or res.status_name != "OPTIMAL":
                     return {
                         "status": res.status_name,
                         "solve_time": dt,
                         "iters": int(res.exact_kkt_solves),
-                        "extra": {"certified_exact": bool(res.certified_exact), "status": res.status_name},
+                        "extra": {
+                            "certified_exact": bool(res.certified_exact),
+                            "status": res.status_name,
+                            "cert_scope": CVXPY_CERT_SCOPE,
+                            "canonical_float64_mode": CVXPY_FLOAT64_MODE,
+                        },
                     }
                 x_f = np.array([float(res.x[j]) for j in range(n)], dtype=float)
                 m_rem = len(rem_rows)
@@ -836,6 +995,8 @@ def _build_cvxpy_solver_classes():
                         "exact_q_gap": 0.0,
                         "q_psd_certified": bool(res.q_psd_certified),
                         "objective_exact": str(res.objective),
+                        "cert_scope": CVXPY_CERT_SCOPE,
+                        "canonical_float64_mode": CVXPY_FLOAT64_MODE,
                     },
                 }
 
@@ -843,15 +1004,23 @@ def _build_cvxpy_solver_classes():
             res = linprog_exact(
                 q, A_ub=F_rem, b_ub=g_rem, A_eq=A_eq_in, b_eq=b_eq_in,
                 bounds=bounds, method=method, cert_path=cert_path,
+                model_name="cvxpy_lp", float_mode="dyadic",
             )
             dt = time.perf_counter() - t0
             lp_iters = int(getattr(res, "rounds", 0))
+            if res.certified_exact:
+                _annotate_cvxpy_cert_file(cert_path, solver_class="FacetExQpSolver", problem_class="LP")
             if not res.certified_exact or res.status_name != "OPTIMAL":
                 return {
                     "status": res.status_name,
                     "solve_time": dt,
                     "iters": lp_iters,
-                    "extra": {"certified_exact": bool(res.certified_exact), "status": res.status_name},
+                    "extra": {
+                        "certified_exact": bool(res.certified_exact),
+                        "status": res.status_name,
+                        "cert_scope": CVXPY_CERT_SCOPE,
+                        "canonical_float64_mode": CVXPY_FLOAT64_MODE,
+                    },
                 }
             x_f = np.array([float(res.x[j]) for j in range(n)], dtype=float)
             m_rem = len(rem_rows)
@@ -881,6 +1050,8 @@ def _build_cvxpy_solver_classes():
                     "certified_exact": True,
                     "exact_q_gap": 0.0,
                     "objective_exact": str(res.objective),
+                    "cert_scope": CVXPY_CERT_SCOPE,
+                    "canonical_float64_mode": CVXPY_FLOAT64_MODE,
                 },
             }
 
@@ -960,11 +1131,24 @@ def _build_cvxpy_solver_classes():
                 res = linprog_exact(
                     c, A_ub=F_rem, b_ub=g_rem, A_eq=A_eq, b_eq=b_eq,
                     bounds=bounds, method=method, cert_path=cert_path,
+                    model_name="cvxpy_lp", float_mode="dyadic",
                 )
                 dt = time.perf_counter() - t0
                 lp_iters = int(getattr(res, "rounds", 0))
+                if res.certified_exact:
+                    _annotate_cvxpy_cert_file(cert_path, solver_class="FacetExConicSolver", problem_class="LP")
                 if not res.certified_exact or res.status_name != "OPTIMAL":
-                    return {"status": res.status_name, "solve_time": dt, "iters": lp_iters}
+                    return {
+                        "status": res.status_name,
+                        "solve_time": dt,
+                        "iters": lp_iters,
+                        "extra": {
+                            "certified_exact": bool(res.certified_exact),
+                            "status": res.status_name,
+                            "cert_scope": CVXPY_CERT_SCOPE,
+                            "canonical_float64_mode": CVXPY_FLOAT64_MODE,
+                        },
+                    }
                 x_f = np.array([float(res.x[j]) for j in range(n)], dtype=float)
                 m_rem = len(rem_rows)
                 z_eq = np.array([-float(res.y[m_rem + i]) for i in range(m_eq)], dtype=float) if m_eq > 0 else np.zeros(0)
@@ -988,7 +1172,13 @@ def _build_cvxpy_solver_classes():
                     "obj": float(res.objective),
                     "solve_time": dt,
                     "iters": lp_iters,
-                    "extra": {"certified_exact": True, "exact_q_gap": 0.0, "objective_exact": str(res.objective)},
+                    "extra": {
+                        "certified_exact": True,
+                        "exact_q_gap": 0.0,
+                        "objective_exact": str(res.objective),
+                        "cert_scope": CVXPY_CERT_SCOPE,
+                        "canonical_float64_mode": CVXPY_FLOAT64_MODE,
+                    },
                 }
 
             # 2. Pure SOCP (Zero + NonNeg + SOC) -> native C11+GMP Facial-Reduction SOCP!
@@ -1006,6 +1196,8 @@ def _build_cvxpy_solver_classes():
                     cert_gap_tol=cert_gap_tol, cert_path=cert_path,
                 )
                 dt = time.perf_counter() - t0
+                if res.certified_exact:
+                    _annotate_cvxpy_cert_file(cert_path, solver_class="FacetExConicSolver", problem_class="SOCP")
                 if res.certified_exact and res.status_name == "OPTIMAL":
                     x_q, z_q = _recover_socp_primal_dual(elim, res.x, res.y)
                     x_f = np.array([float(v) for v in x_q], dtype=float)
@@ -1021,20 +1213,42 @@ def _build_cvxpy_solver_classes():
                             "certified_exact": True,
                             "exact_q_gap": float(res.certified_gap),
                             "fr_rounds": int(res.fr_rounds),
+                            "cert_scope": CVXPY_CERT_SCOPE,
+                            "canonical_float64_mode": CVXPY_FLOAT64_MODE,
                         },
                     }
+                base_extra = {
+                    "certified_exact": bool(res.certified_exact),
+                    "fr_rounds": int(res.fr_rounds),
+                    "cert_scope": CVXPY_CERT_SCOPE,
+                    "canonical_float64_mode": CVXPY_FLOAT64_MODE,
+                }
                 if res.status_name == "INFEASIBLE":
                     # Dual infeasible in FacetEx -> primal unbounded in CVXPY (and vice-versa)
-                    return {"status": "UNBOUNDED", "solve_time": dt, "iters": int(res.ipm_iters)}
+                    return {"status": "UNBOUNDED", "solve_time": dt, "iters": int(res.ipm_iters), "extra": base_extra}
                 if res.status_name == "UNBOUNDED":
-                    return {"status": "INFEASIBLE", "solve_time": dt, "iters": int(res.ipm_iters)}
-                return {"status": "SOLVER_ERROR", "solve_time": dt, "iters": int(res.ipm_iters)}
+                    return {"status": "INFEASIBLE", "solve_time": dt, "iters": int(res.ipm_iters), "extra": base_extra}
+                return {"status": "SOLVER_ERROR", "solve_time": dt, "iters": int(res.ipm_iters), "extra": base_extra}
 
             # 3. SDP (with Zero + NonNeg + optional SOC + PSD) -> Exact Rational SDP Certifier!
+            strict_exact = bool(solver_opts.get("strict_exact", False))
             res_sdp = _solve_cvxpy_sdp_exact(
                 A, b, c, dims, method=method, cert_path=cert_path,
                 max_denom=int(solver_opts.get("max_denom", 10**8)),
+                strict_exact=strict_exact,
             )
+            sdp_extra = {
+                "certified_exact": bool(res_sdp.get("certified_exact", False)),
+                "certified_shifted_psd": bool(res_sdp.get("certified_shifted_psd", False)),
+                "cert_method": res_sdp.get("cert_method", ""),
+                "max_psd_shift": res_sdp.get("max_psd_shift", 0.0),
+                "max_primal_psd_shift": res_sdp.get("max_primal_psd_shift", 0.0),
+                "max_dual_psd_shift": res_sdp.get("max_dual_psd_shift", 0.0),
+                "cert_scope": CVXPY_CERT_SCOPE,
+                "canonical_float64_mode": CVXPY_FLOAT64_MODE,
+            }
+            if "error" in res_sdp:
+                sdp_extra["error"] = res_sdp["error"]
             return {
                 "status": res_sdp["status"],
                 "x": res_sdp.get("x"),
@@ -1042,11 +1256,7 @@ def _build_cvxpy_solver_classes():
                 "obj": res_sdp.get("obj", 0.0),
                 "solve_time": res_sdp.get("solve_time", time.perf_counter() - t0),
                 "iters": res_sdp.get("iters", 0),
-                "extra": {
-                    "certified_exact": bool(res_sdp.get("certified_exact", False)),
-                    "cert_method": res_sdp.get("cert_method", ""),
-                    "max_psd_shift": res_sdp.get("max_psd_shift", 0.0),
-                },
+                "extra": sdp_extra,
             }
 
     _CACHED_SOLVER_CLASSES = (FacetExQpSolver, FacetExConicSolver)

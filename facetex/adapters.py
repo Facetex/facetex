@@ -28,17 +28,25 @@ from .io_formats import (
 from .verify import build_certificate_dict, build_qp_certificate_dict, export_certificate
 
 
-def _to_frac(v):
+def _to_frac(v, float_mode: str = "decimal"):
     if v is None:
         return None
     if isinstance(v, Fraction):
         return v
-    if isinstance(v, int):
-        return Fraction(v)
+    if isinstance(v, (int, bool)):
+        return Fraction(int(v))
     if isinstance(v, str):
         return Fraction(v.strip())
-    # float/numpy scalar: convert via repr/str to preserve exact decimal representation when sensible
-    return Fraction(str(float(v)))
+    fv = float(v)
+    if fv == 0.0:
+        return Fraction(0)
+    if float_mode == "dyadic":
+        # Exact IEEE-754 binary dyadic rational m * 2^e
+        return Fraction(fv)
+    if float_mode != "decimal":
+        raise ValueError(f"Unsupported float_mode: {float_mode!r} (expected 'decimal' or 'dyadic')")
+    # float/numpy scalar: convert via str to preserve decimal representation when sensible
+    return Fraction(str(fv))
 
 
 def certify_highs_bounded(bp: BoundedFormSparseLP, *, cert_path: str = None, model_name: str = "unnamed"):
@@ -225,25 +233,27 @@ def certify_file(path: str, *, mode: str = "hybrid", cert_path: str = None):
 
 
 def linprog_exact(c, A_ub=None, b_ub=None, A_eq=None, b_eq=None, bounds=(0, None),
-                  *, method: str = "hybrid", cert_path: str = None):
+                  *, method: str = "hybrid", cert_path: str = None,
+                  model_name: str = "linprog_exact", float_mode: str = "decimal"):
     """
     Drop-in exact rational equivalent of `scipy.optimize.linprog`:
       min c^T x   s.t.   A_ub x <= b_ub,  A_eq x == b_eq,  lb <= x <= ub
     Accepts exact Fractions, ints, numeric strings, dense lists/ndarrays, or SciPy sparse matrices.
+    Set `float_mode="dyadic"` to interpret IEEE-754 float64 entries as exact dyadic rationals `m * 2^e`.
     Returns `LpResult` with exact `Fraction` vectors and optional `.fxcert.json` proof export.
     """
     from . import solve_lp_bounded
 
-    c_q = [_to_frac(v) for v in c]
+    c_q = [_to_frac(v, float_mode=float_mode) for v in c]
     n_orig = len(c_q)
 
     # Parse SciPy-style bounds: (lb, ub) or sequence of (lb_j, ub_j)
     if isinstance(bounds, tuple) and len(bounds) == 2 and not isinstance(bounds[0], (tuple, list)):
-        lb_q = [_to_frac(bounds[0]) for _ in range(n_orig)]
-        ub_q = [_to_frac(bounds[1]) for _ in range(n_orig)]
+        lb_q = [_to_frac(bounds[0], float_mode=float_mode) for _ in range(n_orig)]
+        ub_q = [_to_frac(bounds[1], float_mode=float_mode) for _ in range(n_orig)]
     else:
-        lb_q = [_to_frac(b[0]) for b in bounds]
-        ub_q = [_to_frac(b[1]) for b in bounds]
+        lb_q = [_to_frac(b[0], float_mode=float_mode) for b in bounds]
+        ub_q = [_to_frac(b[1], float_mode=float_mode) for b in bounds]
 
     rows, cols, vals, b_q = [], [], [], []
     cur_r = 0
@@ -256,18 +266,18 @@ def linprog_exact(c, A_ub=None, b_ub=None, A_eq=None, b_eq=None, bounds=(0, None
             coo = mat.tocoo()
             m_add = coo.shape[0]
             for r, col, v in zip(coo.row.tolist(), coo.col.tolist(), coo.data.tolist()):
-                fv = _to_frac(v)
+                fv = _to_frac(v, float_mode=float_mode)
                 if fv != 0:
                     rows.append(cur_r + r); cols.append(col); vals.append(fv)
         else:
             m_add = len(mat)
             for r, row in enumerate(mat):
                 for col, v in enumerate(row):
-                    fv = _to_frac(v)
+                    fv = _to_frac(v, float_mode=float_mode)
                     if fv != 0:
                         rows.append(cur_r + r); cols.append(col); vals.append(fv)
         for i in range(m_add):
-            b_q.append(_to_frac(rhs[i]))
+            b_q.append(_to_frac(rhs[i], float_mode=float_mode))
             if is_ub:
                 s_idx = len(c_q)
                 c_q.append(Fraction(0))
@@ -288,15 +298,21 @@ def linprog_exact(c, A_ub=None, b_ub=None, A_eq=None, b_eq=None, bounds=(0, None
 
     if method == "hybrid":
         try:
-            res, _ = certify_highs_bounded(bp, cert_path=cert_path, model_name="linprog_exact")
+            res, _ = certify_highs_bounded(bp, cert_path=cert_path, model_name=model_name)
         except ImportError:
             res = solve_lp_bounded(bp.m, bp.n, bp.rows, bp.cols, bp.vals, bp.b, bp.c, bp.lb, bp.ub)
+            if cert_path and res.certified_exact:
+                cert = build_certificate_dict(
+                    bp.m, bp.n, bp.rows, bp.cols, bp.vals, bp.b, bp.c, bp.lb, bp.ub, res,
+                    sense_sign=1, obj_shift=Fraction(0), model_name=model_name,
+                )
+                export_certificate(cert, cert_path)
     else:
         res = solve_lp_bounded(bp.m, bp.n, bp.rows, bp.cols, bp.vals, bp.b, bp.c, bp.lb, bp.ub)
         if cert_path and res.certified_exact:
             cert = build_certificate_dict(
                 bp.m, bp.n, bp.rows, bp.cols, bp.vals, bp.b, bp.c, bp.lb, bp.ub, res,
-                sense_sign=1, obj_shift=Fraction(0), model_name="linprog_exact",
+                sense_sign=1, obj_shift=Fraction(0), model_name=model_name,
             )
             export_certificate(cert, cert_path)
 
@@ -704,18 +720,20 @@ def certify_highs_qp(m, n, q_rows, q_cols, q_vals, a_rows, a_cols, a_vals,
 
 
 def quadprog_exact(Q, c, A_ub=None, b_ub=None, A_eq=None, b_eq=None, bounds=(0, None),
-                   *, method: str = "hybrid", cert_path: str = None, model_name: str = "quadprog_exact"):
+                   *, method: str = "hybrid", cert_path: str = None, model_name: str = "quadprog_exact",
+                   float_mode: str = "decimal"):
     """
     Drop-in exact rational convex Quadratic Program solver & certifier:
       min  0.5 * x^T Q x + c^T x   s.t.   A_ub x <= b_ub,  A_eq x == b_eq,  lb <= x <= ub
     Accepts dense lists/ndarrays, Fractions, or SciPy sparse matrices.
+    Set `float_mode="dyadic"` to interpret IEEE-754 float64 entries as exact dyadic rationals `m * 2^e`.
     `method="hybrid"` warm-starts active set from Clarabel (if installed) and certifies in 1-shot
     M61 Sparse Dixon; `method="exact"` runs 100% standalone C11 ADMM + M61 exact active-set!
     """
     from . import solve_qp_bounded
     from .verify import build_qp_certificate_dict, export_certificate
 
-    c_q = [_to_frac(v) for v in c]
+    c_q = [_to_frac(v, float_mode=float_mode) for v in c]
     n_orig = len(c_q)
 
     # Parse Q into upper-triangular COO triplets (validating exact symmetry if dense/full)
@@ -725,7 +743,7 @@ def quadprog_exact(Q, c, A_ub=None, b_ub=None, A_eq=None, b_eq=None, bounds=(0, 
             coo = Q.tocoo()
             seen = {}
             for r, col, v in zip(coo.row.tolist(), coo.col.tolist(), coo.data.tolist()):
-                fv = _to_frac(v)
+                fv = _to_frac(v, float_mode=float_mode)
                 if fv != 0:
                     seen[(r, col)] = seen.get((r, col), Fraction(0)) + fv
             for (r, col), fv in seen.items():
@@ -734,16 +752,16 @@ def quadprog_exact(Q, c, A_ub=None, b_ub=None, A_eq=None, b_eq=None, bounds=(0, 
         else:
             for r, row in enumerate(Q):
                 for col in range(r, len(row)):
-                    fv = _to_frac(row[col])
+                    fv = _to_frac(row[col], float_mode=float_mode)
                     if fv != 0:
                         q_rows.append(r); q_cols.append(col); q_vals.append(fv)
 
     if isinstance(bounds, tuple) and len(bounds) == 2 and not isinstance(bounds[0], (tuple, list)):
-        lb_q = [_to_frac(bounds[0]) for _ in range(n_orig)]
-        ub_q = [_to_frac(bounds[1]) for _ in range(n_orig)]
+        lb_q = [_to_frac(bounds[0], float_mode=float_mode) for _ in range(n_orig)]
+        ub_q = [_to_frac(bounds[1], float_mode=float_mode) for _ in range(n_orig)]
     else:
-        lb_q = [_to_frac(b[0]) for b in bounds]
-        ub_q = [_to_frac(b[1]) for b in bounds]
+        lb_q = [_to_frac(b[0], float_mode=float_mode) for b in bounds]
+        ub_q = [_to_frac(b[1], float_mode=float_mode) for b in bounds]
 
     a_rows, a_cols, a_vals, b_q = [], [], [], []
     cur_r = 0
@@ -756,18 +774,18 @@ def quadprog_exact(Q, c, A_ub=None, b_ub=None, A_eq=None, b_eq=None, bounds=(0, 
             coo = mat.tocoo()
             m_add = coo.shape[0]
             for r, col, v in zip(coo.row.tolist(), coo.col.tolist(), coo.data.tolist()):
-                fv = _to_frac(v)
+                fv = _to_frac(v, float_mode=float_mode)
                 if fv != 0:
                     a_rows.append(cur_r + r); a_cols.append(col); a_vals.append(fv)
         else:
             m_add = len(mat)
             for r, row in enumerate(mat):
                 for col, v in enumerate(row):
-                    fv = _to_frac(v)
+                    fv = _to_frac(v, float_mode=float_mode)
                     if fv != 0:
                         a_rows.append(cur_r + r); a_cols.append(col); a_vals.append(fv)
         for i in range(m_add):
-            b_q.append(_to_frac(rhs[i]))
+            b_q.append(_to_frac(rhs[i], float_mode=float_mode))
             if is_ub:
                 s_idx = len(c_q)
                 c_q.append(Fraction(0))

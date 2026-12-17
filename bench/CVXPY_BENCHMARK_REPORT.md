@@ -33,7 +33,7 @@
 
 ---
 
-## 2. Usage in CVXPY (3 Lines)
+## 2. Usage & Exactness Scope in CVXPY (3 Lines)
 
 ```python
 import cvxpy as cp
@@ -43,4 +43,6 @@ fx.register_cvxpy_solver()
 prob.solve(solver="FACETEX", cert_path="proof.fxcert.json")
 ```
 
-All 5/5 end-to-end unit tests in [`bench/test_cvxpy_adapter.py`](test_cvxpy_adapter.py) (LP, Convex QP, Multi-Cone SOCP, Standalone Exact SDP, and 15x15 Max-Cut SDP) pass with primal/dual agreement and independent zero-trust SHA-256 certificate verification (`fx.verify_certificate_file`).
+**Canonicalization & Exactness Boundary:** Because CVXPY’s canonicalization pipeline (`Constant`, `CanonBackend`, `apply_parameters`, `invert()`, and numerical canonicalizers such as conic `quad_form` via `decomp_quad` or `pnorm`/`power`) operates in IEEE-754 `float64`, `FACETEX` inside CVXPY certifies **the canonicalized problem** (`(P, q, A, b, F, g)` or `(A, b, c, dims)`), interpreting every finite `float64` entry as its exact dyadic rational $m \cdot 2^e \in \mathbb{Q}$. Every certificate exported through CVXPY stamps `"metadata": {"scope": "cvxpy_canonical_problem", "canonical_float64_mode": "exact_dyadic", ...}` (preserving `problem_sha256` compatibility with `fx.verify_certificate_file`). On hybrid warm-started SDPs, `extra_stats["certified_exact"]` is `True` strictly when `max_psd_shift == 0.0`; boundary/rank-deficient SDPs certified via shifted congruence ($S + \delta I \succ 0$) report `certified_exact=False`, `certified_shifted_psd=True`, and `max_psd_shift` (pass `strict_exact=True` to downgrade shifted solves to `optimal_inaccurate`). For end-to-end exact $\mathbb{Q}$ mathematical proofs starting directly from `int` / `fractions.Fraction` inputs without float64 canonicalization, use FacetEx’s native rational API directly.
+
+All end-to-end unit tests in [`bench/test_cvxpy_adapter.py`](test_cvxpy_adapter.py) (LP, Convex QP, Multi-Cone SOCP, Standalone Exact SDP, Shifted-Boundary Max-Cut SDP honesty & `strict_exact`, `cert_path` metadata scope, optional `clarabel` fallback, and dyadic consistency) pass with primal/dual agreement and independent zero-trust SHA-256 certificate verification (`fx.verify_certificate_file`).
