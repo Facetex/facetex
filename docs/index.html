@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FacetEx v4.3 — Dual-Kernel (C11+GMP + Lean 4) Exact Rational Optimization &amp; Mathematical Proof Engine</title>
-  <meta name="description" content="Dual-kernel (Native C11+GMP + Zero-Dependency Lean 4.37.0 &amp; leanchecker) exact rational optimization and mathematical proof certification across all 7 formats (LP, QP, SOCP, SDP, SOS, Interval-SDP, Polytope-PSD), including 90+ machine-checked Zenodo research proofs and the unconditional Order-5 Caccetta-Haggkvist 0.3441 theorem." />
+  <title>FacetEx v4.4 — Dual-Kernel (C11+GMP + Lean 4) Exact Rational Optimization &amp; Coupled LP/SOS &#x22C8; Mod-p Proof Engine</title>
+  <meta name="description" content="Dual-kernel (Native C11+GMP + Zero-Dependency Lean 4.37.0 &amp; leanchecker) exact rational optimization and mathematical proof certification across 8 certificate formats (LP, QP, SOCP, SDP, SOS, Interval-SDP, Polytope-PSD, Coupled LP/SOS |><| Mod-p), including 90+ machine-checked Zenodo research proofs and the unconditional Order-5 Caccetta-Haggkvist 0.3441 theorem." />
   <style>
     :root {
       --bg: #0b0f17;
@@ -210,7 +210,7 @@
   <div class="wrap nav">
     <a class="brand" href="#">
       <span>FacetEx</span>
-      <span class="brand-badge">v4.3.0</span>
+      <span class="brand-badge">v4.4.0</span>
     </a>
     <nav class="nav-links">
       <a href="#lean-live">Live Lean 4 Proofs</a>
@@ -227,13 +227,13 @@
 <main class="wrap">
   <!-- HERO -->
   <section class="hero" style="border-top:none;">
-    <div class="pill">C11 + Dynamic LGPL GMP &middot; Zero-Dependency Lean 4.37.0 + leanchecker (7/7 Formats) &middot; 90+ Machine-Checked Zenodo &amp; Science Proofs</div>
+    <div class="pill">C11 + Dynamic LGPL GMP &middot; New v4.4 Coupled LP/SOS &#x22C8; Mod-p Engine &middot; Zero-Dependency Lean 4.37.0 + leanchecker &middot; 90+ Machine-Checked Proofs</div>
     <h1>Exact Rational Optimization &amp; <span class="grad">Dual-Kernel Lean 4 Proof Certification</span>.</h1>
     <p class="lead">
       Stop trusting silent <code>float64</code> rounding errors or unverified scripts.
-      <strong>FacetEx v4.3</strong> pairs native <strong>C11+GMP exact rational (&Qopf;) solvers</strong> with a
-      <strong>zero-dependency Lean 4.37.0 + <code>leanchecker</code> proof kernel</strong> across all <strong>7/7</strong> certificate formats
-      (<code>LP</code>, <code>QP</code>, <code>SOCP</code>, <code>SDP</code>, <code>SOS</code>, <code>Interval-SDP</code>, <code>Polytope-PSD</code>) &mdash;
+      <strong>FacetEx v4.4</strong> pairs native <strong>C11+GMP exact rational (&Qopf;) &amp; finite-field (&Fopf;<sub><em>p</em></sub>) solvers</strong> with a
+      <strong>zero-dependency Lean 4.37.0 + <code>leanchecker</code> proof kernel</strong> across <strong>8</strong> zero-trust certificate formats
+      (<code>LP</code>, <code>QP</code>, <code>SOCP</code>, <code>SDP</code>, <code>SOS</code>, <code>Interval-SDP</code>, <code>Polytope-PSD</code>, plus new v4.4 <strong>Coupled <code>LP/SOS &#x22C8; Mod-p</code></strong>) &mdash;
       with <strong>zero Mathlib</strong>, <strong>zero <code>sorry</code></strong>, and <strong>zero <code>native_decide</code></strong>.
       Watch Lean 4 verify our published Zenodo proofs live in your browser (including the unconditional 7-line
       <strong>Caccetta&ndash;H&auml;ggkvist 0.3441 &lt; 0.3465</strong> theorem, Matrix Quantum Gravity 9D Yang&ndash;Mills mass gap,
@@ -295,12 +295,11 @@
         </p>
       </div>
       <div class="card">
-        <span class="tag">EXACT DISCRETE</span>
-        <h3>&Delta;-Modular ILP &amp; LGPL-Safe Packaging</h3>
+        <span class="tag">NEW IN v4.4 &middot; COUPLED LP/SOS &#x22C8; MOD-p &amp; &Delta;-ILP</span>
+        <h3>Native C11 &Fopf;<sub><em>p</em></sub> Hybrid Proofs &amp; &Delta;-Modular ILP</h3>
         <p>
-          Exact Smith Normal Form + <em>O</em>(<em>d</em>&Delta; log &Delta;) Gomory group Dijkstra beats
-          zero-gap HiGHS MIP by 157&times;&ndash;802&times; at RHS 10<sup>60</sup>. Dynamically links GMP
-          (LGPLv3 &sect;4(d)(1)) for clean commercial redistribution.
+          Bit-packed GF(2) / prime &Fopf;<sub><em>p</em></sub> RREF coupled with exact LP dual pinching &amp; Putinar SOS Gram <em>LDL</em><sup>&top;</sup>
+          (<code>FacetEx-Hybrid-ModP-Cert-v1</code>) breaks the parity/XOR blind spot of pure LP/SOS in milliseconds (zero hints on M&ouml;bius&ndash;Kantor PHP+Tseitin), alongside 157&times;&ndash;802&times; &Delta;-modular Gomory ILP.
         </p>
       </div>
       <div class="card">
@@ -1132,7 +1131,7 @@ facetex-verify stair.fxcert.json
 
 <footer>
   <div class="wrap" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;">
-    <div><strong>FacetEx v4.3</strong> &copy; 2026 Kias Henry. Dual-licensed under AGPL-3.0-or-later and Commercial SDK terms.</div>
+    <div><strong>FacetEx v4.4</strong> &copy; 2026 Kias Henry. Dual-licensed under AGPL-3.0-or-later and Commercial SDK terms.</div>
     <div>Dynamically linked to GNU GMP (LGPLv3 &sect;4(d)(1)). <a href="https://github.com/Facetex/facetex" id="gh-footer-link" target="_blank" rel="noopener">GitHub: Facetex/facetex</a></div>
   </div>
 </footer>
