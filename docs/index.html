@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FacetEx v4.4 — Dual-Kernel (C11+GMP + Lean 4) Exact Rational Optimization &amp; Coupled LP/SOS &#x22C8; Mod-p Proof Engine</title>
-  <meta name="description" content="Dual-kernel (Native C11+GMP + Zero-Dependency Lean 4.37.0 &amp; leanchecker) exact rational optimization and mathematical proof certification across 8 certificate formats (LP, QP, SOCP, SDP, SOS, Interval-SDP, Polytope-PSD, Coupled LP/SOS |><| Mod-p), including 90+ machine-checked Zenodo research proofs and the unconditional Order-5 Caccetta-Haggkvist 0.3441 theorem." />
+  <title>FacetEx v4.5 — Dual-Kernel (C11+GMP + Lean 4) Exact Rational Optimization, 0-1 Binary ILP &amp; Coupled LP/SOS &#x22C8; Mod-p Proof Engine</title>
+  <meta name="description" content="Dual-kernel (Native C11+GMP + Zero-Dependency Lean 4.37.0 &amp; leanchecker) exact rational optimization and mathematical proof certification across 9/9 Lean 4 kernel-verified certificate formats (LP, QP, SOCP, SDP, SOS, Interval-SDP, Polytope-PSD, Coupled LP/SOS |><| Mod-p, and Exact 0-1 Binary ILP Branch-and-Cut), including 90+ machine-checked Zenodo research proofs." />
   <style>
     :root {
       --bg: #0b0f17;
@@ -210,7 +210,7 @@
   <div class="wrap nav">
     <a class="brand" href="#">
       <span>FacetEx</span>
-      <span class="brand-badge">v4.4.0</span>
+      <span class="brand-badge">v4.5.0</span>
     </a>
     <nav class="nav-links">
       <a href="#lean-live">Live Lean 4 Proofs</a>
@@ -227,13 +227,13 @@
 <main class="wrap">
   <!-- HERO -->
   <section class="hero" style="border-top:none;">
-    <div class="pill">C11 + Dynamic LGPL GMP &middot; New v4.4 Coupled LP/SOS &#x22C8; Mod-p Engine &middot; Zero-Dependency Lean 4.37.0 + leanchecker &middot; 90+ Machine-Checked Proofs</div>
+    <div class="pill">C11 + Dynamic LGPL GMP &middot; New v4.5 0-1 Binary ILP + Coupled LP/SOS &#x22C8; Mod-p &middot; Zero-Dependency 9/9 Lean 4.37.0 + leanchecker</div>
     <h1>Exact Rational Optimization &amp; <span class="grad">Dual-Kernel Lean 4 Proof Certification</span>.</h1>
     <p class="lead">
       Stop trusting silent <code>float64</code> rounding errors or unverified scripts.
-      <strong>FacetEx v4.4</strong> pairs native <strong>C11+GMP exact rational (&Qopf;) &amp; finite-field (&Fopf;<sub><em>p</em></sub>) solvers</strong> with a
-      <strong>zero-dependency Lean 4.37.0 + <code>leanchecker</code> proof kernel</strong> across <strong>8</strong> zero-trust certificate formats
-      (<code>LP</code>, <code>QP</code>, <code>SOCP</code>, <code>SDP</code>, <code>SOS</code>, <code>Interval-SDP</code>, <code>Polytope-PSD</code>, plus new v4.4 <strong>Coupled <code>LP/SOS &#x22C8; Mod-p</code></strong>) &mdash;
+      <strong>FacetEx v4.5</strong> pairs native <strong>C11+GMP exact rational (&Qopf;) &amp; finite-field (&Fopf;<sub><em>p</em></sub>) solvers</strong> with a
+      <strong>zero-dependency Lean 4.37.0 + <code>leanchecker</code> proof kernel</strong> across all <strong>9/9</strong> zero-trust certificate formats
+      (<code>LP</code>, <code>QP</code>, <code>SOCP</code>, <code>SDP</code>, <code>SOS</code>, <code>Interval-SDP</code>, <code>Polytope-PSD</code>, <strong>Coupled <code>LP/SOS &#x22C8; Mod-p</code></strong>, and new v4.5 <strong>0-1 Binary ILP Branch-and-Cut</strong>) &mdash;
       with <strong>zero Mathlib</strong>, <strong>zero <code>sorry</code></strong>, and <strong>zero <code>native_decide</code></strong>.
       Watch Lean 4 verify our published Zenodo proofs live in your browser (including the unconditional 7-line
       <strong>Caccetta&ndash;H&auml;ggkvist 0.3441 &lt; 0.3465</strong> theorem, Matrix Quantum Gravity 9D Yang&ndash;Mills mass gap,
@@ -251,8 +251,8 @@
 
     <div class="kpis">
       <div class="kpi">
-        <div class="kpi-val">7/7 Formats</div>
-        <div class="kpi-lbl">Zero-dependency Lean 4 + <code>leanchecker</code> kernel proofs (<code>LP</code>, <code>QP</code>, <code>SOCP</code>, <code>SDP</code>, <code>SOS</code>, <code>Interval-SDP</code>, <code>Polytope-PSD</code>)</div>
+        <div class="kpi-val">9/9 Formats</div>
+        <div class="kpi-lbl">Zero-dependency Lean 4 + <code>leanchecker</code> kernel proofs (<code>LP</code>, <code>QP</code>, <code>SOCP</code>, <code>SDP</code>, <code>SOS</code>, <code>Interval-SDP</code>, <code>Polytope-PSD</code>, <code>Hybrid LP/SOS &#x22C8; Mod-p</code>, <code>0-1 Binary ILP</code>)</div>
       </div>
       <div class="kpi">
         <div class="kpi-val">90+ Proofs</div>
@@ -295,11 +295,10 @@
         </p>
       </div>
       <div class="card">
-        <span class="tag">NEW IN v4.4 &middot; COUPLED LP/SOS &#x22C8; MOD-p &amp; &Delta;-ILP</span>
-        <h3>Native C11 &Fopf;<sub><em>p</em></sub> Hybrid Proofs &amp; &Delta;-Modular ILP</h3>
+        <span class="tag">NEW IN v4.5 &middot; 0-1 BINARY ILP &amp; COUPLED LP/SOS &#x22C8; MOD-p</span>
+        <h3>Exact 0-1 Binary ILP Branch-and-Cut &amp; Native C11 &Fopf;<sub><em>p</em></sub> Proofs</h3>
         <p>
-          Bit-packed GF(2) / prime &Fopf;<sub><em>p</em></sub> RREF coupled with exact LP dual pinching &amp; Putinar SOS Gram <em>LDL</em><sup>&top;</sup>
-          (<code>FacetEx-Hybrid-ModP-Cert-v1</code>) breaks the parity/XOR blind spot of pure LP/SOS in milliseconds (zero hints on M&ouml;bius&ndash;Kantor PHP+Tseitin), alongside 157&times;&ndash;802&times; &Delta;-modular Gomory ILP.
+          Exact 0-1 / Mixed-Binary Branch-and-Cut (<code>solve_ilp_binary</code>, <code>FacetEx-ILP-Cert-v1</code>) with certified rational Chv&aacute;tal&ndash;Gomory cuts &amp; C11 &Fopf;<sub><em>p</em></sub> parity pruning, plus coupled <code>LP/SOS &#x22C8; Mod-p</code> (<code>FacetEx-Hybrid-ModP-Cert-v1</code>) &mdash; both formally verified in Lean 4 + <code>leanchecker</code>!
         </p>
       </div>
       <div class="card">

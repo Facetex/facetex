@@ -7,3 +7,5 @@ import FacetExLean.SOS
 import FacetExLean.PolytopePSD
 import FacetExLean.IntervalSDP
 import FacetExLean.SDP
+import FacetExLean.HybridModP
+import FacetExLean.BinaryILP

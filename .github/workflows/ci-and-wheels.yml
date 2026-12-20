@@ -31,6 +31,7 @@ jobs:
           ASAN_OPTIONS=detect_leaks=0 LD_PRELOAD=$(gcc -print-file-name=libasan.so) python bench/test_sdp_v4_exact.py
           ASAN_OPTIONS=detect_leaks=0 LD_PRELOAD=$(gcc -print-file-name=libasan.so) python bench/test_sdp_v42_interval_gmp.py
           ASAN_OPTIONS=detect_leaks=0 LD_PRELOAD=$(gcc -print-file-name=libasan.so) python bench/test_hybrid_modp_v44.py
+          ASAN_OPTIONS=detect_leaks=0 LD_PRELOAD=$(gcc -print-file-name=libasan.so) python bench/test_ilp_binary_v45.py
 
   build-wheels:
     needs: linux-asan-and-verify
@@ -103,8 +104,9 @@ jobs:
       - name: Verify Zero Forbidden Keywords (All Lean Sources) & 6 Live Browser Demos
         run: |
           python bench/verify_zenodo_lean_archive.py --demos-only
-      - name: Build FacetExLean Soundness Library & Audit All 7/7 Formats + 12/12 Science Proofs
+      - name: Build FacetExLean Soundness Library & Audit All 9/9 Formats + 12/12 Science Proofs
         run: |
           lake -d lean build FacetExLean
           python bench/verify_science_certs_lean.py
           python bench/test_lean_all_7_formats.py
+          python bench/test_lean_v45_hybrid_ilp.py

@@ -90,6 +90,9 @@ from .verify import (
     compute_hybrid_modp_problem_sha256,
     build_hybrid_modp_certificate_dict,
     verify_hybrid_modp_certificate_dict,
+    compute_ilp_problem_sha256,
+    build_ilp_certificate_dict,
+    verify_ilp_certificate_dict,
 )
 from .socp import (
     SocpResult,
@@ -164,8 +167,12 @@ from .hybrid_modp import (
     certify_hybrid_lp_modp_infeasibility,
     certify_hybrid_sos_modp_infeasibility,
 )
+from .ilp_binary import (
+    BinaryIlpResult,
+    solve_ilp_binary,
+)
 
-__version__ = "4.4.0"
+__version__ = "4.5.0"
 
 
 @dataclass

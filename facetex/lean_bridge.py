@@ -1,14 +1,16 @@
 """
 FacetEx Lean 4 Kernel Proof Bridge (`facetex.lean_bridge`)
 ==========================================================
-Compiles ANY of the 7 zero-trust `.fxcert.json` certificate formats:
-  1. `FacetEx-Cert-v1`            (Exact Bounded LP: OPTIMAL / INFEASIBLE / UNBOUNDED)
-  2. `FacetEx-QP-Cert-v1`         (Exact Convex QP: OPTIMAL / INFEASIBLE / UNBOUNDED)
-  3. `FacetEx-SOCP-Cert-v1`       (Exact Zero-Sqrt SOCP: OPTIMAL / INFEASIBLE)
-  4. `FacetEx-SDP-Cert-v1`        (Exact SDP Dual Bound / Optimal / Pataki FR)
-  5. `FacetEx-SOS-Cert-v1`        (Exact Multivariate Polynomial Sum-of-Squares)
-  6. `FacetEx-IntervalSDP-Cert-v1`(Continuous-Parameter Interval-Matrix PD / PSD)
-  7. `FacetEx-PolytopePSD-Cert-v1`(Convex-Hull Polytope PSD-Exclusion)
+Compiles ANY of the 9 zero-trust `.fxcert.json` certificate formats:
+  1. `FacetEx-Cert-v1`             (Exact Bounded LP: OPTIMAL / INFEASIBLE / UNBOUNDED)
+  2. `FacetEx-QP-Cert-v1`          (Exact Convex QP: OPTIMAL / INFEASIBLE / UNBOUNDED)
+  3. `FacetEx-SOCP-Cert-v1`        (Exact Zero-Sqrt SOCP: OPTIMAL / INFEASIBLE)
+  4. `FacetEx-SDP-Cert-v1`         (Exact SDP Dual Bound / Optimal / Pataki FR)
+  5. `FacetEx-SOS-Cert-v1`         (Exact Multivariate Polynomial Sum-of-Squares)
+  6. `FacetEx-IntervalSDP-Cert-v1` (Continuous-Parameter Interval-Matrix PD / PSD)
+  7. `FacetEx-PolytopePSD-Cert-v1` (Convex-Hull Polytope PSD-Exclusion)
+  8. `FacetEx-Hybrid-ModP-Cert-v1` (Coupled `LP / SOS |><| Mod-p` Infeasibility)
+  9. `FacetEx-ILP-Cert-v1`         (Exact 0-1 Binary / Mixed-Binary ILP Branch-and-Cut)
 
 into a human-readable, zero-obfuscation Lean 4 theorem module proved purely inside
 Lean 4's trusted kernel (ZERO `sorry`, ZERO `native_decide`, ZERO `Lean.ofReduceBool`),
@@ -23,6 +25,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from fractions import Fraction
 import json
+from math import lcm
 import os
 from pathlib import Path
 import re
@@ -1615,6 +1618,713 @@ end FacetEx.Certs.{module_ns}
 """
 
 
+# =============================================================================
+# 8. FacetEx-Hybrid-ModP-Cert-v1 (Coupled LP / SOS |><| Mod-p Infeasibility)
+# =============================================================================
+
+def _fmt_int(v: int) -> str:
+    iv = int(v)
+    return f"({iv})" if iv < 0 else str(iv)
+
+
+def _fmt_modp_sys(sys_rows: List[Tuple[List[Tuple[int, int]], int]]) -> str:
+    items = []
+    for row, rhs in sys_rows:
+        r_items = [f"({c}, {_fmt_int(v)})" for c, v in row]
+        items.append(f"({_fmt_list(r_items)}, {_fmt_int(rhs)})")
+    return _fmt_list(items, multiline=True, indent=4)
+
+
+def _coo_to_modp_sys(
+    m: int, n: int, p: int, rows: List[int], cols: List[int], vals: List[int], b: List[int]
+) -> List[Tuple[List[Tuple[int, int]], int]]:
+    acc = [{} for _ in range(m)]
+    for r, c, v in zip(rows, cols, vals):
+        ri, ci = int(r), int(c)
+        acc[ri][ci] = (acc[ri].get(ci, 0) + int(v)) % p
+    out: List[Tuple[List[Tuple[int, int]], int]] = []
+    for i in range(m):
+        items = sorted((c, v) for c, v in acc[i].items() if v != 0)
+        out.append((items, int(b[i]) % p))
+    return out
+
+
+def _emit_dual_bound_witness_def(
+    name: str,
+    m: int,
+    n: int,
+    Arows: List[List[Tuple[int, Fraction]]],
+    b: List[Fraction],
+    lb: List[Optional[Fraction]],
+    ub: List[Optional[Fraction]],
+    c_q: List[Fraction],
+    y_q: List[Fraction],
+    extra_defs: List[str],
+) -> str:
+    Acols = _transpose_sparse_rows_like_lean(m, n, Arows)
+    aty = [sum((v * y_q[r] for r, v in Acols[j]), Fraction(0)) for j in range(n)]
+    s = [c_q[j] - aty[j] for j in range(n)]
+    by_val = sum((b[i] * y_q[i] for i in range(m)), Fraction(0))
+    bnd_terms: List[Fraction] = []
+    for j in range(n):
+        if s[j] > 0:
+            bnd_terms.append(s[j] * lb[j])
+        elif s[j] < 0:
+            bnd_terms.append(s[j] * ub[j])
+        else:
+            bnd_terms.append(Fraction(0))
+    bnd_sum = sum(bnd_terms, Fraction(0))
+    d_lb = by_val + bnd_sum
+    aty_defs, aty_ws = _emit_sparse_matvec_witnesses(Acols, y_q, f"{name}_aty")
+    extra_defs.extend(aty_defs)
+    by_w = _make_sum_witness([b[i] * y_q[i] for i in range(m)])
+    bnd_w = _make_sum_witness(bnd_terms)
+    extra_defs.append(
+        f"def {name} : DualBoundWitness := {{\n"
+        f"  y := {_fmt_list([_fmt_q(v) for v in y_q])},\n"
+        f"  aty := {_fmt_list([_fmt_q(v) for v in aty])},\n"
+        f"  s := {_fmt_list([_fmt_q(v) for v in s])},\n"
+        f"  byVal := {_fmt_q(by_val)},\n"
+        f"  bndSum := {_fmt_q(bnd_sum)},\n"
+        f"  dLb := {_fmt_q(d_lb)},\n"
+        f"  atySums := {aty_ws},\n"
+        f"  bySum := {by_w},\n"
+        f"  bndSumW := {bnd_w}\n"
+        f"}}"
+    )
+    return name
+
+
+def _emit_lp_infeas_cert_def(
+    name: str,
+    m: int,
+    n: int,
+    Arows: List[List[Tuple[int, Fraction]]],
+    b: List[Fraction],
+    lb: List[Optional[Fraction]],
+    ub: List[Optional[Fraction]],
+    y_f: List[Fraction],
+    extra_defs: List[str],
+) -> str:
+    if all(v == 0 for v in y_f):
+        bad_col = next(j for j in range(n) if lb[j] is not None and ub[j] is not None and lb[j] > ub[j])
+        extra_defs.append(f"def {name} : LPInfeasCert := LPInfeasCert.badBounds {m} {n} {bad_col}")
+        return name
+    Acols = _transpose_sparse_rows_like_lean(m, n, Arows)
+    aty = [sum((v * y_f[r] for r, v in Acols[j]), Fraction(0)) for j in range(n)]
+    by_val = sum((b[i] * y_f[i] for i in range(m)), Fraction(0))
+    bnd_terms: List[Fraction] = []
+    for j in range(n):
+        if aty[j] > 0:
+            bnd_terms.append(aty[j] * ub[j])
+        elif aty[j] < 0:
+            bnd_terms.append(aty[j] * lb[j])
+        else:
+            bnd_terms.append(Fraction(0))
+    bnd_sum = sum(bnd_terms, Fraction(0))
+    aty_defs, aty_ws = _emit_sparse_matvec_witnesses(Acols, y_f, f"{name}_aty")
+    extra_defs.extend(aty_defs)
+    by_w = _make_sum_witness([b[i] * y_f[i] for i in range(m)])
+    bnd_w = _make_sum_witness(bnd_terms)
+    extra_defs.append(
+        f"def {name} : LPInfeasCert :=\n"
+        f"  LPInfeasCert.farkas {m} {n}\n"
+        f"    {_fmt_list([_fmt_q(v) for v in y_f])}\n"
+        f"    {_fmt_list([_fmt_q(v) for v in aty])}\n"
+        f"    {_fmt_q(by_val)}\n"
+        f"    {_fmt_q(bnd_sum)}\n"
+        f"    {aty_ws}\n"
+        f"    {by_w}\n"
+        f"    {bnd_w}"
+    )
+    return name
+
+
+def _emit_sos_bound_block_def(
+    name: str,
+    n: int,
+    blk: dict,
+    c_int: List[int],
+    poly_eqs: List[List[Tuple[List[int], Fraction]]],
+    poly_ineqs: List[List[Tuple[List[int], Fraction]]],
+    extra_defs: List[str],
+) -> str:
+    sense = int(blk["sense"])
+    gamma = _q(blk["gamma"])
+    basis = [[int(e) for e in m] for m in blk["basis_monomials"]]
+    N = len(basis)
+    ldl = blk["Q_ldl"]
+    D = [_q(v) for v in ldl["D"]]
+    perm = [int(p) for p in ldl["perm"]]
+    L = _unpack_ldl_L(ldl, N)
+
+    # Expand v(x)^T Q v(x) = sum_{k: D[k]>0} D[k] * (sum_i L[i][k] * v_{perm[i]}(x))^2
+    sos_terms: List[Tuple[Fraction, List[Tuple[List[int], Fraction]]]] = []
+    for k in range(N):
+        if D[k] > 0:
+            qk = [(basis[perm[i]], L[i][k]) for i in range(N) if L[i][k] != 0]
+            if qk:
+                sos_terms.append((D[k], qk))
+
+    bool_mu = sorted((int(k), _q(v)) for k, v in blk.get("bool_mu", {}).items() if _q(v) != 0)
+    eq_mults: List[List[Tuple[List[int], Fraction]]] = [
+        [([int(e) for e in m], _q(v)) for m, v in em] for em in blk.get("eq_multipliers", [])
+    ]
+    ineq_mults = [_q(v) for v in blk.get("ineq_multipliers", [])]
+
+    # Mirror HybridModP.lean `linearTargetPoly` & `SOSBoundBlock.expandRHS` identically!
+    zmon = [0] * n
+    target_terms: List[Tuple[List[int], Fraction]] = [(zmon, Fraction(-sense) * gamma)]
+    for j in range(n):
+        um = [1 if t == j else 0 for t in range(n)]
+        target_terms.append((um, Fraction(sense * c_int[j])))
+
+    rhs_terms: List[Tuple[List[int], Fraction]] = []
+    for dk, qk in sos_terms:
+        for ma, ca in qk:
+            for mb, cb in qk:
+                rhs_terms.append(([a + b for a, b in zip(ma, mb)], dk * (ca * cb)))
+    for j, mv in bool_mu:
+        u2 = [2 if t == j else 0 for t in range(n)]
+        u1 = [1 if t == j else 0 for t in range(n)]
+        rhs_terms.append((u2, mv))
+        rhs_terms.append((u1, -mv))
+    for lm, h in zip(eq_mults, poly_eqs):
+        for ma, ca in lm:
+            for mb, cb in h:
+                rhs_terms.append(([a + b for a, b in zip(ma, mb)], ca * cb))
+    for tv, g in zip(ineq_mults, poly_ineqs):
+        for mb, cb in g:
+            rhs_terms.append((mb, tv * cb))
+
+    mon_set = sorted({tuple(m) for m, _ in target_terms} | {tuple(m) for m, _ in rhs_terms})
+    monomials = [list(m) for m in mon_set]
+
+    coeff_checks: List[str] = []
+    for m in monomials:
+        t_list = [c for mon, c in target_terms if mon == m]
+        r_list = [c for mon, c in rhs_terms if mon == m]
+        c_tgt = sum(t_list, Fraction(0))
+        c_rhs = sum(r_list, Fraction(0))
+        if c_tgt != c_rhs:
+            raise ValueError(f"Hybrid SOS mismatch at monomial {m}: {c_tgt} != {c_rhs}")
+        coeff_checks.append(f"({_fmt_q(c_tgt)}, {_make_sum_witness(t_list)}, {_make_sum_witness(r_list)})")
+
+    def fmt_poly_local(pts: List[Tuple[List[int], Fraction]]) -> str:
+        return _fmt_list([f"({_fmt_list([str(e) for e in m])}, {_fmt_q(c)})" for m, c in pts])
+
+    sos_items = [f"{{ weight := {_fmt_q(dk)}, poly := {fmt_poly_local(qk)} }}" for dk, qk in sos_terms]
+    bm_items = [f"({j}, {_fmt_q(mv)})" for j, mv in bool_mu]
+    em_items = [fmt_poly_local(em) for em in eq_mults]
+    im_items = [_fmt_q(tv) for tv in ineq_mults]
+    mon_items = [_fmt_list([str(e) for e in m]) for m in monomials]
+
+    extra_defs.append(
+        f"def {name} : SOSBoundBlock := {{\n"
+        f"  sense := {_fmt_int(sense)},\n"
+        f"  gamma := {_fmt_q(gamma)},\n"
+        f"  sosTerms := {_fmt_list(sos_items, multiline=True, indent=4)},\n"
+        f"  boolMu := {_fmt_list(bm_items)},\n"
+        f"  eqMults := {_fmt_list(em_items, multiline=True, indent=4)},\n"
+        f"  ineqMults := {_fmt_list(im_items)},\n"
+        f"  monomials := {_fmt_list(mon_items)},\n"
+        f"  coeffChecks := {_fmt_list(coeff_checks, multiline=True, indent=4)}\n"
+        f"}}"
+    )
+    return name
+
+
+def _generate_hybrid_modp_lean(cert: dict, module_ns: str, thm_name: str, src_name: str) -> str:
+    prob = cert["problem"]
+    w = cert["witness"]
+    mode = prob["mode"]
+    p = int(prob["modulus"])
+    n = int(prob["n"])
+    bin_vars = [int(j) for j in prob["binary_vars"]]
+    bin_set = set(bin_vars)
+    mp = prob["modp"]
+    mp_sys = _coo_to_modp_sys(int(mp["m"]), n, p, mp["rows"], mp["cols"], mp["vals"], mp["b"])
+    extra_defs: List[str] = []
+
+    if mode == "LP_MODP":
+        lp = prob["lp"]
+        m_lp = int(lp["m"])
+        Arows = _coo_to_sparse_rows(m_lp, n, lp["rows"], lp["cols"], [_q(v) for v in lp["vals"]])
+        b_vec = [_q(v) for v in lp["b"]]
+        lb = [None if v is None else _q(v) for v in lp["lb"]]
+        ub = [None if v is None else _q(v) for v in lp["ub"]]
+        for j in bin_set:
+            if lb[j] is None or lb[j] < Fraction(0):
+                lb[j] = Fraction(0)
+            if ub[j] is None or ub[j] > Fraction(1):
+                ub[j] = Fraction(1)
+
+        A_defs, A_str = _emit_sparse_mat_defs("matA", Arows)
+        extra_defs.extend(A_defs)
+
+        cur_m = m_lp
+        cur_Arows = [list(r) for r in Arows]
+        cur_b = list(b_vec)
+        step_exprs: List[str] = []
+
+        for idx, st in enumerate(w.get("steps", [])):
+            kind = st["kind"]
+            if kind == "lp_row_modp":
+                u_lp = [_q(v) for v in st["u_lp"]]
+                c_int = [int(v) for v in st["c_int"]]
+                g_int = int(st["gamma_int"])
+                Acols = _transpose_sparse_rows_like_lean(cur_m, n, cur_Arows)
+                aty = [sum((v * u_lp[r] for r, v in Acols[j]), Fraction(0)) for j in range(n)]
+                aty_defs, aty_ws = _emit_sparse_matvec_witnesses(Acols, u_lp, f"st{idx}_aty")
+                extra_defs.extend(aty_defs)
+                ub_w = _make_sum_witness([cur_b[i] * u_lp[i] for i in range(cur_m)])
+                step_exprs.append(
+                    f"HybridLPStep.lpRowModP {_fmt_list([_fmt_q(v) for v in u_lp])} "
+                    f"{_fmt_list([_fmt_q(v) for v in aty])} "
+                    f"{_fmt_list([_fmt_int(v) for v in c_int])} {_fmt_int(g_int)} {aty_ws} {ub_w}"
+                )
+            elif kind == "lp_dual_pinch":
+                c_int = [int(v) for v in st["c_int"]]
+                g_int = int(st["gamma_int"])
+                c_q = [Fraction(v) for v in c_int]
+                neg_c_q = [-v for v in c_q]
+                lo_nm = _emit_dual_bound_witness_def(
+                    f"st{idx}_lo", cur_m, n, cur_Arows, cur_b, lb, ub, c_q, [_q(v) for v in st["y_lo"]], extra_defs
+                )
+                hi_nm = _emit_dual_bound_witness_def(
+                    f"st{idx}_hi", cur_m, n, cur_Arows, cur_b, lb, ub, neg_c_q, [_q(v) for v in st["y_hi"]], extra_defs
+                )
+                step_exprs.append(
+                    f"HybridLPStep.lpDualPinch {_fmt_list([_fmt_int(v) for v in c_int])} {_fmt_int(g_int)} {lo_nm} {hi_nm}"
+                )
+                # Mirror `denseIntToSparseRowQ n cInt` exactly!
+                cur_Arows.append([(j, Fraction(c_int[j])) for j in range(n)])
+                cur_b.append(Fraction(g_int))
+                cur_m += 1
+            elif kind == "modp_unit_to_lp":
+                col = int(st["col"])
+                val = int(st["val"])
+                y_mp = [int(v) % p for v in st["y_modp"]]
+                step_exprs.append(
+                    f"HybridLPStep.modPUnitToLP {col} {_fmt_int(val)} {_fmt_list([_fmt_int(v) for v in y_mp])}"
+                )
+                cur_Arows.append([(col, Fraction(1))])
+                cur_b.append(Fraction(val))
+                cur_m += 1
+            elif kind == "mod2_pair_to_lp":
+                c1, c2, rhs = int(st["col1"]), int(st["col2"]), int(st["rhs"])
+                y_mp = [int(v) % p for v in st["y_modp"]]
+                step_exprs.append(
+                    f"HybridLPStep.mod2PairToLP {c1} {c2} {_fmt_int(rhs)} {_fmt_list([_fmt_int(v) for v in y_mp])}"
+                )
+                if rhs == 0:
+                    cur_Arows.append([(c1, Fraction(1)), (c2, Fraction(-1))])
+                    cur_b.append(Fraction(0))
+                else:
+                    cur_Arows.append([(c1, Fraction(1)), (c2, Fraction(1))])
+                    cur_b.append(Fraction(1))
+                cur_m += 1
+            else:
+                raise ValueError(f"Unsupported Hybrid LP step: {kind}")
+
+        term = w["termination"]
+        fin = w["final"]
+        if term == "modp_refutation":
+            term_expr = f"HybridLPTerm.modPRefutation {_fmt_list([_fmt_int(int(v) % p) for v in fin['y_refute']])}"
+        elif term == "lp_farkas":
+            fk_nm = _emit_lp_infeas_cert_def(
+                "term_farkas", cur_m, n, cur_Arows, cur_b, lb, ub, [_q(v) for v in fin["y_farkas"]], extra_defs
+            )
+            term_expr = f"HybridLPTerm.lpFarkas {fk_nm}"
+        elif term == "lp_integer_gap":
+            c_int = [int(v) for v in fin["c_int"]]
+            c_q = [Fraction(v) for v in c_int]
+            neg_c_q = [-v for v in c_q]
+            y_lo = [_q(v) for v in fin["y_lo"]]
+            y_hi = [_q(v) for v in fin["y_hi"]]
+            lo_nm = _emit_dual_bound_witness_def("term_lo", cur_m, n, cur_Arows, cur_b, lb, ub, c_q, y_lo, extra_defs)
+            hi_nm = _emit_dual_bound_witness_def("term_hi", cur_m, n, cur_Arows, cur_b, lb, ub, neg_c_q, y_hi, extra_defs)
+            # Compute integer witness kInt = floor(-d_hi)
+            Acols = _transpose_sparse_rows_like_lean(cur_m, n, cur_Arows)
+            aty_hi = [sum((v * y_hi[r] for r, v in Acols[j]), Fraction(0)) for j in range(n)]
+            s_hi = [neg_c_q[j] - aty_hi[j] for j in range(n)]
+            d_hi = sum((cur_b[i] * y_hi[i] for i in range(cur_m)), Fraction(0))
+            for j in range(n):
+                if s_hi[j] > 0:
+                    d_hi += s_hi[j] * lb[j]
+                elif s_hi[j] < 0:
+                    d_hi += s_hi[j] * ub[j]
+            neg_d_hi = -d_hi
+            k_int = neg_d_hi.numerator // neg_d_hi.denominator
+            term_expr = f"HybridLPTerm.lpIntGap {_fmt_list([_fmt_int(v) for v in c_int])} {_fmt_int(k_int)} {lo_nm} {hi_nm}"
+        elif term == "binary_residue_contradiction":
+            col = int(fin["col"])
+            res = int(fin["residue"])
+            y_mp = [int(v) % p for v in fin["y_modp"]]
+            term_expr = f"HybridLPTerm.binaryResidue {col} {_fmt_int(res)} {_fmt_list([_fmt_int(v) for v in y_mp])}"
+        else:
+            raise ValueError(f"Unsupported Hybrid LP termination: {term}")
+
+        defs_block = "\n".join(extra_defs)
+        return f"""/-
+Auto-generated by FacetEx Lean 4 Proof Bridge (`facetex.lean_bridge`)
+Source certificate : {src_name}
+Format             : {cert['format']}
+Mode / Status      : {mode} / {cert['status']}
+Problem SHA-256    : {cert['problem_sha256']}
+Dimensions         : m_lp = {m_lp}, n = {n}, p = {p}, steps = {len(step_exprs)}
+-/
+import FacetExLean.HybridModP
+
+namespace FacetEx.Certs.{module_ns}
+open FacetEx FacetEx.OF
+
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
+{defs_block}
+
+def problemBinVars : List Nat := {_fmt_list([str(j) for j in bin_vars])}
+def problemA : SparseMatQ := {A_str}
+def problemB : List Q := {_fmt_list([_fmt_q(v) for v in b_vec])}
+def problemLb : List (Option Q) := {_fmt_list([_fmt_opt_q(v) for v in lb])}
+def problemUb : List (Option Q) := {_fmt_list([_fmt_opt_q(v) for v in ub])}
+def problemModP : ModPSystem :=
+  {_fmt_modp_sys(mp_sys)}
+
+def hybridCert : HybridLPModPCert := {{
+  steps := {_fmt_list(step_exprs, multiline=True, indent=4)},
+  term := {term_expr}
+}}
+
+theorem {thm_name}_check :
+    checkHybridLPModP {m_lp} {n} {_fmt_int(p)} problemBinVars problemA problemB problemLb problemUb problemModP hybridCert = true := by
+  decide
+
+/-- Pure-kernel certified Coupled `LP |><| Mod-{p}` Infeasibility over ANY ordered field `K` (`ℚ`, `ℝ`, ...). -/
+theorem {thm_name} {{K : Type}} [OrderedField K] :
+    ¬ ∃ xInt : Fin {n} → Int,
+      IsLPFeasible (K := K) {m_lp} {n} problemA problemB problemLb problemUb (fun j => ofInt (xInt j)) ∧
+      IsBinaryInt problemBinVars xInt ∧
+      SatModP {_fmt_int(p)} problemModP xInt :=
+  checkHybridLPModP_sound {m_lp} {n} {_fmt_int(p)} problemBinVars problemA problemB problemLb problemUb problemModP hybridCert {thm_name}_check
+
+end FacetEx.Certs.{module_ns}
+"""
+
+    if mode == "SOS_MODP":
+        sos = prob["sos"]
+        poly_eqs = [[([int(e) for e in m], _q(v)) for m, v in h] for h in sos["poly_eqs"]]
+        poly_ineqs = [[([int(e) for e in m], _q(v)) for m, v in g] for g in sos["poly_ineqs"]]
+
+        def fmt_poly_top(pts: List[Tuple[List[int], Fraction]]) -> str:
+            return _fmt_list([f"({_fmt_list([str(e) for e in m])}, {_fmt_q(c)})" for m, c in pts])
+
+        step_exprs: List[str] = []
+        for idx, st in enumerate(w.get("steps", [])):
+            c_int = [int(v) for v in st["c_int"]]
+            g_int = int(st["gamma_int"])
+            lo_nm = _emit_sos_bound_block_def(f"st{idx}_lo", n, st["lower_sos"], c_int, poly_eqs, poly_ineqs, extra_defs)
+            hi_nm = _emit_sos_bound_block_def(f"st{idx}_hi", n, st["upper_sos"], c_int, poly_eqs, poly_ineqs, extra_defs)
+            step_exprs.append(
+                f"{{ cInt := {_fmt_list([_fmt_int(v) for v in c_int])}, gammaInt := {_fmt_int(g_int)}, loBlock := {lo_nm}, hiBlock := {hi_nm} }}"
+            )
+
+        y_ref = [int(v) % p for v in w["final"]["y_refute"]]
+        defs_block = "\n".join(extra_defs)
+        return f"""/-
+Auto-generated by FacetEx Lean 4 Proof Bridge (`facetex.lean_bridge`)
+Source certificate : {src_name}
+Format             : {cert['format']}
+Mode / Status      : {mode} / {cert['status']}
+Problem SHA-256    : {cert['problem_sha256']}
+Dimensions         : n = {n}, deg = {sos['degree']}, p = {p}, steps = {len(step_exprs)}
+-/
+import FacetExLean.HybridModP
+
+namespace FacetEx.Certs.{module_ns}
+open FacetEx FacetEx.OF
+
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
+{defs_block}
+
+def problemBinVars : List Nat := {_fmt_list([str(j) for j in bin_vars])}
+def problemPolyEqs : List PolyQ := {_fmt_list([fmt_poly_top(h) for h in poly_eqs], multiline=True, indent=4)}
+def problemPolyIneqs : List PolyQ := {_fmt_list([fmt_poly_top(g) for g in poly_ineqs], multiline=True, indent=4)}
+def problemModP : ModPSystem :=
+  {_fmt_modp_sys(mp_sys)}
+
+def hybridCert : HybridSOSModPCert := {{
+  steps := {_fmt_list(step_exprs, multiline=True, indent=4)},
+  yRefute := {_fmt_list([_fmt_int(v) for v in y_ref])}
+}}
+
+theorem {thm_name}_check :
+    checkHybridSOSModP {n} {_fmt_int(p)} problemBinVars problemPolyEqs problemPolyIneqs problemModP hybridCert = true := by
+  decide
+
+/-- Pure-kernel certified Coupled `SOS |><| Mod-{p}` Infeasibility over ANY ordered field `K` (`ℚ`, `ℝ`, ...). -/
+theorem {thm_name} {{K : Type}} [OrderedField K] :
+    ¬ ∃ xInt : Fin {n} → Int,
+      IsBinaryInt problemBinVars xInt ∧
+      (∀ h ∈ problemPolyEqs, evalPoly (xIntToNatFun (K := K) xInt) h = z) ∧
+      (∀ g ∈ problemPolyIneqs, z ≼ evalPoly (xIntToNatFun (K := K) xInt) g) ∧
+      SatModP {_fmt_int(p)} problemModP xInt :=
+  checkHybridSOSModP_sound {n} {_fmt_int(p)} problemBinVars problemPolyEqs problemPolyIneqs problemModP hybridCert {thm_name}_check
+
+end FacetEx.Certs.{module_ns}
+"""
+
+    raise ValueError(f"Unsupported Hybrid ModP mode: {mode}")
+
+
+# =============================================================================
+# 9. FacetEx-ILP-Cert-v1 (Exact 0-1 Binary / Mixed-Binary ILP Branch-and-Cut)
+# =============================================================================
+
+def _generate_binary_ilp_lean(cert: dict, module_ns: str, thm_name: str, src_name: str) -> str:
+    prob = cert["problem"]
+    w = cert["witness"]
+    st = cert["status"]
+    m_init = int(prob["m_init"])
+    n_tot = int(prob["n_tot"])
+    p = int(prob["modulus"])
+    bin_vars = [int(j) for j in prob["binary_vars"]]
+    bin_set = set(bin_vars)
+
+    Arows = _coo_to_sparse_rows(m_init, n_tot, prob["rows"], prob["cols"], [_q(v) for v in prob["vals"]])
+    b_init = [_q(v) for v in prob["b"]]
+    c_init = [_q(v) for v in prob["c"]]
+    lb_init = [None if v is None else _q(v) for v in prob["lb"]]
+    ub_init = [None if v is None else _q(v) for v in prob["ub"]]
+    for j in bin_set:
+        if lb_init[j] is None or lb_init[j] < Fraction(0):
+            lb_init[j] = Fraction(0)
+        if ub_init[j] is None or ub_init[j] > Fraction(1):
+            ub_init[j] = Fraction(1)
+
+    mp = prob["modp"]
+    mp_sys = _coo_to_modp_sys(int(mp["m"]), n_tot, p, mp["rows"], mp["cols"], mp["vals"], mp["b"])
+
+    extra_defs: List[str] = []
+    A_defs, A_str = _emit_sparse_mat_defs("matA", Arows)
+    extra_defs.extend(A_defs)
+
+    # 1. LP-row-to-Mod-p integer lifts
+    lift_exprs: List[str] = []
+    for ri, sc in w.get("lp_int_modp_sources", []):
+        ri, sc = int(ri), int(sc)
+        c_int = [0] * n_tot
+        for col, val in Arows[ri]:
+            v_sc = val * sc
+            c_int[col] += int(v_sc.numerator)
+        g_int = int((b_init[ri] * sc).numerator)
+        lift_exprs.append(
+            f"{{ rowIdx := {ri}, scale := {_fmt_int(sc)}, cInt := {_fmt_list([_fmt_int(v) for v in c_int])}, gammaInt := {_fmt_int(g_int)} }}"
+        )
+    base_mp_len = len(mp_sys) + len(lift_exprs)
+
+    # 2. Root Chvatal-Gomory cuts (mirroring BinaryILP.lean `applyCGCutState` bit-for-bit!)
+    cur_m = m_init
+    cur_n = n_tot
+    cur_Arows = [list(r) for r in Arows]
+    cur_b = list(b_init)
+    cur_c = list(c_init)
+    cur_lb = list(lb_init)
+    cur_ub = list(ub_init)
+    cut_exprs: List[str] = []
+
+    for idx_c, ct in enumerate(w.get("cuts", [])):
+        a_cut = [int(v) for v in ct["a_cut"]]
+        beta_cut = int(ct["beta_cut"])
+        u_dual = [_q(v) for v in ct["u_dual"]]
+        neg_a_q = [Fraction(-a_cut[j]) if j < len(a_cut) else Fraction(0) for j in range(cur_n)]
+        uw_nm = _emit_dual_bound_witness_def(
+            f"cgCut_{idx_c}_uW", cur_m, cur_n, cur_Arows, cur_b, cur_lb, cur_ub, neg_a_q, u_dual, extra_defs
+        )
+        cut_exprs.append(
+            f"{{ aCut := {_fmt_list([_fmt_int(v) for v in a_cut])}, betaCut := {_fmt_int(beta_cut)}, uW := {uw_nm} }}"
+        )
+        # Mirror `denseIntToSparseRowQ cur_n aCut ++ [(cur_n, Q.one)]`
+        new_row = [(j, Fraction(a_cut[j] if j < len(a_cut) else 0)) for j in range(cur_n)] + [(cur_n, Fraction(1))]
+        cur_Arows.append(new_row)
+        cur_b.append(Fraction(beta_cut))
+        cur_c.append(Fraction(0))
+        cur_lb.append(Fraction(0))
+        cur_ub.append(None)
+        cur_m += 1
+        cur_n += 1
+
+    # 3. Recursive Branch-and-Cut Proof Tree emitter (tracking exact path fixings!)
+    node_counter = [0]
+
+    def _emit_tree_node(
+        nd: dict,
+        node_lb: List[Optional[Fraction]],
+        node_ub: List[Optional[Fraction]],
+        path_fixed: List[Tuple[int, int]],
+    ) -> str:
+        nid = node_counter[0]
+        node_counter[0] += 1
+        nm = f"ilpNode_{nid}"
+        kind = nd["kind"]
+        if kind == "branch":
+            bvar = int(nd["var"])
+            lb0, ub0 = list(node_lb), list(node_ub)
+            lb0[bvar] = Fraction(0) if (lb0[bvar] is None or lb0[bvar] < 0) else lb0[bvar]
+            ub0[bvar] = Fraction(0) if (ub0[bvar] is None or ub0[bvar] > 0) else ub0[bvar]
+            l_nm = _emit_tree_node(nd["left_0"], lb0, ub0, path_fixed + [(bvar, 0)])
+            lb1, ub1 = list(node_lb), list(node_ub)
+            lb1[bvar] = Fraction(1) if (lb1[bvar] is None or lb1[bvar] < 1) else lb1[bvar]
+            ub1[bvar] = Fraction(1) if (ub1[bvar] is None or ub1[bvar] > 1) else ub1[bvar]
+            r_nm = _emit_tree_node(nd["right_1"], lb1, ub1, path_fixed + [(bvar, 1)])
+            extra_defs.append(f"def {nm} : ILPNode := ILPNode.branch {bvar} {l_nm} {r_nm}")
+            return nm
+        if kind == "leaf_bound":
+            dw_nm = _emit_dual_bound_witness_def(
+                f"{nm}_dw", cur_m, cur_n, cur_Arows, cur_b, node_lb, node_ub, cur_c, [_q(v) for v in nd["y_dual"]], extra_defs
+            )
+            extra_defs.append(f"def {nm} : ILPNode := ILPNode.leafBound {dw_nm}")
+            return nm
+        if kind == "leaf_farkas":
+            fk_nm = _emit_lp_infeas_cert_def(
+                f"{nm}_fk", cur_m, cur_n, cur_Arows, cur_b, node_lb, node_ub, [_q(v) for v in nd["y_farkas"]], extra_defs
+            )
+            extra_defs.append(f"def {nm} : ILPNode := ILPNode.leafFarkas {fk_nm}")
+            return nm
+        if kind == "leaf_modp":
+            y_ref = nd["y_refute"]
+            sorted_cols = sorted(col for col, _ in path_fixed)
+            col_to_y = {col: int(y_ref[base_mp_len + i]) % p for i, col in enumerate(sorted_cols)}
+            y_path = [int(v) % p for v in y_ref[:base_mp_len]] + [col_to_y[col] for col, _ in path_fixed]
+            extra_defs.append(f"def {nm} : ILPNode := ILPNode.leafModP {_fmt_list([_fmt_int(v) for v in y_path])}")
+            return nm
+        if kind == "leaf_modp_residue":
+            col_b = int(nd["col"])
+            res_b = int(nd["residue"])
+            y_mp = nd["y_modp"]
+            sorted_cols = sorted(col for col, _ in path_fixed)
+            col_to_y = {col: int(y_mp[base_mp_len + i]) % p for i, col in enumerate(sorted_cols)}
+            y_path = [int(v) % p for v in y_mp[:base_mp_len]] + [col_to_y[col] for col, _ in path_fixed]
+            extra_defs.append(
+                f"def {nm} : ILPNode := ILPNode.leafModPResidue {col_b} {_fmt_int(res_b)} {_fmt_list([_fmt_int(v) for v in y_path])}"
+            )
+            return nm
+        raise ValueError(f"Unsupported ILP tree node kind: {kind}")
+
+    root_nm = _emit_tree_node(w["tree"], cur_lb, cur_ub, [])
+
+    if st == "OPTIMAL":
+        x_opt = [_q(v) for v in w["x_opt"]]
+        x_opt_int = [int(x_opt[j].numerator) if x_opt[j].denominator == 1 else 0 for j in range(n_tot)]
+        obj = _q(w["objective"])
+        ax_defs, ax_ws = _emit_sparse_matvec_witnesses(Arows, x_opt, "xopt_ax")
+        extra_defs.extend(ax_defs)
+        obj_w = _make_sum_witness([c_init[j] * x_opt[j] for j in range(n_tot)])
+
+        obj_all_bin = all((j in bin_set) for j in range(cur_n) if cur_c[j] != 0)
+        if obj_all_bin:
+            den_lcm = 1
+            for j in range(cur_n):
+                if cur_c[j] != 0:
+                    den_lcm = lcm(den_lcm, cur_c[j].denominator)
+            obj_sc = int((obj * den_lcm).numerator)
+            c_sc = [int((cur_c[j] * den_lcm).numerator) for j in range(cur_n)]
+            int_step_expr = (
+                f"some {{ denLcm := {den_lcm}, objScaled := {_fmt_int(obj_sc)}, "
+                f"cScaled := {_fmt_list([_fmt_int(v) for v in c_sc])} }}"
+            )
+        else:
+            int_step_expr = "none"
+
+        body = f"""def ilpCert : BinaryILPOptCert := {{
+  m := {m_init},
+  n := {n_tot},
+  p := {_fmt_int(p)},
+  xOpt := {_fmt_list([_fmt_q(v) for v in x_opt])},
+  xOptInt := {_fmt_list([_fmt_int(v) for v in x_opt_int])},
+  obj := {_fmt_q(obj)},
+  intStepInfo := {int_step_expr},
+  lpIntLifts := {_fmt_list(lift_exprs, multiline=True, indent=4)},
+  cuts := {_fmt_list(cut_exprs, multiline=True, indent=4)},
+  tree := {root_nm},
+  axSums := {ax_ws},
+  objSum := {obj_w}
+}}
+
+theorem {thm_name}_check :
+    ilpCert.checkOptimal problemA problemB problemC problemLb problemUb problemBinVars problemModP = true := by
+  decide
+
+/-- Pure-kernel certified EXACT 0-1 BINARY / MIXED-BINARY ILP OPTIMALITY over ANY ordered field `K` (`ℚ`, `ℝ`, ...):
+    `xOpt` is feasible with `<c, xOpt> = obj`, and every feasible `(x, xInt)` satisfies `obj ≤ <c, x>`. -/
+theorem {thm_name} {{K : Type}} [OrderedField K] :
+    (IsBinaryILPFeasible (K := K) {m_init} {n_tot} problemA problemB problemLb problemUb problemBinVars {_fmt_int(p)} problemModP
+        (vecOfListQ {n_tot} ilpCert.xOpt) (vecOfListInt {n_tot} ilpCert.xOptInt) ∧
+      dotFin (vecOfListQ (K := K) {n_tot} problemC) (vecOfListQ {n_tot} ilpCert.xOpt) = ofQ ({_fmt_q(obj)})) ∧
+    (∀ (x : Fin {n_tot} → K) (xInt : Fin {n_tot} → Int),
+      IsBinaryILPFeasible {m_init} {n_tot} problemA problemB problemLb problemUb problemBinVars {_fmt_int(p)} problemModP x xInt →
+      ofQ ({_fmt_q(obj)}) ≼ dotFin (vecOfListQ {n_tot} problemC) x) :=
+  BinaryILPOptCert.checkOptimal_sound problemA problemB problemC problemLb problemUb problemBinVars problemModP ilpCert {thm_name}_check"""
+
+    elif st == "INFEASIBLE":
+        body = f"""def ilpCert : BinaryILPInfeasCert := {{
+  m := {m_init},
+  n := {n_tot},
+  p := {_fmt_int(p)},
+  lpIntLifts := {_fmt_list(lift_exprs, multiline=True, indent=4)},
+  cuts := {_fmt_list(cut_exprs, multiline=True, indent=4)},
+  tree := {root_nm}
+}}
+
+theorem {thm_name}_check :
+    ilpCert.checkInfeasible problemA problemB problemC problemLb problemUb problemBinVars problemModP = true := by
+  decide
+
+/-- Pure-kernel certified EXACT 0-1 BINARY / MIXED-BINARY ILP INFEASIBILITY over ANY ordered field `K` (`ℚ`, `ℝ`, ...). -/
+theorem {thm_name} {{K : Type}} [OrderedField K] :
+    ¬ ∃ (x : Fin {n_tot} → K) (xInt : Fin {n_tot} → Int),
+      IsBinaryILPFeasible {m_init} {n_tot} problemA problemB problemLb problemUb problemBinVars {_fmt_int(p)} problemModP x xInt :=
+  BinaryILPInfeasCert.checkInfeasible_sound problemA problemB problemC problemLb problemUb problemBinVars problemModP ilpCert {thm_name}_check"""
+    else:
+        raise ValueError(f"Unsupported Binary ILP status: {st}")
+
+    defs_block = "\n".join(extra_defs)
+    return f"""/-
+Auto-generated by FacetEx Lean 4 Proof Bridge (`facetex.lean_bridge`)
+Source certificate : {src_name}
+Format             : {cert['format']}
+Status             : {st}
+Problem SHA-256    : {cert['problem_sha256']}
+Dimensions         : m_init = {m_init}, n_tot = {n_tot}, p = {p}, cuts = {len(cut_exprs)}, tree_nodes = {node_counter[0]}
+-/
+import FacetExLean.BinaryILP
+
+namespace FacetEx.Certs.{module_ns}
+open FacetEx FacetEx.OF
+
+set_option maxRecDepth 16384
+set_option maxHeartbeats 16000000
+
+{defs_block}
+
+def problemBinVars : List Nat := {_fmt_list([str(j) for j in bin_vars])}
+def problemA : SparseMatQ := {A_str}
+def problemB : List Q := {_fmt_list([_fmt_q(v) for v in b_init])}
+def problemC : List Q := {_fmt_list([_fmt_q(v) for v in c_init])}
+def problemLb : List (Option Q) := {_fmt_list([_fmt_opt_q(v) for v in lb_init])}
+def problemUb : List (Option Q) := {_fmt_list([_fmt_opt_q(v) for v in ub_init])}
+def problemModP : ModPSystem :=
+  {_fmt_modp_sys(mp_sys)}
+
+{body}
+
+end FacetEx.Certs.{module_ns}
+"""
+
+
 def cert_to_lean_source(
     cert: dict,
     *,
@@ -1651,6 +2361,10 @@ def cert_to_lean_source(
         src = _generate_polytope_psd_lean(cert, ns, thm, src_name)
     elif fmt == "FacetEx-SDP-Cert-v1":
         src = _generate_sdp_lean(cert, ns, thm, src_name)
+    elif fmt == "FacetEx-Hybrid-ModP-Cert-v1":
+        src = _generate_hybrid_modp_lean(cert, ns, thm, src_name)
+    elif fmt == "FacetEx-ILP-Cert-v1":
+        src = _generate_binary_ilp_lean(cert, ns, thm, src_name)
     else:
         raise NotImplementedError(f"Lean 4 bridge does not yet support format: {fmt}")
 
@@ -1724,6 +2438,7 @@ def verify_lean_module(
     # 1. Build module with Lake
     proc = subprocess.run(
         [lake, "-d", str(root), "build", module_name],
+        cwd=str(root),
         capture_output=True,
         text=True,
     )
@@ -1742,6 +2457,7 @@ def verify_lean_module(
     audit_code = f"import {module_name}\n" + "\n".join(f"#print axioms {t}" for t in theorem_names) + "\n"
     ax_proc = subprocess.run(
         [lake, "-d", str(root), "env", "lean", "--stdin"],
+        cwd=str(root),
         input=audit_code,
         capture_output=True,
         text=True,
@@ -1803,6 +2519,7 @@ def verify_lean_module(
         lc_cmd.append(module_name)
         lc_proc = subprocess.run(
             lc_cmd,
+            cwd=str(root),
             capture_output=True,
             text=True,
         )

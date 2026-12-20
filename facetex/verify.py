@@ -14,6 +14,7 @@ import argparse
 from fractions import Fraction
 import hashlib
 import json
+from math import lcm
 import sys
 
 
@@ -129,6 +130,8 @@ def verify_certificate_dict(cert: dict) -> tuple:
         return verify_polytope_psd_certificate_dict(cert)
     if fmt == "FacetEx-Hybrid-ModP-Cert-v1":
         return verify_hybrid_modp_certificate_dict(cert)
+    if fmt == "FacetEx-ILP-Cert-v1":
+        return verify_ilp_certificate_dict(cert)
     if fmt != "FacetEx-Cert-v1":
         return False, f"Unknown certificate format: {fmt}"
 
@@ -2155,6 +2158,449 @@ def verify_hybrid_modp_certificate_dict(cert: dict) -> tuple:
         )
 
     return False, f"Unknown Hybrid ModP mode: {mode}"
+
+
+# =============================================================================
+# FacetEx-ILP-Cert-v1: Exact 0-1 Binary Branch-and-Cut + CG Cuts + Mod-p Proof Tree
+# =============================================================================
+
+def compute_ilp_problem_sha256(problem_dict: dict) -> str:
+    """Deterministic SHA-256 fingerprint of an exact 0-1 Binary / Mixed-Binary ILP specification."""
+    payload = {
+        "n_orig": int(problem_dict["n_orig"]),
+        "m_init": int(problem_dict["m_init"]),
+        "n_tot": int(problem_dict["n_tot"]),
+        "rows": problem_dict["rows"],
+        "cols": problem_dict["cols"],
+        "vals": problem_dict["vals"],
+        "b": problem_dict["b"],
+        "c": problem_dict["c"],
+        "lb": problem_dict["lb"],
+        "ub": problem_dict["ub"],
+        "binary_vars": problem_dict["binary_vars"],
+        "modulus": int(problem_dict["modulus"]),
+        "modp": problem_dict["modp"],
+    }
+    canonical = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def _serialize_ilp_tree(node: dict, p: int) -> dict:
+    kind = node["kind"]
+    if kind == "branch":
+        return {
+            "kind": "branch",
+            "var": int(node["var"]),
+            "left_0": _serialize_ilp_tree(node["left_0"], p),
+            "right_1": _serialize_ilp_tree(node["right_1"], p),
+        }
+    if kind == "leaf_bound":
+        return {"kind": "leaf_bound", "y_dual": [_q_to_str(v) for v in node["y_dual"]]}
+    if kind == "leaf_farkas":
+        return {"kind": "leaf_farkas", "y_farkas": [_q_to_str(v) for v in node["y_farkas"]]}
+    if kind == "leaf_modp":
+        return {"kind": "leaf_modp", "y_refute": [int(v) % p for v in node["y_refute"]]}
+    if kind == "leaf_modp_residue":
+        return {
+            "kind": "leaf_modp_residue",
+            "col": int(node["col"]),
+            "residue": int(node["residue"]),
+            "y_modp": [int(v) % p for v in node["y_modp"]],
+        }
+    raise ValueError(f"Unknown ILP proof-tree node kind: {kind}")
+
+
+def build_ilp_certificate_dict(
+    *,
+    status: str,
+    n_orig: int,
+    m_init: int,
+    n_tot: int,
+    rows: list,
+    cols: list,
+    vals: list,
+    b: list,
+    c: list,
+    lb: list,
+    ub: list,
+    binary_vars: list,
+    modulus: int,
+    modp_m: int,
+    modp_rows: list,
+    modp_cols: list,
+    modp_vals: list,
+    modp_b: list,
+    lp_int_modp_sources: list,
+    cuts: list,
+    tree: dict,
+    x_opt=None,
+    objective=None,
+    model_name: str = "unnamed_binary_ilp",
+) -> dict:
+    """Build a self-contained zero-trust `FacetEx-ILP-Cert-v1` Branch-and-Cut certificate."""
+    p = int(modulus)
+    if status not in ("OPTIMAL", "INFEASIBLE"):
+        raise ValueError(f"Unsupported ILP certificate status: {status}")
+    prob = {
+        "name": model_name,
+        "n_orig": int(n_orig),
+        "m_init": int(m_init),
+        "n_tot": int(n_tot),
+        "rows": [int(r) for r in rows],
+        "cols": [int(col) for col in cols],
+        "vals": [_q_to_str(v) for v in vals],
+        "b": [_q_to_str(v) for v in b],
+        "c": [_q_to_str(v) for v in c],
+        "lb": [_q_to_str(v) for v in lb],
+        "ub": [_q_to_str(v) for v in ub],
+        "binary_vars": [int(j) for j in binary_vars],
+        "modulus": p,
+        "modp": {
+            "m": int(modp_m),
+            "n": int(n_tot),
+            "rows": [int(r) for r in modp_rows],
+            "cols": [int(col) for col in modp_cols],
+            "vals": [int(v) % p for v in modp_vals],
+            "b": [int(v) % p for v in modp_b],
+        },
+    }
+    ser_cuts = [
+        {
+            "a_cut": [int(v) for v in ct["a_cut"]],
+            "beta_cut": int(ct["beta_cut"]),
+            "u_dual": [_q_to_str(v) for v in ct["u_dual"]],
+        }
+        for ct in cuts
+    ]
+    witness = {
+        "lp_int_modp_sources": [[int(r_i), int(sc)] for r_i, sc in lp_int_modp_sources],
+        "cuts": ser_cuts,
+        "tree": _serialize_ilp_tree(tree, p),
+    }
+    if status == "OPTIMAL":
+        witness["x_opt"] = [_q_to_str(v) for v in x_opt]
+        witness["objective"] = _q_to_str(objective)
+    return {
+        "format": "FacetEx-ILP-Cert-v1",
+        "status": status,
+        "problem_sha256": compute_ilp_problem_sha256(prob),
+        "problem": prob,
+        "witness": witness,
+    }
+
+
+def verify_ilp_certificate_dict(cert: dict) -> tuple:
+    """
+    Zero-trust independent verifier for `FacetEx-ILP-Cert-v1` (ZERO floats, ZERO C/DLL/solver!).
+    Checks:
+      1. SHA-256 problem integrity, prime modulus p, valid dimensions & binary_vars.
+      2. Exact integer LP-row-to-Mod-p lifts (`lp_int_modp_sources`).
+      3. Every root Chvatal-Gomory cut `a_cut^T x <= beta_cut` via exact bounded-LP dual `u_dual`
+         proving `max a_cut^T x <= -d_lo < beta_cut + 1` with support(a_cut) subset binary_vars.
+      4. If OPTIMAL: exact primal feasibility `A x_opt = b`, `lb <= x_opt <= ub`, `x_opt[j] in {0,1}`
+         for all `j in binary_vars`, `A_modp x_opt == b_modp (mod p)`, and `c^T x_opt == objective`.
+      5. Complete recursive verification of the Branch-and-Cut proof tree tracking exact path fixings
+         (never trusting leaf metadata): every leaf is certified by an exact dual bound, Farkas ray,
+         F_p refutation, or binary residue contradiction.
+    """
+    if cert.get("format") != "FacetEx-ILP-Cert-v1":
+        return False, f"Unknown ILP certificate format: {cert.get('format')}"
+    status = cert.get("status")
+    if status not in ("OPTIMAL", "INFEASIBLE"):
+        return False, f"Unknown ILP status: {status}"
+    prob = cert["problem"]
+    expected_sha = compute_ilp_problem_sha256(prob)
+    if cert.get("problem_sha256") != expected_sha:
+        return False, "SHA-256 integrity mismatch (ILP problem payload altered)"
+
+    n_orig = int(prob["n_orig"])
+    m_init = int(prob["m_init"])
+    n_tot = int(prob["n_tot"])
+    p = int(prob["modulus"])
+    if not _is_prime_int(p):
+        return False, f"ILP modulus p={p} is not prime"
+    if n_orig < 0 or m_init < 0 or n_tot < n_orig:
+        return False, "Invalid ILP problem dimensions"
+
+    bin_list = [int(j) for j in prob["binary_vars"]]
+    if len(set(bin_list)) != len(bin_list) or any(j < 0 or j >= n_orig for j in bin_list):
+        return False, "Invalid binary_vars list"
+    bin_set = set(bin_list)
+
+    rows = prob["rows"]
+    cols = prob["cols"]
+    vals = [_str_to_q(v) for v in prob["vals"]]
+    b_init = [_str_to_q(v) for v in prob["b"]]
+    c_init = [_str_to_q(v) for v in prob["c"]]
+    lb_init = [_str_to_q(v) for v in prob["lb"]]
+    ub_init = [_str_to_q(v) for v in prob["ub"]]
+
+    if not (len(rows) == len(cols) == len(vals) and len(b_init) == m_init and len(c_init) == n_tot and len(lb_init) == n_tot and len(ub_init) == n_tot):
+        return False, "ILP array dimension mismatch"
+
+    init_lp_A = [{} for _ in range(m_init)]
+    for r, col, fv in zip(rows, cols, vals):
+        ri, ci = int(r), int(col)
+        if ri < 0 or ri >= m_init or ci < 0 or ci >= n_tot:
+            return False, "ILP COO index out of range"
+        if fv != 0:
+            init_lp_A[ri][ci] = init_lp_A[ri].get(ci, Fraction(0)) + fv
+
+    # Enforce binary bounds [0, 1] on binary_vars
+    cur_lb = list(lb_init)
+    cur_ub = list(ub_init)
+    for j in bin_set:
+        if cur_lb[j] is None or cur_lb[j] < Fraction(0):
+            cur_lb[j] = Fraction(0)
+        if cur_ub[j] is None or cur_ub[j] > Fraction(1):
+            cur_ub[j] = Fraction(1)
+
+    mp = prob["modp"]
+    m_mp_init = int(mp["m"])
+    if int(mp["n"]) != n_tot or len(mp["b"]) != m_mp_init:
+        return False, "Invalid ILP modp dimensions"
+    if not (len(mp["rows"]) == len(mp["cols"]) == len(mp["vals"])):
+        return False, "Invalid ILP modp COO arrays"
+    base_mp_A = [[0] * n_tot for _ in range(m_mp_init)]
+    for r, col, v in zip(mp["rows"], mp["cols"], mp["vals"]):
+        ri, ci = int(r), int(col)
+        if ri < 0 or ri >= m_mp_init or ci < 0 or ci >= n_tot:
+            return False, "ILP modp COO index out of range"
+        base_mp_A[ri][ci] = (base_mp_A[ri][ci] + int(v)) % p
+    base_mp_b = [int(v) % p for v in mp["b"]]
+
+    w = cert["witness"]
+
+    # Verify integer LP-row-to-Mod-p lifts
+    for idx_s, pair in enumerate(w.get("lp_int_modp_sources", [])):
+        if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+            return False, f"Invalid lp_int_modp_sources entry {idx_s}"
+        ri, sc = int(pair[0]), int(pair[1])
+        if ri < 0 or ri >= m_init or sc == 0:
+            return False, f"Invalid lp_int_modp_sources row/scale at {idx_s}"
+        row_q = init_lp_A[ri]
+        b_sc = b_init[ri] * sc
+        if b_sc.denominator != 1:
+            return False, f"lp_int_modp_sources {idx_s}: scaled RHS not integer"
+        c_mod = [0] * n_tot
+        for j, aij in row_q.items():
+            if j not in bin_set:
+                return False, f"lp_int_modp_sources {idx_s}: row touches non-binary col {j}"
+            val_sc = aij * sc
+            if val_sc.denominator != 1:
+                return False, f"lp_int_modp_sources {idx_s}: scaled coeff not integer at col {j}"
+            c_mod[j] = int(val_sc.numerator) % p
+        base_mp_A.append(c_mod)
+        base_mp_b.append(int(b_sc.numerator) % p)
+
+    # Verify OPTIMAL primal incumbent before cuts (and independently against original LP + mod-p!)
+    obj_target = None
+    if status == "OPTIMAL":
+        if "x_opt" not in w or "objective" not in w:
+            return False, "OPTIMAL ILP certificate missing x_opt or objective"
+        x_opt = [_str_to_q(v) for v in w["x_opt"]]
+        obj_target = _str_to_q(w["objective"])
+        if len(x_opt) != n_tot:
+            return False, f"x_opt length {len(x_opt)} != {n_tot}"
+        for j in range(n_tot):
+            if lb_init[j] is not None and x_opt[j] < lb_init[j]:
+                return False, f"x_opt violates lb at col {j}"
+            if ub_init[j] is not None and x_opt[j] > ub_init[j]:
+                return False, f"x_opt violates ub at col {j}"
+            if j in bin_set and x_opt[j] not in (Fraction(0), Fraction(1)):
+                return False, f"x_opt[{j}] = {x_opt[j]} not binary"
+        for i in range(m_init):
+            ax_i = sum((aij * x_opt[j] for j, aij in init_lp_A[i].items()), Fraction(0))
+            if ax_i != b_init[i]:
+                return False, f"x_opt violates initial equality row {i}: {ax_i} != {b_init[i]}"
+        for i in range(m_mp_init):
+            acc = 0
+            for j, aij in enumerate(base_mp_A[i]):
+                if aij != 0:
+                    if x_opt[j].denominator != 1:
+                        return False, f"x_opt[{j}] non-integer in mod-p row {i}"
+                    acc = (acc + aij * int(x_opt[j].numerator)) % p
+            if acc != base_mp_b[i]:
+                return False, f"x_opt violates mod-p row {i}: {acc} != {base_mp_b[i]}"
+        primal_obj = sum((c_init[j] * x_opt[j] for j in range(n_tot) if c_init[j] != 0 and x_opt[j] != 0), Fraction(0))
+        if primal_obj != obj_target:
+            return False, f"x_opt objective mismatch: c^T x_opt = {primal_obj} != {obj_target}"
+
+    # Verify every root Chvatal-Gomory cut sequentially and append its slack column!
+    cur_lp_A = [dict(r) for r in init_lp_A]
+    cur_lp_b = list(b_init)
+    cur_c = list(c_init)
+    cur_n = n_tot
+
+    cuts = w.get("cuts", [])
+    for idx_c, ct in enumerate(cuts):
+        a_cut = [int(v) for v in ct["a_cut"]]
+        beta_cut = int(ct["beta_cut"])
+        u_dual = [_str_to_q(v) for v in ct["u_dual"]]
+        if len(a_cut) != n_tot:
+            return False, f"CG cut {idx_c}: a_cut length {len(a_cut)} != {n_tot}"
+        for j, av in enumerate(a_cut):
+            if av != 0 and j not in bin_set:
+                return False, f"CG cut {idx_c}: nonzero coeff on non-binary col {j}"
+        neg_a_q = [Fraction(-a_cut[j]) if j < n_tot else Fraction(0) for j in range(cur_n)]
+        d_lo, m_lo = _lp_dual_lower_bound_verify(cur_lp_A, cur_lp_b, cur_lb, cur_ub, neg_a_q, u_dual)
+        if d_lo is None:
+            return False, f"CG cut {idx_c} dual invalid: {m_lo}"
+        ub_val = -d_lo
+        if not (ub_val < Fraction(beta_cut + 1)):
+            return False, f"CG cut {idx_c} invalid: dual upper bound {ub_val} >= beta+1 ({beta_cut + 1})"
+        row_new = {j: Fraction(av) for j, av in enumerate(a_cut) if av != 0}
+        row_new[cur_n] = Fraction(1)
+        cur_lp_A.append(row_new)
+        cur_lp_b.append(Fraction(beta_cut))
+        cur_c.append(Fraction(0))
+        cur_lb.append(Fraction(0))
+        cur_ub.append(None)
+        cur_n += 1
+
+    # Objective integrality step (valid iff every nonzero c_j is on binary_vars)
+    obj_all_int = all((j in bin_set) for j in range(cur_n) if cur_c[j] != 0)
+    obj_step = None
+    if obj_all_int:
+        den_lcm = 1
+        for j in range(cur_n):
+            if cur_c[j] != 0:
+                den_lcm = lcm(den_lcm, cur_c[j].denominator)
+        obj_step = Fraction(1, den_lcm)
+
+    cur_m = len(cur_lp_b)
+    leaf_counts = {"bound": 0, "farkas": 0, "modp": 0, "branch": 0}
+
+    def _verify_node(node: dict, fixed_map: dict) -> tuple:
+        if not isinstance(node, dict) or "kind" not in node:
+            return False, "Malformed ILP proof-tree node"
+        kind = node["kind"]
+        if kind == "branch":
+            bvar = int(node["var"])
+            if bvar not in bin_set:
+                return False, f"Branch on non-binary variable {bvar}"
+            if bvar in fixed_map:
+                return False, f"Redundant branch on already-fixed variable {bvar}"
+            if "left_0" not in node or "right_1" not in node:
+                return False, f"Incomplete branch node on var {bvar}"
+            leaf_counts["branch"] += 1
+            f0 = dict(fixed_map); f0[bvar] = 0
+            ok0, msg0 = _verify_node(node["left_0"], f0)
+            if not ok0:
+                return False, msg0
+            f1 = dict(fixed_map); f1[bvar] = 1
+            return _verify_node(node["right_1"], f1)
+
+        # Build exact node bounds from verified path fixings!
+        node_lb = list(cur_lb)
+        node_ub = list(cur_ub)
+        for col, val in fixed_map.items():
+            fv = Fraction(val)
+            if node_lb[col] is None or fv > node_lb[col]:
+                node_lb[col] = fv
+            if node_ub[col] is None or fv < node_ub[col]:
+                node_ub[col] = fv
+
+        if kind == "leaf_bound":
+            if status != "OPTIMAL":
+                return False, "leaf_bound not allowed in INFEASIBLE ILP certificate"
+            y_dual = [_str_to_q(v) for v in node["y_dual"]]
+            d_lb, msg_d = _lp_dual_lower_bound_verify(cur_lp_A, cur_lp_b, node_lb, node_ub, cur_c, y_dual)
+            if d_lb is None:
+                return False, f"leaf_bound dual invalid: {msg_d}"
+            bound_ok = (d_lb >= obj_target) or (obj_step is not None and d_lb > obj_target - obj_step)
+            if not bound_ok:
+                return False, f"leaf_bound dual lower bound {d_lb} does not prune target {obj_target}"
+            leaf_counts["bound"] += 1
+            return True, "OK"
+
+        if kind == "leaf_farkas":
+            yf = [_str_to_q(v) for v in node["y_farkas"]]
+            if len(yf) != cur_m:
+                return False, f"leaf_farkas ray length {len(yf)} != {cur_m}"
+            if all(v == 0 for v in yf):
+                if not any(node_lb[j] is not None and node_ub[j] is not None and node_lb[j] > node_ub[j] for j in range(cur_n)):
+                    return False, "leaf_farkas zero ray without contradictory node bounds"
+                leaf_counts["farkas"] += 1
+                return True, "OK"
+            aty = [Fraction(0)] * cur_n
+            for i, yi in enumerate(yf):
+                if yi != 0:
+                    for j, aij in cur_lp_A[i].items():
+                        aty[j] += aij * yi
+            bnd = Fraction(0)
+            for j in range(cur_n):
+                zj = aty[j]
+                if zj > 0:
+                    if node_ub[j] is None:
+                        return False, f"leaf_farkas ub=+inf at col {j}"
+                    bnd += zj * node_ub[j]
+                elif zj < 0:
+                    if node_lb[j] is None:
+                        return False, f"leaf_farkas lb=-inf at col {j}"
+                    bnd += zj * node_lb[j]
+            by = sum((cur_lp_b[i] * yf[i] for i in range(cur_m) if cur_lp_b[i] != 0 and yf[i] != 0), Fraction(0))
+            if by <= bnd:
+                return False, f"leaf_farkas gap not positive: {by} <= {bnd}"
+            leaf_counts["farkas"] += 1
+            return True, "OK"
+
+        if kind == "leaf_modp":
+            fixed_items = sorted(fixed_map.items())
+            node_mp_A = list(base_mp_A)
+            node_mp_b = list(base_mp_b)
+            for col, val in fixed_items:
+                row_f = [0] * n_tot
+                row_f[col] = 1
+                node_mp_A.append(row_f)
+                node_mp_b.append(val % p)
+            ok_r, msg_r = _check_modp_comb(node_mp_A, node_mp_b, node["y_refute"], [0] * n_tot, 1, p)
+            if not ok_r:
+                return False, f"leaf_modp refutation failed: {msg_r}"
+            leaf_counts["modp"] += 1
+            return True, "OK"
+
+        if kind == "leaf_modp_residue":
+            col_b = int(node["col"])
+            res_b = int(node["residue"])
+            if p < 3 or col_b not in bin_set or res_b < 2 or res_b >= p:
+                return False, "leaf_modp_residue invalid parameters"
+            fixed_items = sorted(fixed_map.items())
+            node_mp_A = list(base_mp_A)
+            node_mp_b = list(base_mp_b)
+            for col, val in fixed_items:
+                row_f = [0] * n_tot
+                row_f[col] = 1
+                node_mp_A.append(row_f)
+                node_mp_b.append(val % p)
+            tgt = [1 if j == col_b else 0 for j in range(n_tot)]
+            ok_r, msg_r = _check_modp_comb(node_mp_A, node_mp_b, node["y_modp"], tgt, res_b, p)
+            if not ok_r:
+                return False, f"leaf_modp_residue check failed: {msg_r}"
+            leaf_counts["modp"] += 1
+            return True, "OK"
+
+        return False, f"Unknown ILP proof-tree node kind: {kind}"
+
+    ok_t, msg_t = _verify_node(w["tree"], {})
+    if not ok_t:
+        return False, msg_t
+
+    total_leaves = leaf_counts["bound"] + leaf_counts["farkas"] + leaf_counts["modp"]
+    if status == "OPTIMAL":
+        return (
+            True,
+            f"VERIFIED EXACT BINARY ILP OPTIMAL (obj={_q_to_str(obj_target)}, cuts={len(cuts)}, "
+            f"branches={leaf_counts['branch']}, leaves={total_leaves} "
+            f"[bound={leaf_counts['bound']},farkas={leaf_counts['farkas']},modp={leaf_counts['modp']}], "
+            f"sha256={expected_sha[:12]})",
+        )
+    return (
+        True,
+        f"VERIFIED EXACT BINARY ILP INFEASIBLE (cuts={len(cuts)}, branches={leaf_counts['branch']}, "
+        f"leaves={total_leaves} [farkas={leaf_counts['farkas']},modp={leaf_counts['modp']}], "
+        f"sha256={expected_sha[:12]})",
+    )
 
 
 def verify_certificate_file(path: str) -> tuple:
