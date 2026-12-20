@@ -1,4 +1,4 @@
-# FacetEx v4.3 — Exact Rational Conic, Native C11+GMP Interval-SDP, SOS, QP, LP & Zero-Dependency Lean 4 Proof Engine
+# FacetEx v4.4 — Exact Rational Conic, Native C11+GMP Interval-SDP, Coupled LP/SOS $\bowtie$ Mod-$p$, SOS, QP, LP & Zero-Dependency Lean 4 Proof Engine
 
 [![Zenodo Lean 4 Kernel Proof Archive (Live CI)](https://github.com/Facetex/facetex/actions/workflows/lean-zenodo-archive.yml/badge.svg)](https://github.com/Facetex/facetex/actions/runs/49613622278)
 [![FacetEx Core & Lean 4 CI](https://github.com/Facetex/facetex/actions/workflows/ci-and-wheels.yml/badge.svg)](https://github.com/Facetex/facetex/actions/runs/49613622302)
@@ -7,7 +7,7 @@
 > **Verified Green Full-Archive Lean 4 + `leanchecker` CI Run (All 78 Zenodo Certs + 41-File Unconditional CHC `0.3441` Proof):**
 > https://github.com/Facetex/facetex/actions/runs/49613622278 *(click any of the 3 green jobs on the left to inspect the full Linux compilation & `leanchecker` logs)*
 
-**FacetEx v4.3** is an exact rational optimization and **dual-kernel (Pure-Python + Zero-Dependency Lean 4)** mathematical proof-certification SDK spanning **Native C11+GMP Semidefinite Programming (Fraction-Free Bareiss $LDL^\top$, Continuous-Parameter Interval-SDP & Polytope PSD-Exclusion, `SDP-IFR`)**, **Sum-of-Squares (`SOS`) Global Polynomial Certification**, **Facial-Reduction & $10^{400}$ Multi-Scale `Lorentz-IFR` SOCP**, **Bounded LP**, **Sparse Convex QP**, **Fat-Tail Robust Regression & Exact Best-$K$ Selection**, **Exact $P$-Matrix LCP**, and **$\Delta$-Modular ILP**, with native **`.mps`, `.qps`, `.lp`, `.cbf`, SDPA `.dat-s`/`.dat` (+ `.gz`)** readers and drop-in **`qpsolvers` / `CVXPY`** adapters.
+**FacetEx v4.4** is an exact rational optimization and **dual-kernel (Pure-Python + Zero-Dependency Lean 4)** mathematical proof-certification SDK spanning **Native C11+GMP Semidefinite Programming (Fraction-Free Bareiss $LDL^\top$, Continuous-Parameter Interval-SDP & Polytope PSD-Exclusion, `SDP-IFR`)**, **Coupled `LP / SOS` $\bowtie$ `Mod-p` Hybrid Proofs (`src/fx_modp.c`, `FacetEx-Hybrid-ModP-Cert-v1`)**, **Sum-of-Squares (`SOS`) Global Polynomial Certification**, **Facial-Reduction & $10^{400}$ Multi-Scale `Lorentz-IFR` SOCP**, **Bounded LP**, **Sparse Convex QP**, **Fat-Tail Robust Regression & Exact Best-$K$ Selection**, **Exact $P$-Matrix LCP**, and **$\Delta$-Modular ILP**, with native **`.mps`, `.qps`, `.lp`, `.cbf`, SDPA `.dat-s`/`.dat` (+ `.gz`)** readers and drop-in **`qpsolvers` / `CVXPY`** adapters.
 
 ---
 
@@ -70,7 +70,7 @@ Proved unconditionally for **all $n \ge 1$** (beating Hladký–Král'–Norin 2
    - **Rigorous Dual-Bound & Pataki Facial-Reduction Certification (`certify_sdp_dual_bound`, `certify_sdp_fr_chain`):** Converts floating-point SDP solutions into 100% rigorous zero-float-error exact $\mathbb{Q}$ upper/lower bounds (`5.05e-13` on Quantum CHSH, `2.02e-10` on NPA `1+AB` Tilted CHSH, `3.22e-13` on Lovász $`\vartheta(C_5)`$, exact `gap = 0` on Petersen $`\vartheta(P_{10})=4`$) and resolves Pataki high-singularity-degree ($`d_{\mathrm{sing}} \le n-1`$) positive-duality-gap and weakly infeasible SDPs where direct `float64` NT-IPM silently returns 100%-wrong false optima.
    - **Exact Rational Sum-of-Squares (`certify_sos_polynomial`):** Peyrl–Parrilo minimum-norm orthogonal rational Gram projection + exact zero-sqrt $LDL^\top$ yields explicit human-checkable identities $`p(x) - \gamma \equiv \sum_k d_k q_k(x)^2`$ ($`d_k \in \mathbb{Q}_{>0},\; q_k \in \mathbb{Q}[x]`$) verified term-by-term over $\mathbb{Q}$.
    - **Scale-Invariant Multi-Block `SDP-IFR` (`solve_sdp_multiscale`):** Strictly spread-invariant `24` Newton steps across $10^{10}$–$10^{300}$ (`EXACT_Q`), exact non-Lorentz $`(\mathbb{S}_+^3)^4`$ at $10^{150}$, and $10^{400}$-spread hybrids coupled to non-solvable $`S_6`$ $`\mathbb{S}_+^3`$ cores.
-6. **Zero-Trust Proof Certificates (`facetex-verify`, `facetex/verify.py`, `bench/verify_fxcert_sdp_standalone.py`):** Exports SHA-256 tamper-evident JSON certificates (`FacetEx-Cert-v1`, `FacetEx-QP-Cert-v1`, `FacetEx-SOCP-Cert-v1`, `FacetEx-SDP-Cert-v1`, `FacetEx-SOS-Cert-v1`, `FacetEx-IntervalSDP-Cert-v1`, `FacetEx-PolytopePSD-Cert-v1`) independently verified by pure-Python `fractions.Fraction` auditors with zero C/DLL/solver dependencies (including a standalone zero-dependency referee script).
+6. **Zero-Trust Proof Certificates (`facetex-verify`, `facetex/verify.py`, `bench/verify_fxcert_sdp_standalone.py`):** Exports SHA-256 tamper-evident JSON certificates (`FacetEx-Cert-v1`, `FacetEx-QP-Cert-v1`, `FacetEx-SOCP-Cert-v1`, `FacetEx-SDP-Cert-v1`, `FacetEx-SOS-Cert-v1`, `FacetEx-IntervalSDP-Cert-v1`, `FacetEx-PolytopePSD-Cert-v1`, `FacetEx-Hybrid-ModP-Cert-v1`) independently verified by pure-Python `fractions.Fraction` auditors with zero C/DLL/solver dependencies (including a standalone zero-dependency referee script).
 7. **New in v4.2 — Native C11+GMP Interval-SDP & Polytope PSD-Exclusion (`src/fx_sdp.c`, `FacetEx-IntervalSDP-Cert-v1`, `FacetEx-PolytopePSD-Cert-v1`):**
    - **Fraction-Free Symmetric Bareiss $O(n^3)$ $LDL^\top$ (`fx_sdp_certify_psd_ldl_str`):** Zero inner-loop GCDs over $\mathbb{Z}$ with Markowitz min-degree + bitsize pivoting and automatic `mpq_t` fallback for ultra-wide prime LCMs.
    - **Continuous-Parameter Interval-Matrix PSD Certification (`certify_interval_psd`, `certify_interval_spectral_ub`):** Margin-aware adaptive dyadic snapping, exact asymmetric diagonal flooring, and relative-diagonal Perron–Frobenius $D$-scaled Rump/SOS diagonal padding (strictly dominating unscaled Gershgorin and Frobenius on multi-scale matrices, with zero square roots!).
@@ -78,7 +78,11 @@ Proved unconditionally for **all $n \ge 1$** (beating Hladký–Král'–Norin 2
 8. **New in v4.3 — Zero-Dependency Lean 4 Kernel Proof Bridge (`lean/FacetExLean/`, `facetex/lean_bridge.py`, `--lean-verify`):**
    - Formally proves soundness over **any ordered field `[OrderedField K]`** ($\mathbb{Q}, \mathbb{R}, \dots$) for **all `7/7` FacetEx `.fxcert.json` formats** (LP, Convex QP, Zero-Sqrt SOCP, SDP + Pataki FR, SOS, Continuous Interval-SDP, Polytope PSD-Exclusion) with **zero Mathlib**, **zero `sorry`**, **zero `native_decide`**, and **zero `Lean.ofReduceBool`**.
    - Compiles any `.fxcert.json` into a clean, human-readable `.lean` proof module (`--lean-out`) and verifies it end-to-end inside Lean 4's kernel + `#print axioms` + independent `leanchecker` replay (`facetex-verify proof.fxcert.json --lean-verify` or `facetex-cli ... --lean-verify`).
-9. **Specialized Exact Engines & LGPLv3 Packaging:** Extreme $10^{16}$–$10^{200}$ Multi-Scale LP (`src/fx_lp.c`), Exact $P$-Matrix LCP (`src/fx_plcp.c`), Exact $\Delta$-Modular ILP (`src/fx_ilp.c`), and dynamically linked GNU GMP (`libgmp-10.dll` / `libgmp.so.10`) with cross-platform CI (including a dedicated `lean-kernel-verify` Linux CI job).
+9. **New in v4.4 — Native C11 $\mathbb{F}_p$ Engine & Coupled `LP / SOS` $\bowtie$ `Mod-p` Hybrid Proof Engine (`src/fx_modp.c`, `facetex/hybrid_modp.py`, `FacetEx-Hybrid-ModP-Cert-v1`):**
+   - **Native C11 Finite-Field Elimination & Proof Tracker (`solve_modp_linear`):** 64-bit bit-packed XOR Gauss–Jordan RREF fast path for $p = 2$ and overflow-free modular RREF for any prime $2 < p < 2^{30}$, tracking exact row combinations $T$ to emit self-verified $\mathbb{F}_p$ Nullstellensatz refutations ($y^\top A \equiv 0,\; y^\top b \equiv 1 \pmod p$), exact unit deductions, exact binary 2-variable parity locks ($x_j + x_k \equiv r \pmod 2$), and elimination-order projected congruences.
+   - **Coupled `LP` $\bowtie$ `Mod-p` & `SOS_2` $\bowtie$ `Mod-p` Zero-Trust Refutation (`certify_hybrid_lp_modp_infeasibility`, `certify_hybrid_sos_modp_infeasibility`):** Eliminates the parity/XOR blind spot of pure LP and pure Sum-of-Squares without external Python dependencies (pure stdlib + `libfacetex.dll`!). Automatically projects out auxiliary/edge variables in C11, certifies implied integer equalities via exact rational LP dual pinching (with Chvátal–Gomory integer rounding) or exact zero-sqrt Putinar SOS Gram $LDL^\top$, feeds binary parity locks bidirectionally back into LP facial reduction, and exports SHA-256 `FacetEx-Hybrid-ModP-Cert-v1` certificates independently verified by `facetex-verify`.
+   - **Verified Showcase (`bench/test_hybrid_modp_v44.py`, `6/6` suites + `6/6` tamper rejections PASS):** On the 40–44-variable Möbius–Kantor $\mathrm{PHP}_4^4 + \text{Tseitin 3-XOR}$ instance (where pure LP, pure $\mathrm{SOS}_2$, and pure $\mathbb{F}_2$ are each individually feasible/blind!), coupled `LP` $\bowtie$ `Mod-2` certifies infeasibility with **zero hints in `16.3 ms`** and coupled `SOS_2` $\bowtie$ `Mod-2` certifies with **zero hints in `45.1 ms`**.
+10. **Specialized Exact Engines & LGPLv3 Packaging:** Extreme $10^{16}$–$10^{200}$ Multi-Scale LP (`src/fx_lp.c`), Exact $P$-Matrix LCP (`src/fx_plcp.c`), Exact $\Delta$-Modular ILP (`src/fx_ilp.c`), and dynamically linked GNU GMP (`libgmp-10.dll` / `libgmp.so.10`) with cross-platform CI (including a dedicated `lean-kernel-verify` Linux CI job).
 
 ---
 
@@ -260,6 +264,16 @@ sos = fx.certify_sos_polynomial(
 iv = fx.certify_interval_spectral_ub(M_lo, M_hi, theta=1, cert_path="slab_lmi.fxcert.json")
 poly = fx.certify_polytope_psd_exclusion(S_lo_verts, S_hi_verts, cert_path="poly_excl.fxcert.json")
 assert sos.certified_exact and iv.certified and poly.certified
+
+# 7. New in v4.4: Native C11 F_p Solver & Coupled LP / SOS |><| Mod-p Hybrid Proofs
+mp = fx.solve_modp_linear(m=3, n=2, p=2, rows=[0, 0, 1, 2], cols=[0, 1, 0, 1], vals=[1, 1, 1, 1], b=[1, 1, 1])
+assert (not mp.feasible) and mp.cert_y == [1, 1, 1]  # self-verified GF(2) refutation!
+hyb = fx.certify_hybrid_lp_modp_infeasibility(
+    n=n, lp_rows=lp_r, lp_cols=lp_c, lp_vals=lp_v, lp_b=lp_b, lb=lb, ub=ub,
+    modp_rows=mp_r, modp_cols=mp_c, modp_vals=mp_v, modp_b=mp_b, p=2,
+    cert_path="hybrid_modp.fxcert.json",
+)
+assert hyb.certified_exact and fx.verify_certificate_file("hybrid_modp.fxcert.json")[0]
 ```
 
 ## Research Foundation (Zenodo Preprints)
@@ -283,10 +297,10 @@ assert sos.certified_exact and iv.certified and poly.certified
 # Build dynamically linked LGPL-compliant libfacetex.dll (0 warnings)
 C:\msys64\mingw64\bin\gcc.exe -shared -O3 -std=c11 -Wall -Wextra -static-libgcc `
   -I include -I src -o libfacetex.dll `
-  src/fx_core.c src/fx_plcp.c src/fx_lp.c src/fx_sparse.c src/fx_bounded.c src/fx_ilp.c src/fx_qp.c src/fx_socp.c src/fx_sdp.c `
+  src/fx_core.c src/fx_plcp.c src/fx_lp.c src/fx_sparse.c src/fx_bounded.c src/fx_ilp.c src/fx_qp.c src/fx_socp.c src/fx_sdp.c src/fx_modp.c `
   -lgmp -lm
 
-# Run complete v2.0 + v3.0 + v3.1 + v4.0 + v4.2 zero-trust verification suites
+# Run complete v2.0 + v3.0 + v3.1 + v4.0 + v4.2 + v4.4 zero-trust verification suites
 .\.venv\Scripts\python.exe bench\fuzz_and_verify_v2.py
 .\.venv\Scripts\python.exe bench\fuzz_qp_v3.py
 .\.venv\Scripts\python.exe bench\test_robust_bestk_v3.py
@@ -294,6 +308,7 @@ C:\msys64\mingw64\bin\gcc.exe -shared -O3 -std=c11 -Wall -Wextra -static-libgcc 
 .\.venv\Scripts\python.exe bench\test_socp_v31_realram.py
 .\.venv\Scripts\python.exe bench\test_sdp_v4_exact.py
 .\.venv\Scripts\python.exe bench\test_sdp_v42_interval_gmp.py
+.\.venv\Scripts\python.exe bench\test_hybrid_modp_v44.py
 .\.venv\Scripts\python.exe bench\certify_science_bounds.py
 
 # Export/verify any .fxcert.json in Lean 4's kernel + leanchecker (all 7/7 formats!)

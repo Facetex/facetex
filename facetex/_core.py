@@ -146,6 +146,19 @@ class SdpPolytopeStats(ctypes.Structure):
     ]
 
 
+class ModPStats(ctypes.Structure):
+    _fields_ = [
+        ("status", ctypes.c_int),
+        ("is_infeasible", ctypes.c_int),
+        ("rank", ctypes.c_int),
+        ("used_bitpack", ctypes.c_int),
+        ("n_units", ctypes.c_int),
+        ("n_pairs", ctypes.c_int),
+        ("n_projected", ctypes.c_int),
+        ("elapsed_ms", ctypes.c_double),
+    ]
+
+
 _lib.fx_free_str.argtypes = [ctypes.c_void_p]
 _lib.fx_free_str.restype = None
 _lib.fx_free_str_array.argtypes = [ctypes.POINTER(ctypes.c_void_p), ctypes.c_int]
@@ -336,6 +349,33 @@ _lib.fx_sdp_certify_polytope_excl_str.argtypes = [
     ctypes.POINTER(SdpPolytopeStats),
 ]
 _lib.fx_sdp_certify_polytope_excl_str.restype = ctypes.c_int
+
+_lib.fx_modp_rref_and_cert.argtypes = [
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int64,
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int64),
+    ctypes.POINTER(ctypes.c_int64),
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_int64),
+    ctypes.POINTER(ctypes.c_int64),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int64),
+    ctypes.POINTER(ctypes.c_int64),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int64),
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_int64),
+    ctypes.POINTER(ctypes.c_int64),
+    ctypes.POINTER(ctypes.c_int64),
+    ctypes.POINTER(ModPStats),
+]
+_lib.fx_modp_rref_and_cert.restype = ctypes.c_int
 
 
 def to_c_qstr(val):

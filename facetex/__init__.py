@@ -87,6 +87,9 @@ from .verify import (
     compute_polytope_psd_problem_sha256,
     build_polytope_psd_certificate_dict,
     verify_polytope_psd_certificate_dict,
+    compute_hybrid_modp_problem_sha256,
+    build_hybrid_modp_certificate_dict,
+    verify_hybrid_modp_certificate_dict,
 )
 from .socp import (
     SocpResult,
@@ -154,8 +157,15 @@ from .lean_bridge import (
     verify_fxcert_dict_in_lean,
     verify_fxcert_in_lean,
 )
+from .hybrid_modp import (
+    ModPResult,
+    HybridModPCertResult,
+    solve_modp_linear,
+    certify_hybrid_lp_modp_infeasibility,
+    certify_hybrid_sos_modp_infeasibility,
+)
 
-__version__ = "4.3.0"
+__version__ = "4.4.0"
 
 
 @dataclass

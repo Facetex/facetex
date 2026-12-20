@@ -127,6 +127,8 @@ def verify_certificate_dict(cert: dict) -> tuple:
         return verify_interval_sdp_certificate_dict(cert)
     if fmt == "FacetEx-PolytopePSD-Cert-v1":
         return verify_polytope_psd_certificate_dict(cert)
+    if fmt == "FacetEx-Hybrid-ModP-Cert-v1":
+        return verify_hybrid_modp_certificate_dict(cert)
     if fmt != "FacetEx-Cert-v1":
         return False, f"Unknown certificate format: {fmt}"
 
@@ -1551,6 +1553,608 @@ def verify_polytope_psd_certificate_dict(cert: dict) -> tuple:
         f"VERIFIED POLYTOPE PSD EXCLUSION (d={d}, verts={V}, type={wtype}, "
         f"max_ub={_q_approx_str(max_q)}, sha256={expected_sha[:12]})",
     )
+
+
+def _is_prime_int(p: int) -> bool:
+    if p < 2:
+        return False
+    if p in (2, 3):
+        return True
+    if p % 2 == 0 or p % 3 == 0:
+        return False
+    d = 5
+    while d * d <= p:
+        if p % d == 0 or p % (d + 2) == 0:
+            return False
+        d += 6
+    return True
+
+
+def _serialize_poly_q(poly: dict) -> list:
+    return [[list(mon), _q_to_str(val)] for mon, val in sorted(poly.items()) if val != 0]
+
+
+def _deserialize_poly_q(terms: list, n: int) -> dict:
+    out = {}
+    for mon_list, val_str in terms:
+        if len(mon_list) != n:
+            raise ValueError(f"Monomial length {len(mon_list)} != n={n}")
+        mt = tuple(int(e) for e in mon_list)
+        if any(e < 0 for e in mt):
+            raise ValueError("Negative exponent in polynomial")
+        fv = _str_to_q(val_str)
+        if fv != 0:
+            out[mt] = out.get(mt, Fraction(0)) + fv
+            if out[mt] == 0:
+                del out[mt]
+    return out
+
+
+def _poly_add_q(a: dict, b: dict, scale: Fraction = Fraction(1)) -> dict:
+    out = dict(a)
+    for m, v in b.items():
+        nv = out.get(m, Fraction(0)) + scale * v
+        if nv == 0:
+            out.pop(m, None)
+        else:
+            out[m] = nv
+    return out
+
+
+def _poly_mul_q(a: dict, b: dict) -> dict:
+    out = {}
+    for ma, va in a.items():
+        if va == 0:
+            continue
+        for mb, vb in b.items():
+            if vb == 0:
+                continue
+            mc = tuple(x + y for x, y in zip(ma, mb))
+            nv = out.get(mc, Fraction(0)) + va * vb
+            if nv == 0:
+                out.pop(mc, None)
+            else:
+                out[mc] = nv
+    return out
+
+
+def compute_hybrid_modp_problem_sha256(problem_dict: dict) -> str:
+    """Deterministic SHA-256 fingerprint of a Hybrid LP/SOS |><| Mod-p problem."""
+    payload = {
+        "mode": problem_dict["mode"],
+        "modulus": problem_dict["modulus"],
+        "n": problem_dict["n"],
+        "binary_vars": problem_dict["binary_vars"],
+        "modp": problem_dict["modp"],
+    }
+    if "lp" in problem_dict:
+        payload["lp"] = problem_dict["lp"]
+    if "sos" in problem_dict:
+        payload["sos"] = problem_dict["sos"]
+    canonical = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def _serialize_sos_bound_block(blk: dict) -> dict:
+    ldl_obj = blk["Q_ldl"]
+    if not isinstance(ldl_obj, dict):
+        ldl_obj = {
+            "perm": list(ldl_obj.perm),
+            "L": ldl_obj.L,
+            "D": ldl_obj.D,
+            "rank": int(ldl_obj.rank),
+        }
+    return {
+        "sense": int(blk["sense"]),
+        "gamma": _q_to_str(blk["gamma"]),
+        "basis_monomials": [list(m) for m in blk["basis_monomials"]],
+        "Q_upper": _pack_upper_q_str(blk["Q_mat"]),
+        "Q_ldl": _serialize_ldl_compact(ldl_obj),
+        "bool_mu": {str(int(k)): _q_to_str(v) for k, v in sorted(blk["bool_mu"].items()) if v != 0},
+        "eq_multipliers": [_serialize_poly_q(p) for p in blk["eq_multipliers"]],
+        "ineq_multipliers": [_q_to_str(v) for v in blk["ineq_multipliers"]],
+    }
+
+
+def build_hybrid_modp_certificate_dict(
+    mode: str,
+    modulus: int,
+    n: int,
+    binary_vars: list,
+    modp_problem: dict,
+    steps: list,
+    termination: str,
+    final_witness: dict,
+    lp_problem: dict = None,
+    sos_problem: dict = None,
+    model_name: str = "unnamed_hybrid_modp",
+) -> dict:
+    """Build a self-contained `FacetEx-Hybrid-ModP-Cert-v1` zero-trust certificate."""
+    p = int(modulus)
+    prob = {
+        "name": model_name,
+        "mode": mode,
+        "modulus": p,
+        "n": int(n),
+        "binary_vars": [int(j) for j in binary_vars],
+        "modp": {
+            "m": int(modp_problem["m"]),
+            "n": int(modp_problem["n"]),
+            "rows": [int(r) for r in modp_problem["rows"]],
+            "cols": [int(c) for c in modp_problem["cols"]],
+            "vals": [int(v) % p for v in modp_problem["vals"]],
+            "b": [int(v) % p for v in modp_problem["b"]],
+        },
+    }
+    if mode == "LP_MODP":
+        prob["lp"] = {
+            "m": int(lp_problem["m"]),
+            "n": int(lp_problem["n"]),
+            "rows": [int(r) for r in lp_problem["rows"]],
+            "cols": [int(c) for c in lp_problem["cols"]],
+            "vals": [_q_to_str(v) for v in lp_problem["vals"]],
+            "b": [_q_to_str(v) for v in lp_problem["b"]],
+            "lb": [_q_to_str(v) for v in lp_problem["lb"]],
+            "ub": [_q_to_str(v) for v in lp_problem["ub"]],
+        }
+        status = "CERTIFIED_INFEASIBLE_HYBRID_LP_MODP"
+    elif mode == "SOS_MODP":
+        prob["sos"] = {
+            "var_names": list(sos_problem["var_names"]),
+            "degree": int(sos_problem["degree"]),
+            "poly_eqs": [_serialize_poly_q(h) for h in sos_problem["poly_eqs"]],
+            "poly_ineqs": [_serialize_poly_q(g) for g in sos_problem["poly_ineqs"]],
+        }
+        status = "CERTIFIED_INFEASIBLE_HYBRID_SOS_MODP"
+    else:
+        raise ValueError(f"Unsupported hybrid mode: {mode}")
+
+    ser_steps = []
+    for st in steps:
+        kind = st["kind"]
+        if kind == "lp_row_modp":
+            ser_steps.append({
+                "kind": kind,
+                "u_lp": [_q_to_str(v) for v in st["u_lp"]],
+                "c_int": [int(v) for v in st["c_int"]],
+                "gamma_int": int(st["gamma_int"]),
+            })
+        elif kind == "lp_dual_pinch":
+            ser_steps.append({
+                "kind": kind,
+                "c_int": [int(v) for v in st["c_int"]],
+                "gamma_int": int(st["gamma_int"]),
+                "y_lo": [_q_to_str(v) for v in st["y_lo"]],
+                "y_hi": [_q_to_str(v) for v in st["y_hi"]],
+            })
+        elif kind == "modp_unit_to_lp":
+            ser_steps.append({
+                "kind": kind,
+                "col": int(st["col"]),
+                "val": int(st["val"]),
+                "y_modp": [int(v) % p for v in st["y_modp"]],
+            })
+        elif kind == "mod2_pair_to_lp":
+            ser_steps.append({
+                "kind": kind,
+                "col1": int(st["col1"]),
+                "col2": int(st["col2"]),
+                "rhs": int(st["rhs"]),
+                "y_modp": [int(v) % p for v in st["y_modp"]],
+            })
+        elif kind == "sos_pinch":
+            ser_steps.append({
+                "kind": kind,
+                "c_int": [int(v) for v in st["c_int"]],
+                "gamma_int": int(st["gamma_int"]),
+                "lower_sos": _serialize_sos_bound_block(st["lower_sos"]),
+                "upper_sos": _serialize_sos_bound_block(st["upper_sos"]),
+            })
+        else:
+            raise ValueError(f"Unknown hybrid step kind: {kind}")
+
+    ser_final = {}
+    if termination == "modp_refutation":
+        ser_final["y_refute"] = [int(v) % p for v in final_witness["y_refute"]]
+    elif termination == "lp_farkas":
+        ser_final["y_farkas"] = [_q_to_str(v) for v in final_witness["y_farkas"]]
+    elif termination == "lp_integer_gap":
+        ser_final["c_int"] = [int(v) for v in final_witness["c_int"]]
+        ser_final["y_lo"] = [_q_to_str(v) for v in final_witness["y_lo"]]
+        ser_final["y_hi"] = [_q_to_str(v) for v in final_witness["y_hi"]]
+    elif termination == "binary_residue_contradiction":
+        ser_final["col"] = int(final_witness["col"])
+        ser_final["residue"] = int(final_witness["residue"])
+        ser_final["y_modp"] = [int(v) % p for v in final_witness["y_modp"]]
+    else:
+        raise ValueError(f"Unknown hybrid termination: {termination}")
+
+    return {
+        "format": "FacetEx-Hybrid-ModP-Cert-v1",
+        "status": status,
+        "problem_sha256": compute_hybrid_modp_problem_sha256(prob),
+        "problem": prob,
+        "witness": {
+            "steps": ser_steps,
+            "termination": termination,
+            "final": ser_final,
+        },
+    }
+
+
+def _check_modp_comb(A_mp: list, b_mp: list, y: list, target_a: list, target_b: int, p: int) -> tuple:
+    m = len(b_mp)
+    n = len(target_a)
+    if len(y) != m:
+        return False, f"Mod-p multiplier length {len(y)} != {m}"
+    acc_a = [0] * n
+    acc_b = 0
+    for i in range(m):
+        yi = int(y[i]) % p
+        if yi == 0:
+            continue
+        acc_b = (acc_b + yi * b_mp[i]) % p
+        row = A_mp[i]
+        for j in range(n):
+            if row[j]:
+                acc_a[j] = (acc_a[j] + yi * row[j]) % p
+    for j in range(n):
+        if acc_a[j] != (target_a[j] % p):
+            return False, f"Mod-p linear combination mismatch at col {j}: {acc_a[j]} != {target_a[j] % p}"
+    if acc_b != (target_b % p):
+        return False, f"Mod-p RHS mismatch: {acc_b} != {target_b % p}"
+    return True, "OK"
+
+
+def _lp_dual_lower_bound_verify(lp_A: list, lp_b: list, lb: list, ub: list, c_q: list, y_q: list):
+    m = len(lp_b)
+    n = len(c_q)
+    if len(y_q) != m:
+        return None, f"LP dual vector length {len(y_q)} != {m}"
+    aty = [Fraction(0)] * n
+    for i in range(m):
+        yi = y_q[i]
+        if yi == 0:
+            continue
+        for j, aij in lp_A[i].items():
+            aty[j] += aij * yi
+    dobj = sum((lp_b[i] * y_q[i] for i in range(m) if lp_b[i] != 0 and y_q[i] != 0), Fraction(0))
+    for j in range(n):
+        sj = c_q[j] - aty[j]
+        if sj > 0:
+            if lb[j] is None:
+                return None, f"LP dual infeasible (s[{j}] > 0 with lb=-inf)"
+            dobj += sj * lb[j]
+        elif sj < 0:
+            if ub[j] is None:
+                return None, f"LP dual infeasible (s[{j}] < 0 with ub=+inf)"
+            dobj += sj * ub[j]
+    return dobj, "OK"
+
+
+def _verify_sos_bound_block(blk: dict, n: int, bin_set: set, eqs_q: list, ineqs_q: list, c_int: list, expected_sense: int):
+    sense = int(blk["sense"])
+    if sense != expected_sense:
+        return None, f"SOS block sense mismatch: {sense} != {expected_sense}"
+    gamma = _str_to_q(blk["gamma"])
+    basis = [tuple(int(e) for e in m) for m in blk["basis_monomials"]]
+    N = len(basis)
+    if N == 0:
+        return None, "Empty SOS basis"
+    try:
+        Q_mat = _unpack_upper_str_q(blk["Q_upper"], N)
+    except Exception as exc:
+        return None, f"Invalid SOS Q_upper: {exc}"
+    ok_q, msg_q = _check_ldl_psd_exact(Q_mat, blk["Q_ldl"], "Hybrid SOS Gram Q")
+    if not ok_q:
+        return None, msg_q
+
+    # Expand v(x)^T Q v(x) identically in exact Fraction arithmetic
+    rhs_poly = {}
+    for i in range(N):
+        for j in range(i, N):
+            qij = Q_mat[i][j]
+            if qij == 0:
+                continue
+            mult = qij if i == j else Fraction(2) * qij
+            pm = tuple(a + b for a, b in zip(basis[i], basis[j]))
+            nv = rhs_poly.get(pm, Fraction(0)) + mult
+            if nv == 0:
+                rhs_poly.pop(pm, None)
+            else:
+                rhs_poly[pm] = nv
+
+    # Add sum_{j in bin} mu_j * (x_j^2 - x_j)
+    for k_str, v_str in blk.get("bool_mu", {}).items():
+        j = int(k_str)
+        if j not in bin_set:
+            return None, f"bool_mu references non-binary variable {j}"
+        mv = _str_to_q(v_str)
+        if mv != 0:
+            m2 = tuple(2 if t == j else 0 for t in range(n))
+            m1 = tuple(1 if t == j else 0 for t in range(n))
+            rhs_poly = _poly_add_q(rhs_poly, {m2: Fraction(1), m1: Fraction(-1)}, mv)
+
+    # Add sum_k lam_k(x) * h_k(x)
+    eq_mults = blk.get("eq_multipliers", [])
+    if len(eq_mults) != len(eqs_q):
+        return None, "eq_multipliers count mismatch"
+    for k, lm_terms in enumerate(eq_mults):
+        lm = _deserialize_poly_q(lm_terms, n)
+        if lm:
+            rhs_poly = _poly_add_q(rhs_poly, _poly_mul_q(lm, eqs_q[k]), Fraction(1))
+
+    # Add sum_l tau_l * g_l(x) with tau_l >= 0
+    ineq_mults = [_str_to_q(v) for v in blk.get("ineq_multipliers", [])]
+    if len(ineq_mults) != len(ineqs_q):
+        return None, "ineq_multipliers count mismatch"
+    for l, tv in enumerate(ineq_mults):
+        if tv < 0:
+            return None, f"Negative SOS inequality multiplier tau[{l}] = {tv}"
+        if tv != 0:
+            rhs_poly = _poly_add_q(rhs_poly, ineqs_q[l], tv)
+
+    # Build exact target polynomial: sense * (c^T x - gamma)
+    zero_mon = (0,) * n
+    target_poly = {}
+    c0 = -Fraction(sense) * gamma
+    if c0 != 0:
+        target_poly[zero_mon] = c0
+    for j, cj in enumerate(c_int):
+        if cj != 0:
+            mj = tuple(1 if t == j else 0 for t in range(n))
+            target_poly[mj] = Fraction(sense * cj)
+
+    if rhs_poly != target_poly:
+        return None, "SOS polynomial identity mismatch in exact Q[x]"
+    return gamma, "OK"
+
+
+def verify_hybrid_modp_certificate_dict(cert: dict) -> tuple:
+    """
+    Zero-trust independent verifier for `FacetEx-Hybrid-ModP-Cert-v1` (ZERO floats, ZERO C/DLL/solver!).
+    Checks SHA-256 fingerprint, every LP/SOS-to-Mod-p and Mod-p-to-LP step in exact Fraction / F_p
+    arithmetic, and the final exact contradiction (F_p refutation, LP Farkas, integer gap, or binary residue).
+    """
+    if cert.get("format") != "FacetEx-Hybrid-ModP-Cert-v1":
+        return False, f"Unknown Hybrid ModP certificate format: {cert.get('format')}"
+    prob = cert["problem"]
+    expected_sha = compute_hybrid_modp_problem_sha256(prob)
+    if cert.get("problem_sha256") != expected_sha:
+        return False, "SHA-256 integrity mismatch (Hybrid ModP problem payload altered)"
+
+    mode = prob.get("mode")
+    p = int(prob["modulus"])
+    n = int(prob["n"])
+    if not _is_prime_int(p):
+        return False, f"Modulus p={p} is not prime"
+    if n < 0:
+        return False, f"Invalid variable count n={n}"
+    bin_list = [int(j) for j in prob["binary_vars"]]
+    if any(j < 0 or j >= n for j in bin_list):
+        return False, "binary_vars index out of range"
+    bin_set = set(bin_list)
+
+    mp = prob["modp"]
+    m_mp = int(mp["m"])
+    if int(mp["n"]) != n or len(mp["b"]) != m_mp:
+        return False, "Invalid modp problem dimensions"
+    cur_mp_A = [[0] * n for _ in range(m_mp)]
+    for r, c, v in zip(mp["rows"], mp["cols"], mp["vals"]):
+        ri, ci = int(r), int(c)
+        if ri < 0 or ri >= m_mp or ci < 0 or ci >= n:
+            return False, "Mod-p COO index out of range"
+        cur_mp_A[ri][ci] = (cur_mp_A[ri][ci] + int(v)) % p
+    cur_mp_b = [int(v) % p for v in mp["b"]]
+
+    w = cert["witness"]
+    steps = w.get("steps", [])
+    term = w.get("termination")
+    fin = w.get("final", {})
+
+    if mode == "LP_MODP":
+        if cert.get("status") != "CERTIFIED_INFEASIBLE_HYBRID_LP_MODP":
+            return False, f"Unexpected LP_MODP status: {cert.get('status')}"
+        lp = prob["lp"]
+        m_lp = int(lp["m"])
+        if int(lp["n"]) != n or len(lp["b"]) != m_lp or len(lp["lb"]) != n or len(lp["ub"]) != n:
+            return False, "Invalid LP problem dimensions"
+        cur_lp_A = [{} for _ in range(m_lp)]
+        for r, c, v_s in zip(lp["rows"], lp["cols"], lp["vals"]):
+            ri, ci = int(r), int(c)
+            if ri < 0 or ri >= m_lp or ci < 0 or ci >= n:
+                return False, "LP COO index out of range"
+            fv = _str_to_q(v_s)
+            if fv != 0:
+                cur_lp_A[ri][ci] = cur_lp_A[ri].get(ci, Fraction(0)) + fv
+        cur_lp_b = [_str_to_q(v) for v in lp["b"]]
+        lb = [_str_to_q(v) for v in lp["lb"]]
+        ub = [_str_to_q(v) for v in lp["ub"]]
+        for j in bin_set:
+            if lb[j] is None or lb[j] < Fraction(0):
+                lb[j] = Fraction(0)
+            if ub[j] is None or ub[j] > Fraction(1):
+                ub[j] = Fraction(1)
+
+        for idx, st in enumerate(steps):
+            kind = st.get("kind")
+            if kind == "lp_row_modp":
+                u = [_str_to_q(v) for v in st["u_lp"]]
+                if len(u) != len(cur_lp_b):
+                    return False, f"Step {idx}: u_lp length mismatch"
+                c_q = [Fraction(0)] * n
+                g_q = Fraction(0)
+                for i, ui in enumerate(u):
+                    if ui == 0:
+                        continue
+                    g_q += ui * cur_lp_b[i]
+                    for j, aij in cur_lp_A[i].items():
+                        c_q[j] += ui * aij
+                if any(v.denominator != 1 for v in c_q) or g_q.denominator != 1:
+                    return False, f"Step {idx}: lp_row_modp produced non-integer row"
+                c_int = [int(v.numerator) for v in c_q]
+                g_int = int(g_q.numerator)
+                if c_int != [int(v) for v in st["c_int"]] or g_int != int(st["gamma_int"]):
+                    return False, f"Step {idx}: lp_row_modp claimed vector mismatch"
+                cur_mp_A.append([v % p for v in c_int])
+                cur_mp_b.append(g_int % p)
+
+            elif kind == "lp_dual_pinch":
+                c_int = [int(v) for v in st["c_int"]]
+                g_int = int(st["gamma_int"])
+                if len(c_int) != n:
+                    return False, f"Step {idx}: c_int length mismatch"
+                c_q = [Fraction(v) for v in c_int]
+                neg_c_q = [-v for v in c_q]
+                y_lo = [_str_to_q(v) for v in st["y_lo"]]
+                y_hi = [_str_to_q(v) for v in st["y_hi"]]
+                d_lo, m_lo = _lp_dual_lower_bound_verify(cur_lp_A, cur_lp_b, lb, ub, c_q, y_lo)
+                if d_lo is None:
+                    return False, f"Step {idx} (lower pinch): {m_lo}"
+                d_hi, m_hi = _lp_dual_lower_bound_verify(cur_lp_A, cur_lp_b, lb, ub, neg_c_q, y_hi)
+                if d_hi is None:
+                    return False, f"Step {idx} (upper pinch): {m_hi}"
+                if not (d_lo > Fraction(g_int - 1) and (-d_hi) < Fraction(g_int + 1)):
+                    return False, f"Step {idx}: LP dual pinch [{d_lo}, {-d_hi}] does not uniquely pin integer {g_int}"
+                cur_lp_A.append({j: Fraction(v) for j, v in enumerate(c_int) if v != 0})
+                cur_lp_b.append(Fraction(g_int))
+                cur_mp_A.append([v % p for v in c_int])
+                cur_mp_b.append(g_int % p)
+
+            elif kind == "modp_unit_to_lp":
+                col = int(st["col"])
+                val = int(st["val"])
+                if col not in bin_set or val not in (0, 1):
+                    return False, f"Step {idx}: invalid binary unit deduction col={col}, val={val}"
+                tgt = [1 if j == col else 0 for j in range(n)]
+                ok_c, msg_c = _check_modp_comb(cur_mp_A, cur_mp_b, st["y_modp"], tgt, val, p)
+                if not ok_c:
+                    return False, f"Step {idx} (modp_unit_to_lp): {msg_c}"
+                cur_lp_A.append({col: Fraction(1)})
+                cur_lp_b.append(Fraction(val))
+
+            elif kind == "mod2_pair_to_lp":
+                if p != 2:
+                    return False, f"Step {idx}: mod2_pair_to_lp only valid for p=2"
+                c1, c2, rhs = int(st["col1"]), int(st["col2"]), int(st["rhs"])
+                if c1 not in bin_set or c2 not in bin_set or c1 == c2 or rhs not in (0, 1):
+                    return False, f"Step {idx}: invalid binary pair lock ({c1}, {c2}, {rhs})"
+                tgt = [1 if j in (c1, c2) else 0 for j in range(n)]
+                ok_c, msg_c = _check_modp_comb(cur_mp_A, cur_mp_b, st["y_modp"], tgt, rhs, 2)
+                if not ok_c:
+                    return False, f"Step {idx} (mod2_pair_to_lp): {msg_c}"
+                if rhs == 0:
+                    cur_lp_A.append({c1: Fraction(1), c2: Fraction(-1)})
+                    cur_lp_b.append(Fraction(0))
+                else:
+                    cur_lp_A.append({c1: Fraction(1), c2: Fraction(1)})
+                    cur_lp_b.append(Fraction(1))
+            else:
+                return False, f"Step {idx}: unknown LP_MODP step kind {kind}"
+
+        if term == "modp_refutation":
+            ok_r, msg_r = _check_modp_comb(cur_mp_A, cur_mp_b, fin["y_refute"], [0] * n, 1, p)
+            if not ok_r:
+                return False, f"Final mod-p refutation failed: {msg_r}"
+        elif term == "lp_farkas":
+            yf = [_str_to_q(v) for v in fin["y_farkas"]]
+            if len(yf) != len(cur_lp_b):
+                return False, "Final LP Farkas ray length mismatch"
+            if all(v == 0 for v in yf):
+                if not any(lb[j] is not None and ub[j] is not None and lb[j] > ub[j] for j in range(n)):
+                    return False, "Zero Farkas ray without contradictory bounds"
+            else:
+                aty = [Fraction(0)] * n
+                for i, yi in enumerate(yf):
+                    if yi != 0:
+                        for j, aij in cur_lp_A[i].items():
+                            aty[j] += aij * yi
+                bnd = Fraction(0)
+                for j in range(n):
+                    zj = aty[j]
+                    if zj > 0:
+                        if ub[j] is None:
+                            return False, f"Farkas condition failed (ub=+inf) at col {j}"
+                        bnd += zj * ub[j]
+                    elif zj < 0:
+                        if lb[j] is None:
+                            return False, f"Farkas condition failed (lb=-inf) at col {j}"
+                        bnd += zj * lb[j]
+                by = sum((cur_lp_b[i] * yf[i] for i in range(len(cur_lp_b)) if cur_lp_b[i] != 0 and yf[i] != 0), Fraction(0))
+                if by <= bnd:
+                    return False, f"Final LP Farkas gap not positive: {by} <= {bnd}"
+        elif term == "lp_integer_gap":
+            c_int = [int(v) for v in fin["c_int"]]
+            c_q = [Fraction(v) for v in c_int]
+            neg_c_q = [-v for v in c_q]
+            d_lo, m_lo = _lp_dual_lower_bound_verify(cur_lp_A, cur_lp_b, lb, ub, c_q, [_str_to_q(v) for v in fin["y_lo"]])
+            d_hi, m_hi = _lp_dual_lower_bound_verify(cur_lp_A, cur_lp_b, lb, ub, neg_c_q, [_str_to_q(v) for v in fin["y_hi"]])
+            if d_lo is None or d_hi is None:
+                return False, f"Final lp_integer_gap dual invalid: {m_lo} / {m_hi}"
+            g_lo = (d_lo.numerator // d_lo.denominator) + (0 if d_lo.denominator == 1 else 1)
+            neg_d_hi = -d_hi
+            g_hi = neg_d_hi.numerator // neg_d_hi.denominator
+            if g_lo <= g_hi:
+                return False, f"Final lp_integer_gap invalid: integer exists in [{g_lo}, {g_hi}]"
+        elif term == "binary_residue_contradiction":
+            col = int(fin["col"])
+            res = int(fin["residue"])
+            if p < 3 or col not in bin_set or res < 2 or res >= p:
+                return False, "Invalid binary_residue_contradiction parameters"
+            tgt = [1 if j == col else 0 for j in range(n)]
+            ok_c, msg_c = _check_modp_comb(cur_mp_A, cur_mp_b, fin["y_modp"], tgt, res, p)
+            if not ok_c:
+                return False, f"Final binary residue check failed: {msg_c}"
+        else:
+            return False, f"Unknown LP_MODP termination: {term}"
+
+        return (
+            True,
+            f"VERIFIED HYBRID LP|><|MOD-{p} INFEASIBLE (n={n}, steps={len(steps)}, term={term}, sha256={expected_sha[:12]})",
+        )
+
+    if mode == "SOS_MODP":
+        if cert.get("status") != "CERTIFIED_INFEASIBLE_HYBRID_SOS_MODP":
+            return False, f"Unexpected SOS_MODP status: {cert.get('status')}"
+        sos = prob["sos"]
+        if len(sos["var_names"]) != n:
+            return False, "SOS var_names length mismatch"
+        try:
+            eqs_q = [_deserialize_poly_q(t, n) for t in sos["poly_eqs"]]
+            ineqs_q = [_deserialize_poly_q(t, n) for t in sos["poly_ineqs"]]
+        except Exception as exc:
+            return False, f"Invalid SOS problem polynomials: {exc}"
+
+        for idx, st in enumerate(steps):
+            if st.get("kind") != "sos_pinch":
+                return False, f"Step {idx}: unknown SOS_MODP step kind {st.get('kind')}"
+            c_int = [int(v) for v in st["c_int"]]
+            g_int = int(st["gamma_int"])
+            if len(c_int) != n:
+                return False, f"Step {idx}: c_int length mismatch"
+            g_lo, m_lo = _verify_sos_bound_block(st["lower_sos"], n, bin_set, eqs_q, ineqs_q, c_int, +1)
+            if g_lo is None:
+                return False, f"Step {idx} (lower SOS): {m_lo}"
+            g_hi, m_hi = _verify_sos_bound_block(st["upper_sos"], n, bin_set, eqs_q, ineqs_q, c_int, -1)
+            if g_hi is None:
+                return False, f"Step {idx} (upper SOS): {m_hi}"
+            if not (g_lo > Fraction(g_int - 1) and g_hi < Fraction(g_int + 1)):
+                return False, f"Step {idx}: SOS bounds [{g_lo}, {g_hi}] do not uniquely pin integer {g_int}"
+            cur_mp_A.append([v % p for v in c_int])
+            cur_mp_b.append(g_int % p)
+
+        if term != "modp_refutation":
+            return False, f"Unsupported SOS_MODP termination: {term}"
+        ok_r, msg_r = _check_modp_comb(cur_mp_A, cur_mp_b, fin["y_refute"], [0] * n, 1, p)
+        if not ok_r:
+            return False, f"Final mod-p refutation failed: {msg_r}"
+
+        return (
+            True,
+            f"VERIFIED HYBRID SOS|><|MOD-{p} INFEASIBLE (n={n}, deg={sos['degree']}, steps={len(steps)}, sha256={expected_sha[:12]})",
+        )
+
+    return False, f"Unknown Hybrid ModP mode: {mode}"
 
 
 def verify_certificate_file(path: str) -> tuple:

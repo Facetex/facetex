@@ -385,6 +385,45 @@ FX_API int fx_sdp_certify_polytope_excl_str(
     char **max_hi_str_out,          /* length n_polytopes: exact rational upper bound (or NULL) */
     fx_sdp_polytope_stats_t *stats);
 
+/* ============================================================================
+ * ENGINE 7 (v4.4): Native C11 Exact Finite-Field (F_p) Elimination,
+ *                  Nullstellensatz Refutation & Binary Parity-Lock Engine
+ *                  (Powers Coupled LP / SOS |><| Mod-p Hybrid Proof Engine)
+ * ========================================================================== */
+typedef struct {
+    int    status;          /* FX_OK (0) on valid execution, <0 on invalid arg / alloc */
+    int    is_infeasible;   /* 1 iff A x == b (mod p) has no solution over F_p */
+    int    rank;            /* exact F_p rank of A */
+    int    used_bitpack;    /* 1 iff 64-bit bit-packed XOR fast path ran (p == 2) */
+    int    n_units;         /* count of deduced unit congruences x_j == v (mod p) */
+    int    n_pairs;         /* (p == 2) count of deduced binary parity locks x_j + x_k == r (mod 2) */
+    int    n_projected;     /* count of exported projected rows supported on [elim_prefix..n-1] */
+    double elapsed_ms;      /* total wall-clock time (ms) */
+} fx_modp_stats_t;
+
+FX_API int fx_modp_rref_and_cert(
+    int m, int n, int64_t p,
+    int nnz,
+    const int *a_row,
+    const int *a_col,
+    const int64_t *a_val,
+    const int64_t *b,
+    int elim_prefix,
+    int64_t *cert_y_out,
+    int64_t *x_part_out,
+    int *unit_col_out,
+    int64_t *unit_val_out,
+    int64_t *unit_cert_y_out,
+    int *pair_col1_out,
+    int *pair_col2_out,
+    int *pair_rhs_out,
+    int64_t *pair_cert_y_out,
+    int max_proj,
+    int64_t *proj_A_out,
+    int64_t *proj_b_out,
+    int64_t *proj_cert_y_out,
+    fx_modp_stats_t *stats);
+
 #ifdef __cplusplus
 }
 #endif
