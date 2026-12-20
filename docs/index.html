@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FacetEx v4.5 — Dual-Kernel (C11+GMP + Lean 4) Exact Rational Optimization, 0-1 Binary ILP &amp; Coupled LP/SOS &#x22C8; Mod-p Proof Engine</title>
-  <meta name="description" content="Dual-kernel (Native C11+GMP + Zero-Dependency Lean 4.37.0 &amp; leanchecker) exact rational optimization and mathematical proof certification across 9/9 Lean 4 kernel-verified certificate formats (LP, QP, SOCP, SDP, SOS, Interval-SDP, Polytope-PSD, Coupled LP/SOS |><| Mod-p, and Exact 0-1 Binary ILP Branch-and-Cut), including 90+ machine-checked Zenodo research proofs." />
+  <meta name="description" content="Dual-kernel (Native C11+GMP + Zero-Dependency Lean 4.37.0 &amp; leanchecker) exact rational optimization and mathematical proof certification across 9/9 Lean 4 kernel-verified certificate formats (LP, QP, SOCP, SDP, SOS, Interval-SDP, Polytope-PSD, Coupled LP/SOS |><| Mod-p, and Exact 0-1 Binary ILP Branch-and-Cut), powering 17 published Zenodo research papers and 220+ Lean 4 kernel proofs." />
   <style>
     :root {
       --bg: #0b0f17;
@@ -235,13 +235,16 @@
       <strong>zero-dependency Lean 4.37.0 + <code>leanchecker</code> proof kernel</strong> across all <strong>9/9</strong> zero-trust certificate formats
       (<code>LP</code>, <code>QP</code>, <code>SOCP</code>, <code>SDP</code>, <code>SOS</code>, <code>Interval-SDP</code>, <code>Polytope-PSD</code>, <strong>Coupled <code>LP/SOS &#x22C8; Mod-p</code></strong>, and new v4.5 <strong>0-1 Binary ILP Branch-and-Cut</strong>) &mdash;
       with <strong>zero Mathlib</strong>, <strong>zero <code>sorry</code></strong>, and <strong>zero <code>native_decide</code></strong>.
-      Watch Lean 4 verify our published Zenodo proofs live in your browser (including the unconditional 7-line
-      <strong>Caccetta&ndash;H&auml;ggkvist 0.3441 &lt; 0.3465</strong> theorem, Matrix Quantum Gravity 9D Yang&ndash;Mills mass gap,
-      <em>m</em>=4 Tree Amplituhedra, MAX-4-CUT, and <em>k</em>=4 Plurality is Stablest).
+      Watch Lean 4 verify our published Zenodo proofs live in your browser (spanning <strong>17 published Zenodo papers</strong>,
+      including the unconditional 7-line <strong>Caccetta&ndash;H&auml;ggkvist 0.3441 &lt; 0.3465</strong> theorem,
+      <strong>MAX-5-CUT</strong> &amp; <strong>MAX-4-CUT</strong>, <strong><em>k</em>=4 Plurality is Stablest</strong>,
+      <strong><em>m</em>=4 Tree Amplituhedra v6.0</strong> (52/52 Lean 4 proofs), <strong>Matrix Quantum Gravity</strong>,
+      the <strong>4D Causal-Set &amp; Emergent-Spacetime Trilogy</strong>, and <strong>Composite-Modulus AC<sup>0</sup>[<em>m</em>] Rigidity</strong>).
     </p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="#lean-live">Watch Lean 4 Proofs Live</a>
-      <a class="btn btn-outline" style="border-color:rgba(52,211,153,0.55);color:#6ee7b7;" href="https://github.com/Facetex/facetex/actions/runs/49613622278" target="_blank" rel="noopener">Full Lean 4 + leanchecker CI Run (#49613622278) &nearr;</a>
+      <a class="btn btn-outline" style="border-color:rgba(52,211,153,0.55);color:#6ee7b7;" href="https://github.com/Facetex/facetex/actions/runs/50650173094" target="_blank" rel="noopener">v4.5.0 CI &amp; 9/9 Lean 4 Run (#50650173094) &nearr;</a>
+      <a class="btn btn-outline" href="https://github.com/Facetex/facetex/actions/runs/49613622278" target="_blank" rel="noopener">Full 78-Cert + CHC 0.3441 Run (#49613622278) &nearr;</a>
       <a class="btn btn-outline" href="#verifier">Try Browser BigInt Verifier</a>
       <div class="install-box">
         <code id="pip-cmd">pip install facetex</code>
@@ -255,8 +258,8 @@
         <div class="kpi-lbl">Zero-dependency Lean 4 + <code>leanchecker</code> kernel proofs (<code>LP</code>, <code>QP</code>, <code>SOCP</code>, <code>SDP</code>, <code>SOS</code>, <code>Interval-SDP</code>, <code>Polytope-PSD</code>, <code>Hybrid LP/SOS &#x22C8; Mod-p</code>, <code>0-1 Binary ILP</code>)</div>
       </div>
       <div class="kpi">
-        <div class="kpi-val">90+ Proofs</div>
-        <div class="kpi-lbl">Machine-checked across 5 published Zenodo papers + full unconditional CHC <code>0.3441</code> theorem + 12 Science proofs</div>
+        <div class="kpi-val">17 Papers &middot; 220+</div>
+        <div class="kpi-lbl">Published Zenodo preprints &amp; Lean 4 kernel proofs (98+ hosted in repo CI + Amplituhedra v6.0, MAX-5-CUT &amp; 4D Causal-Set Trilogy)</div>
       </div>
       <div class="kpi">
         <div class="kpi-val">100% / 87.1%</div>
@@ -333,13 +336,30 @@
 
   <!-- BENCHMARKS -->
   <section id="benchmarks">
-    <h2>Reproducible Exact-vs-Exact Benchmarks &amp; Scientific Proofs (v4.2)</h2>
+    <h2>Reproducible Exact-vs-Exact Benchmarks &amp; Scientific Proofs (v4.5)</h2>
     <p class="sub">
       Every FacetEx result is independently checked by the zero-dependency Python <code>fractions.Fraction</code>
       verifier (<code>||Ax &minus; b||<sub>&infin;</sub> = 0</code>, exact zero-<code>sqrt</code> <em>LDL</em><sup>&top;</sup> PSD,
-      exact rational SOS polynomial identities, and exact duality gap bounds).
+      exact rational SOS polynomial identities, coupled &Fopf;<sub><em>p</em></sub> Nullstellensatz &amp; 0-1 ILP Branch-and-Cut trees)
+      and formally replayed across all 9/9 formats inside zero-dependency Lean 4.37.0 + <code>leanchecker</code>.
       All timings on single-threaded x86-64.
     </p>
+
+    <h3 style="margin:0 0 10px;font-size:1.05rem;">New in v4.4 &amp; v4.5 &mdash; Coupled <code>LP/SOS &#x22C8; Mod-p</code> &amp; Exact 0-1 Binary ILP Branch-and-Cut (<a href="https://doi.org/10.5281/zenodo.25457459" target="_blank" rel="noopener">Paper 17</a>)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Engine / Benchmark (Zero External Python Deps)</th><th>Certificate Format</th><th>Exact Result &amp; Speed / Nodes</th><th>Pure-Python Audit</th><th>Lean 4 + <code>leanchecker</code></th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>M&ouml;bius&ndash;Kantor PHP<sub>4</sub><sup>4</sup> + Tseitin 3-XOR</strong> (40v, LP blind &amp; &Fopf;<sub>2</sub> blind alone)</td><td class="num"><code>Hybrid-ModP-v1</code></td><td class="win">INFEASIBLE in 16.3 ms (0 hints)</td><td class="win">PASS + 6/6 tamper rej</td><td class="win">PASS (standard axioms)</td></tr>
+          <tr><td><strong>M&ouml;bius&ndash;Kantor Quadratic SOS<sub>2</sub> &#x22C8; Mod-2</strong> (44v, nonzero Gram <em>Q</em>)</td><td class="num"><code>Hybrid-ModP-v1</code></td><td class="win">INFEASIBLE in 45.1 ms (0 hints)</td><td class="win">PASS (zero-sqrt LDL)</td><td class="win">PASS (standard axioms)</td></tr>
+          <tr><td><strong>Knapsack-8 &amp; Odd-Cycle MIS-7</strong> (Fractional LP &rarr; Exact CG Cuts)</td><td class="num"><code>ILP-Cert-v1</code></td><td class="win">1 node / 0 branches (3 &amp; 2 CG cuts)</td><td class="win">PASS (obj = &minus;49, &minus;3)</td><td class="win">PASS (<code>BinaryILP.lean</code>)</td></tr>
+          <tr><td><strong>Parity Knapsack-10 (&Fopf;<sub>2</sub>) &amp; Mod-3 Binary Opt-6 (&Fopf;<sub>3</sub>)</strong></td><td class="num"><code>ILP-Cert-v1</code></td><td class="win">58 &amp; 8 C11 &Fopf;<sub><em>p</em></sub> parity prunes</td><td class="win">PASS + 7/7 tamper rej</td><td class="win">PASS (all 5 tree ctors)</td></tr>
+          <tr><td><strong>Mixed-Binary ILP (0-1 + Continuous <em>y</em>) &amp; LP+Parity INFEASIBLE</strong></td><td class="num"><code>ILP-Cert-v1</code></td><td class="win">1 node exact (obj = 1/2 &amp; UNSAT)</td><td class="win">PASS (7/7 suite)</td><td class="win">PASS (8/8 v4.5 Lean)</td></tr>
+        </tbody>
+      </table>
+    </div>
 
     <h3 style="margin:0 0 10px;font-size:1.05rem;">New in v4.1 &mdash; Official Maros&ndash;M&eacute;sz&aacute;ros Convex QP Leaderboard (<code>high_accuracy</code> &le; 10<sup>&minus;9</sup> &middot; <a href="https://github.com/Facetex/facetex/blob/main/bench/MAROS_MESZAROS_REPORT.md" target="_blank" rel="noopener">Full Reproducible Report</a>)</h3>
 
@@ -751,7 +771,8 @@
       <a href="https://github.com/Facetex/facetex/actions/workflows/ci-and-wheels.yml" target="_blank" rel="noopener">
         <img src="https://github.com/Facetex/facetex/actions/workflows/ci-and-wheels.yml/badge.svg" alt="FacetEx CI &amp; Lean 4 Kernel Verify" style="height:24px;vertical-align:middle;" />
       </a>
-      <a class="btn btn-primary btn-sm" href="https://github.com/Facetex/facetex/actions/runs/49613622278" target="_blank" rel="noopener">Full 78-Cert + CHC 0.3441 CI Run (#49613622278) &nearr;</a>
+      <a class="btn btn-primary btn-sm" href="https://github.com/Facetex/facetex/actions/runs/50650173094" target="_blank" rel="noopener">v4.5.0 9/9 Formats CI (#50650173094) &nearr;</a>
+      <a class="btn btn-outline btn-sm" href="https://github.com/Facetex/facetex/actions/runs/49613622278" target="_blank" rel="noopener">Full 78-Cert + CHC 0.3441 CI (#49613622278) &nearr;</a>
       <a class="btn btn-outline btn-sm" href="https://github.com/Facetex/facetex/tree/main/lean/ZenodoArchive" target="_blank" rel="noopener">Browse All 78 Zenodo .lean Files &nearr;</a>
     </div>
 
@@ -863,12 +884,36 @@
             <td><a href="https://github.com/Facetex/facetex/tree/main/lean/ZenodoArchive/QuantumGravity_25195961" target="_blank" rel="noopener">QuantumGravity_25195961</a></td>
           </tr>
           <tr>
-            <td><strong>Positive Geometry of Physical <em>m</em>=4 Tree Amplituhedra</strong></td>
-            <td class="num"><a href="https://zenodo.org/records/25242044" target="_blank" rel="noopener">v5.0 &middot; 25242044</a></td>
-            <td class="win">11 Theorems</td>
-            <td class="num">8 LP, 1 SOS, 1 IntSDP, 1 PolyPSD</td>
+            <td><strong>Positive Geometry of Physical <em>m</em>=4 Tree Amplituhedra (v6.0)</strong></td>
+            <td class="num"><a href="https://zenodo.org/records/25251312" target="_blank" rel="noopener">v6.0 &middot; 25251312</a></td>
+            <td class="win">52 / 52 (11 in repo)</td>
+            <td class="num">48 LPFast, 1 SOS, 1 IntSDP, 2 PolyPSD</td>
             <td class="win">Standard + leanchecker</td>
-            <td><a href="https://github.com/Facetex/facetex/tree/main/lean/ZenodoArchive/Amplituhedra_25242044" target="_blank" rel="noopener">Amplituhedra_25242044</a></td>
+            <td><a href="https://github.com/Facetex/facetex/tree/main/lean/ZenodoArchive/Amplituhedra_25242044" target="_blank" rel="noopener">Amplituhedra</a> / <a href="https://zenodo.org/records/25251312" target="_blank" rel="noopener">v6.0 Bundle</a></td>
+          </tr>
+          <tr>
+            <td><strong>MAX-5-CUT Simplex Conjecture (&rho; = &minus;1/4)</strong></td>
+            <td class="num"><a href="https://zenodo.org/records/25302201" target="_blank" rel="noopener">v1.0 &middot; 25302201</a></td>
+            <td class="win">36 Modules (105 fxcerts)</td>
+            <td class="num">14 LMIs (&le;480&times;480), 113 4D SOS</td>
+            <td class="win">Standard + leanchecker</td>
+            <td><a href="https://zenodo.org/records/25302201" target="_blank" rel="noopener">Zenodo Lean4 Tarball</a></td>
+          </tr>
+          <tr>
+            <td><strong>4D Causal Sets &amp; Emergent Spacetime Trilogy (Papers 14&ndash;16)</strong></td>
+            <td class="num"><a href="https://zenodo.org/records/25442090" target="_blank" rel="noopener">25425294 / 441430 / 442090</a></td>
+            <td class="win">67 Theorems (12 fxcerts)</td>
+            <td class="num">SOS &amp; SDP Coercivity + Lean</td>
+            <td class="win">Standard + leanchecker</td>
+            <td><a href="https://zenodo.org/records/25442090" target="_blank" rel="noopener">Zenodo Bundles</a></td>
+          </tr>
+          <tr>
+            <td><strong>Composite-Modulus AC<sup>0</sup>[<em>m</em>] &amp; FacetEx v4.5 Formats 8&ndash;9</strong></td>
+            <td class="num"><a href="https://zenodo.org/records/25457459" target="_blank" rel="noopener">v1.0 &middot; 25457459</a></td>
+            <td class="win">8 / 8 Kernel Proofs</td>
+            <td class="num">Hybrid LP/SOS &#x22C8; Mod-<em>p</em> &amp; 0-1 ILP</td>
+            <td class="win">Standard + leanchecker</td>
+            <td><a href="https://github.com/Facetex/facetex/blob/main/bench/test_lean_v45_hybrid_ilp.py" target="_blank" rel="noopener">test_lean_v45_hybrid_ilp.py</a></td>
           </tr>
           <tr>
             <td><strong>4-Candidate Plurality is Stablest (&rho; &isin; (0, 3/20])</strong></td>
@@ -957,10 +1002,18 @@ ms = fx.solve_socp_multiscale(A_q, b_q, c_q, cone_dims=[3, 3, 3, 3], cert_path="
 sos = fx.certify_sos_polynomial(
     {(4,): 1, (3,): -4, (2,): 6, (1,): -4, (0,): 2}, ["x"], [(0,), (1,), (2,)],
     target_lower_bound=1, cert_path="sos_proof.fxcert.json",
-)</pre>
+)
+
+# 5. New in v4.5: Exact 0-1 Binary ILP Branch-and-Cut + Lean 4 Verification (9/9 formats!)
+ilp = fx.solve_ilp_binary(
+    c=[-10, -13, -18, -31], A_ub=[[2, 3, 4, 7]], b_ub=[9],
+    use_cg_cuts=True, cert_path="knapsack_ilp.fxcert.json",
+)
+assert fx.verify_certificate_file("knapsack_ilp.fxcert.json")[0]
+assert fx.verify_fxcert_in_lean("knapsack_ilp.fxcert.json").ok</pre>
       </div>
       <div>
-        <div style="font-size:0.84rem;color:var(--muted);margin-bottom:6px;font-weight:600;">CLI (MPS, QPS, LP, CBF &amp; SDPA .dat-s + Air-Gapped Audit)</div>
+        <div style="font-size:0.84rem;color:var(--muted);margin-bottom:6px;font-weight:600;">CLI (MPS, QPS, LP, CBF &amp; SDPA .dat-s + Air-Gapped &amp; Lean 4 Audit)</div>
 <pre># Install prebuilt wheels (Linux / macOS / Windows)
 pip install facetex highspy clarabel
 
@@ -970,8 +1023,9 @@ facetex-cli portfolio.qps --mode hybrid --cert qp.fxcert.json
 facetex-cli model.cbf.gz                --cert conic.fxcert.json
 facetex-cli chsh.dat-s                  --cert sdp.fxcert.json
 
-# Independently verify on any machine (pure Python stdlib)
+# Independently verify in pure Python stdlib OR Lean 4 + leanchecker (9/9 formats!)
 facetex-verify stair.fxcert.json
+facetex-verify knapsack_ilp.fxcert.json --lean-verify
 # [PASS] VERIFIED OPTIMAL (gap=0, max_den=2320b, sha256=69c121...)</pre>
       </div>
     </div>
@@ -1062,10 +1116,45 @@ facetex-verify stair.fxcert.json
     </div>
     <div class="paper-row" style="border-color:rgba(56,189,248,0.45);">
       <div>
-        <div class="paper-title">Paper 12 (<em>m</em>=4 Tree Amplituhedra, v5.0) &mdash; Positive Geometry of Physical <em>m</em>=4 Tree Amplituhedra</div>
-        <div class="paper-meta">Kias Henry &middot; 2026 &middot; All-<em>Z</em>&gt;0 <em>A</em><sub><em>k</em>+6,<em>k</em>,4</sub>(<em>Z</em>), Putinar Interval-SDP, Polytope-PSD Exclusions &amp; 11 Lean 4 Kernel Proofs</div>
+        <div class="paper-title">Paper 12 (<em>m</em>=4 Tree Amplituhedra, v6.0) &mdash; Positive Geometry of Physical <em>m</em>=4 Tree Amplituhedra</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; 98 Pages &middot; 8 Infinite Families (<em>A</em><sub><em>n</em>,7,4</sub>), 32D <em>A</em><sub>15,8,4</sub>(<em>Z</em>), Putinar Interval-SDP, Polytope-PSD &amp; 52/52 Lean 4 Kernel Proofs (<code>LPFast</code>)</div>
       </div>
-      <a class="btn btn-primary btn-sm" href="https://zenodo.org/records/25242044" target="_blank" rel="noopener">v5.0: zenodo.25242044</a>
+      <a class="btn btn-primary btn-sm" href="https://zenodo.org/records/25251312" target="_blank" rel="noopener">v6.0: zenodo.25251312</a>
+    </div>
+    <div class="paper-row" style="border-color:rgba(52,211,153,0.45);">
+      <div>
+        <div class="paper-title">Paper 13 (MAX-5-CUT Sharp UG-Hardness, <em>k</em>=5, &rho; = &minus;1/4) &mdash; Standard Simplex Conjecture Triple-Layer Proof</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; Directed-Rounding + FacetEx Exact &Qopf;/&Zopf; (14 LMIs up to 480&times;480, 113 4D Putinar SOS, 105 <code>.fxcert.json</code>) + 36 Lean 4.37.0 Kernel Modules Across All &Ropf;<sup><em>n</em></sup></div>
+      </div>
+      <a class="btn btn-primary btn-sm" href="https://zenodo.org/records/25302201" target="_blank" rel="noopener">DOI: zenodo.25302201</a>
+    </div>
+    <div class="paper-row">
+      <div>
+        <div class="paper-title">Paper 14 (Discrete Causal Sets I, v2.0) &mdash; Full 4D Vacuum Weyl Curvature, Bel&ndash;Robinson Flux &amp; Kerr Black Holes</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; 4-Clock Volume Reverse Ptolemy &middot; Triple Zero-Trust Verification: 25 Lean 4.37.0 Theorems + 4 SHA-256 FacetEx v4.3 SOS/SDP Proofs</div>
+      </div>
+      <a class="btn btn-outline btn-sm" href="https://zenodo.org/records/25425294" target="_blank" rel="noopener">v2.0: zenodo.25425294</a>
+    </div>
+    <div class="paper-row">
+      <div>
+        <div class="paper-title">Paper 15 (Emergent Spacetime II) &mdash; Emergent 4D Minkowski Spacetime &amp; Positive-Energy Quantum Gravity from Causal Cones</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; Unimodular Convex Causal Cones &amp; Composite Lie Closure &middot; Triple Verification: 22 Lean 4.37.0 Theorems + 4 SHA-256 FacetEx v4.3 SOS/SDP Proofs</div>
+      </div>
+      <a class="btn btn-outline btn-sm" href="https://zenodo.org/records/25441430" target="_blank" rel="noopener">DOI: zenodo.25441430</a>
+    </div>
+    <div class="paper-row">
+      <div>
+        <div class="paper-title">Paper 16 (Discrete Causal Sets III) &mdash; Complete 20-Component Non-Vacuum 4D Curvature, Kerr&ndash;Newman Weighing &amp; Concyclicity Action</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; 20/20 Riemann &amp; Stress-Energy Inversion &middot; Triple Verification: 20 Lean 4.37.0 Theorems + 4 SHA-256 FacetEx v4.3 SOS/SDP Coercivity Proofs</div>
+      </div>
+      <a class="btn btn-outline btn-sm" href="https://zenodo.org/records/25442090" target="_blank" rel="noopener">DOI: zenodo.25442090</a>
+    </div>
+    <div class="paper-row" style="border-color:rgba(56,189,248,0.65);background:linear-gradient(90deg, rgba(56,189,248,0.08), rgba(52,211,153,0.06));">
+      <div>
+        <div class="paper-title">Paper 17 (v4.4&ndash;v4.5 Engine Foundation) &mdash; Cross-Characteristic Walsh Uncertainty, Krawtchouk&ndash;Cantor Rigidity &amp; Frobenius&ndash;Wilson Obstructions for AC<sup>0</sup>[<em>m</em>]</div>
+        <div class="paper-meta">Kias Henry &middot; 2026 &middot; Directly Drove FacetEx v4.4&ndash;v4.5: Native C11 &Fopf;<sub><em>p</em></sub> Engine (<code>fx_modp.c</code>), Coupled <code>LP/SOS &#x22C8; Mod-p</code> M&ouml;bius&ndash;Kantor Refutation, 0-1 Binary ILP Branch-and-Cut &amp; Lean 4 Formats 8&ndash;9</div>
+      </div>
+      <a class="btn btn-primary btn-sm" href="https://zenodo.org/records/25457459" target="_blank" rel="noopener">v1.0: zenodo.25457459</a>
     </div>
   </section>
 
@@ -1083,9 +1172,9 @@ facetex-verify stair.fxcert.json
           <h3>Community</h3>
           <div class="price-num">$0 <span class="price-per">/ forever</span></div>
           <ul class="price-list">
-            <li>Full C11 + Python source under AGPL-3.0-or-later</li>
-            <li>Native Bounded LP, Convex QP, SOCP, Zero-Sqrt SDP &amp; SOS</li>
-            <li>Zero-trust <code>facetex-verify</code> auditor (LP, QP, SOCP, SDP &amp; SOS certs)</li>
+            <li>Full C11 + Python + Lean 4 source under AGPL-3.0-or-later</li>
+            <li>Native Bounded LP, QP, SOCP, Zero-Sqrt SDP/SOS, 0-1 Binary ILP &amp; Coupled <code>LP/SOS &#x22C8; Mod-p</code></li>
+            <li>Zero-trust <code>facetex-verify</code> &amp; 9/9 Zero-Dependency Lean 4 + <code>leanchecker</code> Bridge</li>
             <li>CVXPY &amp; <code>qpsolvers</code> adapters + <code>.mps</code>/<code>.qps</code>/<code>.cbf</code>/<code>.dat-s</code> readers</li>
             <li>Unlimited academic &amp; internal evaluation</li>
           </ul>
@@ -1122,7 +1211,7 @@ facetex-verify stair.fxcert.json
             <li>Wire transfer, PO, and custom MSA / invoice</li>
           </ul>
         </div>
-        <a class="btn btn-outline" id="checkout-enterprise" href="mailto:kiashenry@hotmail.com?subject=FacetEx%20v4.1%20Enterprise%20Evaluation%20%26%20Quote">Request Enterprise Quote / Trial</a>
+        <a class="btn btn-outline" id="checkout-enterprise" href="mailto:kiashenry@hotmail.com?subject=FacetEx%20v4.5%20Enterprise%20Evaluation%20%26%20Quote">Request Enterprise Quote / Trial</a>
       </div>
     </div>
   </section>
@@ -1130,7 +1219,7 @@ facetex-verify stair.fxcert.json
 
 <footer>
   <div class="wrap" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;">
-    <div><strong>FacetEx v4.4</strong> &copy; 2026 Kias Henry. Dual-licensed under AGPL-3.0-or-later and Commercial SDK terms.</div>
+    <div><strong>FacetEx v4.5</strong> &copy; 2026 Kias Henry. Dual-licensed under AGPL-3.0-or-later and Commercial SDK terms.</div>
     <div>Dynamically linked to GNU GMP (LGPLv3 &sect;4(d)(1)). <a href="https://github.com/Facetex/facetex" id="gh-footer-link" target="_blank" rel="noopener">GitHub: Facetex/facetex</a></div>
   </div>
 </footer>
